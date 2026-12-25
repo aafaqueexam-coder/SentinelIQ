@@ -3,7 +3,7 @@ import { db } from "@workspace/db";
 import { getOrgId } from "../middlewares/currentUser";
 import { alertsTable, alertAnalysesTable, incidentsTable, type AlertAnalysis } from "@workspace/db";
 import { eq, and, desc, sql } from "drizzle-orm";
-import OpenAI from "openai";
+import { getAI } from "../lib/ai";
 import { moveAlerts } from "../lib/incidentAlerts";
 
 const router = Router();
@@ -17,10 +17,6 @@ function formatAnalysis(analysis: AlertAnalysis) {
     aiModelUsed: analysis.confidenceScore > 0 ? AI_MODEL : null,
     generatedAt: analysis.generatedAt.toISOString(),
   };
-}
-
-function getOpenAI() {
-  return process.env.OPENAI_API_KEY ? new OpenAI({ apiKey: process.env.OPENAI_API_KEY }) : null;
 }
 
 router.get("/alerts", async (req, res) => {
@@ -127,10 +123,10 @@ router.post("/alerts/:id/analysis", async (req, res) => {
     if (!alert) { res.status(404).json({ error: "Alert not found" }); return; }
 
     let analysis: any;
-    const openai = getOpenAI();
+    const ai = await getAI(alert.organizationId);
 
-    if (openai) {
-      const prompt = `You are a cybersecurity analyst. Analyze this Wazuh security alert and provide a structured analysis.
+    if (ai) {
+      const prompt = ai.prompt`You are a cybersecurity analyst. Analyze this Wazuh security alert and provide a structured analysis.
 
 Alert Details:
 - Rule: ${alert.ruleName} (Level ${alert.ruleLevel})
@@ -144,12 +140,7 @@ Alert Details:
 
 Respond with a JSON object containing: summary, threatDescription, businessImpact, investigationSteps (array), remediationPlan (array), recommendedActions (array), containmentActions (array), affectedAssets (array), analystNotes, executiveSummary, confidenceScore (0-1), severity.`;
 
-      const completion = await openai.chat.completions.create({
-        model: AI_MODEL,
-        messages: [{ role: "user", content: prompt }],
-        response_format: { type: "json_object" },
-      });
-      analysis = JSON.parse(completion.choices[0].message.content ?? "{}");
+      analysis = await ai.askForJson(AI_MODEL, [{ role: "user", content: prompt }]);
     } else {
       analysis = {
         summary: `${alert.ruleName} detected on ${alert.agentName}`,

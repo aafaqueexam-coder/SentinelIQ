@@ -59,7 +59,7 @@ export function AlertAnalysisSection({ alertId, canGenerate }: { alertId: string
       </AiAnalysisPanel>
       {canGenerate && (
         <p className="text-xs text-muted-foreground">
-          If your administrator has set up OpenAI, generating sends this alert's details to it, including computer names and IP addresses.
+          If your administrator has set up OpenAI, generating sends this alert's details to it. Computer names and IP addresses are replaced first, but the description can contain other sensitive details.
         </p>
       )}
     </div>

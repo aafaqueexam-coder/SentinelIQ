@@ -3,16 +3,9 @@ import { db } from "@workspace/db";
 import { getCurrentUser, getOrgId } from "../middlewares/currentUser";
 import { aiConversationsTable, aiMessagesTable, alertsTable, incidentsTable, vulnerabilitiesTable } from "@workspace/db";
 import { eq, ne, and, desc, sql } from "drizzle-orm";
-import OpenAI from "openai";
+import { getAI } from "../lib/ai";
 
 const router = Router();
-
-function getOpenAI() {
-  if (process.env.OPENAI_API_KEY) {
-    return new OpenAI({ apiKey: process.env.OPENAI_API_KEY });
-  }
-  return null;
-}
 
 router.get("/ai/conversations", async (req, res) => {
   try {
@@ -89,7 +82,11 @@ router.post("/ai/chat", async (req, res) => {
       db.select({ c: sql<number>`count(*)::int` }).from(vulnerabilitiesTable).where(and(eq(vulnerabilitiesTable.organizationId, orgId), eq(vulnerabilitiesTable.severity, "critical"), eq(vulnerabilitiesTable.status, "open"))),
     ]);
 
-    const systemContext = `You are SentinelIQ AI, an expert cybersecurity analyst assistant. You have access to the organization's security data.
+    let assistantContent: string;
+    const ai = await getAI(orgId);
+
+    if (ai) {
+      const systemContext = ai.prompt`You are SentinelIQ AI, an expert cybersecurity analyst assistant. You have access to the organization's security data.
 
 Current Security Context:
 - Open alerts (new): ${alertCount[0]?.c ?? 0}
@@ -98,22 +95,14 @@ Current Security Context:
 
 You help security analysts investigate incidents, understand alerts, interpret MITRE ATT&CK techniques, and prioritize vulnerabilities. SentinelIQ does not measure compliance, so do not state compliance results. Be concise, technically accurate, and actionable. Use markdown formatting for lists and code blocks.`;
 
-    let assistantContent: string;
-    const openai = getOpenAI();
-
-    if (openai) {
-      const history = await db.select().from(aiMessagesTable)
+      const latest = await db.select().from(aiMessagesTable)
         .where(eq(aiMessagesTable.conversationId, convId))
-        .orderBy(aiMessagesTable.createdAt).limit(20);
+        .orderBy(desc(aiMessagesTable.createdAt)).limit(10);
 
-      const completion = await openai.chat.completions.create({
-        model: "gpt-5-mini",
-        messages: [
-          { role: "system", content: systemContext },
-          ...history.slice(-10).map(m => ({ role: m.role as "user" | "assistant", content: m.content })),
-        ],
-      });
-      assistantContent = completion.choices[0].message.content ?? "I was unable to process your request.";
+      assistantContent = await ai.ask("gpt-5-mini", [
+        { role: "system", content: systemContext },
+        ...latest.reverse().map(m => ({ role: m.role as "user" | "assistant", content: ai.prompt`${m.content}` })),
+      ]) ?? "I was unable to process your request.";
     } else {
       assistantContent = generateFallbackResponse(message, alertCount[0]?.c ?? 0, incidentCount[0]?.c ?? 0, vulnCount[0]?.c ?? 0);
     }

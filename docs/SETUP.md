@@ -54,7 +54,7 @@ PostgreSQL database) and a free [Clerk](https://clerk.com) account.
 | `VITE_CLERK_PUBLISHABLE_KEY` | ✓ | Clerk frontend key |
 | `PLATFORM_ADMIN_EMAILS` | ✓ | Comma-separated emails of the first admins |
 | `CREDENTIALS_ENCRYPTION_KEY` | For Wazuh | Encrypts Wazuh passwords; create with `openssl rand -hex 32` and back it up |
-| `OPENAI_API_KEY` | — | Turns on OpenAI. Security data is sent to OpenAI unredacted |
+| `OPENAI_API_KEY` | — | Turns on OpenAI. Security data is sent to it, with known sensitive values [replaced](../README.md#-what-is-sent-to-openai) |
 
 ## Access
 

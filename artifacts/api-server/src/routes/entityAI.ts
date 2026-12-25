@@ -8,13 +8,9 @@ import {
   vulnerabilitiesTable,
 } from "@workspace/db";
 import { eq, and, desc, sql, isNotNull } from "drizzle-orm";
-import OpenAI from "openai";
+import { getAI, isPublic } from "../lib/ai";
 
 const router = Router();
-function getOpenAI() {
-  return process.env.OPENAI_API_KEY ? new OpenAI({ apiKey: process.env.OPENAI_API_KEY }) : null;
-}
-
 async function saveAnalysis(orgId: string, entityType: string, entityId: string, summary: string, details: object, model: string | null) {
   await db.delete(aiEntityAnalysesTable).where(
     and(
@@ -73,12 +69,12 @@ router.post("/incidents/:id/analysis", async (req, res) => {
       .limit(10);
 
     const tacticChain = tacticRows.map(r => `${r.techniqueId} (${r.technique}) → ${r.tactic}`).join(" → ");
-    const openai = getOpenAI();
+    const ai = await getAI(orgId);
     let details: any;
     let model: string | null = null;
 
-    if (openai) {
-      const prompt = `You are a senior SOC analyst. Analyze this security incident and return a JSON object.
+    if (ai) {
+      const prompt = ai.prompt`You are a senior SOC analyst. Analyze this security incident and return a JSON object.
 
 Incident: ${incident.title}
 Description: ${incident.description ?? "N/A"}
@@ -90,12 +86,7 @@ Created: ${incident.createdAt.toISOString()}
 
 Return JSON with keys: attackChain (string narrative of attack progression), riskLevel (critical|high|medium|low), threatActorProfile (string), immediateActions (string[]), investigationSteps (string[]), remediationSteps (string[]), similarPatterns (string[]), businessImpact (string), executiveSummary (string).`;
 
-      const completion = await openai.chat.completions.create({
-        model: "gpt-4o-mini",
-        messages: [{ role: "user", content: prompt }],
-        response_format: { type: "json_object" },
-      });
-      details = JSON.parse(completion.choices[0].message.content ?? "{}");
+      details = await ai.askForJson("gpt-4o-mini", [{ role: "user", content: prompt }]);
       model = "gpt-4o-mini";
     } else {
       details = {
@@ -159,29 +150,24 @@ router.post("/vulnerabilities/:id/analysis", async (req, res) => {
       and(eq(vulnerabilitiesTable.organizationId, orgId), eq(vulnerabilitiesTable.cveId, vuln.cveId), eq(vulnerabilitiesTable.status, "open")),
     );
 
-    const openai = getOpenAI();
+    const ai = await getAI(orgId);
     let details: any;
     let model: string | null = null;
 
-    if (openai) {
-      const prompt = `You are a vulnerability management expert. Analyze this CVE and provide remediation guidance as JSON.
+    if (ai) {
+      const prompt = ai.prompt`You are a vulnerability management expert. Analyze this CVE and provide remediation guidance as JSON.
 
-CVE: ${vuln.cveId}
+CVE: ${isPublic(vuln.cveId)}
 Title: ${vuln.title}
 CVSS Score: ${vuln.cvssScore}
 Severity: ${vuln.severity}
-Package: ${vuln.packageName} ${vuln.packageVersion} → fixed in: ${vuln.fixedVersion ?? "N/A"}
+Package: ${isPublic(vuln.packageName)} ${isPublic(vuln.packageVersion)} → fixed in: ${isPublic(vuln.fixedVersion)}
 Affected Machines in this org: ${affectedCount}
 Status: ${vuln.status}
 
 Return JSON with: riskAssessment (string), exploitability ("public"|"private"|"theoretical"|"none"), patchPriority ("immediate"|"7_days"|"30_days"|"monitor"), patchPriorityReason (string), remediationSteps (string[]), stagingPlan (string), testingApproach (string), compensatingControls (string[]).`;
 
-      const completion = await openai.chat.completions.create({
-        model: "gpt-4o-mini",
-        messages: [{ role: "user", content: prompt }],
-        response_format: { type: "json_object" },
-      });
-      details = JSON.parse(completion.choices[0].message.content ?? "{}");
+      details = await ai.askForJson("gpt-4o-mini", [{ role: "user", content: prompt }]);
       model = "gpt-4o-mini";
     } else {
       const urgency = (vuln.cvssScore ?? 0) >= 9 ? "immediate" : (vuln.cvssScore ?? 0) >= 7 ? "7_days" : (vuln.cvssScore ?? 0) >= 4 ? "30_days" : "monitor";
@@ -246,12 +232,12 @@ router.post("/mitre/technique/:techniqueId/analysis", async (req, res) => {
     const alertCount = row?.alertCount ?? 0;
     const uniqueAgents = row?.uniqueAgents ?? 0;
 
-    const openai = getOpenAI();
+    const ai = await getAI(orgId);
     let details: any;
     let model: string | null = null;
 
-    if (openai) {
-      const prompt = `You are a threat intelligence analyst. Analyze this MITRE ATT&CK technique detection data from a SOC environment and return JSON.
+    if (ai) {
+      const prompt = ai.prompt`You are a threat intelligence analyst. Analyze this MITRE ATT&CK technique detection data from a SOC environment and return JSON.
 
 Technique: ${techniqueId} - ${techniqueName}
 Tactic: ${tacticName}
@@ -261,12 +247,7 @@ Critical severity alerts: ${row?.criticalCount ?? 0}
 
 Return JSON with: narrative (2-3 sentences describing what attackers do with this technique and why it's dangerous), attackerMotivation (string), mitigations (string[] — top 4 practical mitigations), huntingQueries (string[] — 3 detection/hunting ideas for a SOC analyst), relatedTechniques (string[] — 3 related MITRE technique IDs and names).`;
 
-      const completion = await openai.chat.completions.create({
-        model: "gpt-4o-mini",
-        messages: [{ role: "user", content: prompt }],
-        response_format: { type: "json_object" },
-      });
-      details = JSON.parse(completion.choices[0].message.content ?? "{}");
+      details = await ai.askForJson("gpt-4o-mini", [{ role: "user", content: prompt }]);
       model = "gpt-4o-mini";
     } else {
       const TECHNIQUE_FALLBACKS: Record<string, any> = {
