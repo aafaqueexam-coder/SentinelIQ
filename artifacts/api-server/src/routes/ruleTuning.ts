@@ -1,13 +1,11 @@
 import { Router } from "express";
 import { db } from "@workspace/db";
+import { getOrgId, requireRole } from "../middlewares/currentUser";
 import { ruleTuningRecommendationsTable } from "@workspace/db";
 import { eq, desc } from "drizzle-orm";
 import { runRuleTuningJob } from "../jobs/ruleTuningJob";
 
 const router = Router();
-function getOrgId(req: any): string {
-  return (req.query.orgId as string) || "demo-org";
-}
 
 router.get("/rule-tuning", async (req, res) => {
   try {
@@ -61,7 +59,7 @@ router.get("/rule-tuning/latest", async (req, res) => {
   }
 });
 
-router.post("/rule-tuning/run", async (req, res) => {
+router.post("/rule-tuning/run", requireRole("manager"), async (req, res) => {
   try {
     const orgId = getOrgId(req);
     req.log.info({ orgId }, "Manual rule tuning job triggered");

@@ -1,10 +1,10 @@
 import { Router } from "express";
 import { db } from "@workspace/db";
+import { getOrgId } from "../middlewares/currentUser";
 import { alertsTable, vulnerabilitiesTable, wazuhAgentsTable } from "@workspace/db";
 import { eq, sql } from "drizzle-orm";
 
 const router = Router();
-function getOrgId(req: any): string { return req.query.orgId as string || "demo-org"; }
 
 router.get("/security-score", async (req, res) => {
   try {

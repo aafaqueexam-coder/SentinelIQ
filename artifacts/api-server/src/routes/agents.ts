@@ -1,10 +1,10 @@
 import { Router } from "express";
 import { db } from "@workspace/db";
+import { getOrgId } from "../middlewares/currentUser";
 import { wazuhAgentsTable } from "@workspace/db";
 import { eq, and, sql } from "drizzle-orm";
 
 const router = Router();
-function getOrgId(req: any): string { return req.query.orgId as string || "demo-org"; }
 
 router.get("/agents", async (req, res) => {
   try {
@@ -45,7 +45,7 @@ router.get("/agents/stats", async (req, res) => {
 
 router.get("/agents/:id", async (req, res) => {
   try {
-    const [agent] = await db.select().from(wazuhAgentsTable).where(eq(wazuhAgentsTable.id, req.params.id));
+    const [agent] = await db.select().from(wazuhAgentsTable).where(and(eq(wazuhAgentsTable.id, req.params.id), eq(wazuhAgentsTable.organizationId, getOrgId(req))));
     if (!agent) { res.status(404).json({ error: "Agent not found" }); return; }
     res.json({ ...agent, lastKeepAlive: agent.lastKeepAlive.toISOString() });
   } catch (err) {

@@ -1,13 +1,11 @@
 import { Router } from "express";
 import { db } from "@workspace/db";
+import { getOrgId } from "../middlewares/currentUser";
 import { alertsTable, incidentsTable, wazuhAgentsTable, vulnerabilitiesTable, alertAnalysesTable } from "@workspace/db";
 import { sql, eq, and, gte, desc } from "drizzle-orm";
 
 const router = Router();
 
-function getOrgId(req: any): string {
-  return req.query.orgId as string || "demo-org";
-}
 
 router.get("/dashboard", async (req, res) => {
   try {

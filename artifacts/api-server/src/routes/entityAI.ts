@@ -1,5 +1,6 @@
 import { Router } from "express";
 import { db } from "@workspace/db";
+import { getOrgId } from "../middlewares/currentUser";
 import {
   aiEntityAnalysesTable,
   incidentsTable,
@@ -10,7 +11,6 @@ import { eq, and, desc, sql, isNotNull } from "drizzle-orm";
 import OpenAI from "openai";
 
 const router = Router();
-function getOrgId(req: any): string { return (req.query.orgId as string) || "demo-org"; }
 function getOpenAI() {
   return process.env.OPENAI_API_KEY ? new OpenAI({ apiKey: process.env.OPENAI_API_KEY }) : null;
 }
@@ -60,7 +60,7 @@ router.get("/incidents/:id/analysis", async (req, res) => {
 router.post("/incidents/:id/analysis", async (req, res) => {
   try {
     const orgId = getOrgId(req);
-    const [incident] = await db.select().from(incidentsTable).where(eq(incidentsTable.id, req.params.id));
+    const [incident] = await db.select().from(incidentsTable).where(and(eq(incidentsTable.id, req.params.id), eq(incidentsTable.organizationId, getOrgId(req))));
     if (!incident) { res.status(404).json({ error: "Incident not found" }); return; }
 
     const tacticRows = await db.select({
@@ -68,7 +68,7 @@ router.post("/incidents/:id/analysis", async (req, res) => {
       technique: alertsTable.mitreTechnique,
       techniqueId: alertsTable.mitreTechniqueId,
     }).from(alertsTable)
-      .where(and(eq(alertsTable.incidentId, req.params.id), isNotNull(alertsTable.mitreTactic)))
+      .where(and(eq(alertsTable.organizationId, orgId), eq(alertsTable.incidentId, req.params.id), isNotNull(alertsTable.mitreTactic)))
       .groupBy(alertsTable.mitreTactic, alertsTable.mitreTechnique, alertsTable.mitreTechniqueId)
       .limit(10);
 
@@ -150,7 +150,7 @@ router.get("/vulnerabilities/:id/analysis", async (req, res) => {
 router.post("/vulnerabilities/:id/analysis", async (req, res) => {
   try {
     const orgId = getOrgId(req);
-    const [vuln] = await db.select().from(vulnerabilitiesTable).where(eq(vulnerabilitiesTable.id, req.params.id));
+    const [vuln] = await db.select().from(vulnerabilitiesTable).where(and(eq(vulnerabilitiesTable.id, req.params.id), eq(vulnerabilitiesTable.organizationId, getOrgId(req))));
     if (!vuln) { res.status(404).json({ error: "Vulnerability not found" }); return; }
 
     const [{ affectedCount }] = await db.select({
