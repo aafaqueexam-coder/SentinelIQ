@@ -1,0 +1,40 @@
+import { Router, type IRouter } from "express";
+import healthRouter from "./health";
+import dashboardRouter from "./dashboard";
+import alertsRouter from "./alerts";
+import agentsRouter from "./agents";
+import incidentsRouter from "./incidents";
+import vulnerabilitiesRouter from "./vulnerabilities";
+import mitreRouter from "./mitre";
+import complianceRouter from "./compliance";
+import securityScoreRouter from "./securityScore";
+import wazuhRouter from "./wazuh";
+import organizationsRouter from "./organizations";
+import usersRouter from "./users";
+import reportsRouter from "./reports";
+import notificationsRouter from "./notifications";
+import aiRouter from "./ai";
+import ruleTuningRouter from "./ruleTuning";
+import entityAIRouter from "./entityAI";
+
+const router: IRouter = Router();
+
+router.use(healthRouter);
+router.use(dashboardRouter);
+router.use(alertsRouter);
+router.use(agentsRouter);
+router.use(incidentsRouter);
+router.use(vulnerabilitiesRouter);
+router.use(mitreRouter);
+router.use(complianceRouter);
+router.use(securityScoreRouter);
+router.use(wazuhRouter);
+router.use(organizationsRouter);
+router.use(usersRouter);
+router.use(reportsRouter);
+router.use(notificationsRouter);
+router.use(aiRouter);
+router.use(ruleTuningRouter);
+router.use(entityAIRouter);
+
+export default router;
