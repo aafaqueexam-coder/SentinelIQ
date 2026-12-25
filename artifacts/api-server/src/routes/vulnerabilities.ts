@@ -1,10 +1,10 @@
 import { Router } from "express";
 import { db } from "@workspace/db";
+import { getOrgId } from "../middlewares/currentUser";
 import { vulnerabilitiesTable } from "@workspace/db";
 import { eq, and, sql, desc } from "drizzle-orm";
 
 const router = Router();
-function getOrgId(req: any): string { return req.query.orgId as string || "demo-org"; }
 function fmt(v: any) { return { ...v, detectedAt: v.detectedAt.toISOString(), patchedAt: v.patchedAt?.toISOString() ?? null }; }
 
 router.get("/vulnerabilities", async (req, res) => {
@@ -71,7 +71,7 @@ router.get("/vulnerabilities/by-asset", async (req, res) => {
 
 router.get("/vulnerabilities/:id", async (req, res) => {
   try {
-    const [vuln] = await db.select().from(vulnerabilitiesTable).where(eq(vulnerabilitiesTable.id, req.params.id));
+    const [vuln] = await db.select().from(vulnerabilitiesTable).where(and(eq(vulnerabilitiesTable.id, req.params.id), eq(vulnerabilitiesTable.organizationId, getOrgId(req))));
     if (!vuln) { res.status(404).json({ error: "Vulnerability not found" }); return; }
     res.json(fmt(vuln));
   } catch (err) {
@@ -86,7 +86,7 @@ router.patch("/vulnerabilities/:id", async (req, res) => {
     const updates: any = {};
     if (status) { updates.status = status; if (status === "fixed") updates.patchedAt = new Date(); }
     if (remediationNote) updates.remediationNote = remediationNote;
-    const [updated] = await db.update(vulnerabilitiesTable).set(updates).where(eq(vulnerabilitiesTable.id, req.params.id)).returning();
+    const [updated] = await db.update(vulnerabilitiesTable).set(updates).where(and(eq(vulnerabilitiesTable.id, req.params.id), eq(vulnerabilitiesTable.organizationId, getOrgId(req)))).returning();
     if (!updated) { res.status(404).json({ error: "Vulnerability not found" }); return; }
     res.json(fmt(updated));
   } catch (err) {

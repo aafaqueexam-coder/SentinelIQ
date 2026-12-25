@@ -1,10 +1,10 @@
 import { Router } from "express";
 import { db } from "@workspace/db";
+import { getOrgId, requireRole } from "../middlewares/currentUser";
 import { reportsTable } from "@workspace/db";
-import { eq, desc } from "drizzle-orm";
+import { eq, and, desc } from "drizzle-orm";
 
 const router = Router();
-function getOrgId(req: any): string { return req.query.orgId as string || "demo-org"; }
 function fmt(r: any) { return { ...r, createdAt: r.createdAt.toISOString(), generatedAt: r.generatedAt?.toISOString() ?? null }; }
 
 router.get("/reports", async (req, res) => {
@@ -37,7 +37,7 @@ router.post("/reports", async (req, res) => {
 
 router.get("/reports/:id", async (req, res) => {
   try {
-    const [report] = await db.select().from(reportsTable).where(eq(reportsTable.id, req.params.id));
+    const [report] = await db.select().from(reportsTable).where(and(eq(reportsTable.id, req.params.id), eq(reportsTable.organizationId, getOrgId(req))));
     if (!report) { res.status(404).json({ error: "Report not found" }); return; }
     res.json(fmt(report));
   } catch (err) {
@@ -46,9 +46,9 @@ router.get("/reports/:id", async (req, res) => {
   }
 });
 
-router.delete("/reports/:id", async (req, res) => {
+router.delete("/reports/:id", requireRole("manager"), async (req, res) => {
   try {
-    await db.delete(reportsTable).where(eq(reportsTable.id, req.params.id));
+    await db.delete(reportsTable).where(and(eq(reportsTable.id, req.params.id), eq(reportsTable.organizationId, getOrgId(req))));
     res.status(204).send();
   } catch (err) {
     req.log.error(err);

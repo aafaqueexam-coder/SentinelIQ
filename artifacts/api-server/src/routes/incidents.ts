@@ -1,10 +1,10 @@
 import { Router } from "express";
 import { db } from "@workspace/db";
+import { getCurrentUser, getOrgId } from "../middlewares/currentUser";
 import { incidentsTable, incidentNotesTable, alertsTable } from "@workspace/db";
 import { eq, and, sql, desc } from "drizzle-orm";
 
 const router = Router();
-function getOrgId(req: any): string { return req.query.orgId as string || "demo-org"; }
 
 router.get("/incidents", async (req, res) => {
   try {
@@ -62,7 +62,7 @@ router.post("/incidents", async (req, res) => {
 
 router.get("/incidents/:id", async (req, res) => {
   try {
-    const [incident] = await db.select().from(incidentsTable).where(eq(incidentsTable.id, req.params.id));
+    const [incident] = await db.select().from(incidentsTable).where(and(eq(incidentsTable.id, req.params.id), eq(incidentsTable.organizationId, getOrgId(req))));
     if (!incident) { res.status(404).json({ error: "Incident not found" }); return; }
     res.json({ ...incident, createdAt: incident.createdAt.toISOString(), updatedAt: incident.updatedAt.toISOString(), resolvedAt: incident.resolvedAt?.toISOString() ?? null });
   } catch (err) {
@@ -80,7 +80,7 @@ router.patch("/incidents/:id", async (req, res) => {
     if (status) { updates.status = status; if (status === "resolved") updates.resolvedAt = new Date(); }
     if (priority) updates.priority = priority;
     if (assigneeId !== undefined) updates.assigneeId = assigneeId;
-    const [updated] = await db.update(incidentsTable).set(updates).where(eq(incidentsTable.id, req.params.id)).returning();
+    const [updated] = await db.update(incidentsTable).set(updates).where(and(eq(incidentsTable.id, req.params.id), eq(incidentsTable.organizationId, getOrgId(req)))).returning();
     if (!updated) { res.status(404).json({ error: "Incident not found" }); return; }
     res.json({ ...updated, createdAt: updated.createdAt.toISOString(), updatedAt: updated.updatedAt.toISOString(), resolvedAt: updated.resolvedAt?.toISOString() ?? null });
   } catch (err) {
@@ -92,9 +92,12 @@ router.patch("/incidents/:id", async (req, res) => {
 router.post("/incidents/:id/notes", async (req, res) => {
   try {
     const { content } = req.body;
-    const auth = (req as any).auth?.userId ?? "system";
+    const user = getCurrentUser(req);
+    const [incident] = await db.select({ id: incidentsTable.id }).from(incidentsTable)
+      .where(and(eq(incidentsTable.id, req.params.id), eq(incidentsTable.organizationId, user.organizationId)));
+    if (!incident) { res.status(404).json({ error: "Incident not found" }); return; }
     const [note] = await db.insert(incidentNotesTable).values({
-      incidentId: req.params.id, organizationId: getOrgId(req), content, authorId: auth, authorName: "Analyst",
+      incidentId: req.params.id, organizationId: user.organizationId, content, authorId: user.id, authorName: user.record.name ?? user.record.email,
     }).returning();
     res.status(201).json({ ...note, createdAt: note.createdAt.toISOString() });
   } catch (err) {
@@ -105,7 +108,7 @@ router.post("/incidents/:id/notes", async (req, res) => {
 
 router.get("/incidents/:id/timeline", async (req, res) => {
   try {
-    const notes = await db.select().from(incidentNotesTable).where(eq(incidentNotesTable.incidentId, req.params.id)).orderBy(incidentNotesTable.createdAt);
+    const notes = await db.select().from(incidentNotesTable).where(and(eq(incidentNotesTable.incidentId, req.params.id), eq(incidentNotesTable.organizationId, getOrgId(req)))).orderBy(incidentNotesTable.createdAt);
     res.json(notes.map(n => ({ id: n.id, type: "note", message: n.content, timestamp: n.createdAt.toISOString(), authorName: n.authorName })));
   } catch (err) {
     req.log.error(err);

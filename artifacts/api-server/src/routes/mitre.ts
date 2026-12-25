@@ -1,10 +1,10 @@
 import { Router } from "express";
 import { db } from "@workspace/db";
+import { getOrgId } from "../middlewares/currentUser";
 import { alertsTable } from "@workspace/db";
 import { eq, and, sql, desc, gte, isNotNull } from "drizzle-orm";
 
 const router = Router();
-function getOrgId(req: any): string { return req.query.orgId as string || "demo-org"; }
 
 const MITRE_TACTICS = [
   { id: "TA0001", name: "Initial Access" },

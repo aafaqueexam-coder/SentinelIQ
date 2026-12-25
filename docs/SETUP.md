@@ -18,7 +18,7 @@ A full-stack Managed Detection and Response (MDR) platform built with:
 | Rule Optimization | AI-driven tuning suggestions, risk scoring, approve/reject workflow |
 | Wazuh Integration | Agents, live alerts, rules, MITRE mapping, FIM, vulnerabilities, active response |
 | Notifications | Slack · Teams · Email · Browser Push · Daily Digest |
-| RBAC | 6 roles (L1–L3 Analyst, SOC Manager, Admin, Auditor), 24 permissions |
+| RBAC | 4 roles: auditor, analyst, manager, admin (see Access) |
 | Audit Logs | Immutable event log across all platform actions |
 | Reports | 7 report types, PDF / CSV / Excel export |
 | Dashboards | Executive KPI + Analyst queue views |
@@ -50,12 +50,31 @@ pnpm --filter @workspace/soc-platform dev # UI  on :5173
 |----------|----------|-------------|
 | `DATABASE_URL` | ✓ | PostgreSQL connection string |
 | `CLERK_SECRET_KEY` | ✓ | Clerk backend secret |
+| `CLERK_PUBLISHABLE_KEY` | ✓ | Same key as below, read by the API |
 | `VITE_CLERK_PUBLISHABLE_KEY` | ✓ | Clerk frontend key |
+| `PLATFORM_ADMIN_EMAILS` | ✓ | Comma-separated emails of the first admins |
+| `CREDENTIALS_ENCRYPTION_KEY` | For Wazuh | Encrypts Wazuh passwords; create with `openssl rand -hex 32` and back it up |
 | `OPENAI_API_KEY` | — | GPT-4o-mini for AI pipeline (falls back to rule-based) |
 | `REDIS_URL` | — | Redis for caching + queue dedup (optional) |
 | `VAPID_PUBLIC_KEY` | — | Web Push public key |
 | `VAPID_PRIVATE_KEY` | — | Web Push private key |
 | `VAPID_SUBJECT` | — | Web Push contact (mailto:) |
+
+## Access
+
+Signing in is not enough: people need an invite to the organization, matched by
+their verified email. Emails in `PLATFORM_ADMIN_EMAILS` need no invite. They are
+admins of every organization and pick one by adding `?orgId=` to API requests.
+
+| Role | Can do |
+|------|--------|
+| `auditor` | Read only |
+| `analyst` | Also work on alerts, incidents and vulnerabilities, use AI, create reports |
+| `manager` | Also run rule tuning, delete reports, manage notification channels |
+| `admin` | Also manage users, Wazuh connections and organization details |
+
+Only platform admins can create or delete organizations. There is no invite page
+yet; send `POST /api/users/invite` with `email` and `role`.
 
 ## Architecture
 

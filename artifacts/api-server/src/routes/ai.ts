@@ -1,11 +1,11 @@
 import { Router } from "express";
 import { db } from "@workspace/db";
+import { getCurrentUser, getOrgId } from "../middlewares/currentUser";
 import { aiConversationsTable, aiMessagesTable, alertsTable, incidentsTable, vulnerabilitiesTable } from "@workspace/db";
 import { eq, and, desc, sql } from "drizzle-orm";
 import OpenAI from "openai";
 
 const router = Router();
-function getOrgId(req: any): string { return req.query.orgId as string || "demo-org"; }
 
 function getOpenAI() {
   if (process.env.OPENAI_API_KEY) {
@@ -17,7 +17,7 @@ function getOpenAI() {
 router.get("/ai/conversations", async (req, res) => {
   try {
     const orgId = getOrgId(req);
-    const userId = (req as any).auth?.userId ?? "demo-user";
+    const userId = getCurrentUser(req).id;
     const convos = await db.select().from(aiConversationsTable)
       .where(and(eq(aiConversationsTable.organizationId, orgId), eq(aiConversationsTable.userId, userId)))
       .orderBy(desc(aiConversationsTable.updatedAt)).limit(20);
@@ -30,6 +30,13 @@ router.get("/ai/conversations", async (req, res) => {
 
 router.get("/ai/conversations/:id/messages", async (req, res) => {
   try {
+    const [convo] = await db.select({ id: aiConversationsTable.id }).from(aiConversationsTable)
+        .where(and(
+          eq(aiConversationsTable.id, req.params.id),
+          eq(aiConversationsTable.organizationId, getOrgId(req)),
+          eq(aiConversationsTable.userId, getCurrentUser(req).id),
+        ));
+    if (!convo) { res.status(404).json({ error: "Conversation not found" }); return; }
     const messages = await db.select().from(aiMessagesTable)
       .where(eq(aiMessagesTable.conversationId, req.params.id))
       .orderBy(aiMessagesTable.createdAt);
@@ -43,10 +50,20 @@ router.get("/ai/conversations/:id/messages", async (req, res) => {
 router.post("/ai/chat", async (req, res) => {
   try {
     const orgId = getOrgId(req);
-    const userId = (req as any).auth?.userId ?? "demo-user";
+    const userId = getCurrentUser(req).id;
     const { message, conversationId } = req.body;
 
     let convId = conversationId;
+
+    if (convId) {
+      const [convo] = await db.select({ id: aiConversationsTable.id }).from(aiConversationsTable)
+        .where(and(
+          eq(aiConversationsTable.id, convId),
+          eq(aiConversationsTable.organizationId, orgId),
+          eq(aiConversationsTable.userId, userId),
+        ));
+      if (!convo) { res.status(404).json({ error: "Conversation not found" }); return; }
+    }
 
     if (!convId) {
       const title = message.length > 60 ? message.substring(0, 60) + "..." : message;

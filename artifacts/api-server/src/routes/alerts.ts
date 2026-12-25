@@ -1,11 +1,11 @@
 import { Router } from "express";
 import { db } from "@workspace/db";
-import { alertsTable, alertAnalysesTable } from "@workspace/db";
+import { getOrgId } from "../middlewares/currentUser";
+import { alertsTable, alertAnalysesTable, incidentsTable } from "@workspace/db";
 import { eq, and, desc, sql } from "drizzle-orm";
 import OpenAI from "openai";
 
 const router = Router();
-function getOrgId(req: any): string { return req.query.orgId as string || "demo-org"; }
 function getOpenAI() {
   return process.env.OPENAI_API_KEY ? new OpenAI({ apiKey: process.env.OPENAI_API_KEY }) : null;
 }
@@ -53,7 +53,7 @@ router.get("/alerts/stats", async (req, res) => {
 
 router.get("/alerts/:id", async (req, res) => {
   try {
-    const [alert] = await db.select().from(alertsTable).where(eq(alertsTable.id, req.params.id));
+    const [alert] = await db.select().from(alertsTable).where(and(eq(alertsTable.id, req.params.id), eq(alertsTable.organizationId, getOrgId(req))));
     if (!alert) { res.status(404).json({ error: "Alert not found" }); return; }
     res.json(alert);
   } catch (err) {
@@ -65,13 +65,18 @@ router.get("/alerts/:id", async (req, res) => {
 router.patch("/alerts/:id", async (req, res) => {
   try {
     const { status, incidentId, falsePositive } = req.body;
+    if (incidentId) {
+      const [incident] = await db.select({ id: incidentsTable.id }).from(incidentsTable)
+        .where(and(eq(incidentsTable.id, incidentId), eq(incidentsTable.organizationId, getOrgId(req))));
+      if (!incident) { res.status(400).json({ error: "Incident not found" }); return; }
+    }
     const patch: Record<string, unknown> = {};
     if (status !== undefined) patch.status = status;
     if (incidentId !== undefined) patch.incidentId = incidentId;
     if (falsePositive !== undefined) patch.falsePositive = falsePositive;
     const [updated] = await db.update(alertsTable)
       .set(patch)
-      .where(eq(alertsTable.id, req.params.id)).returning();
+      .where(and(eq(alertsTable.id, req.params.id), eq(alertsTable.organizationId, getOrgId(req)))).returning();
     if (!updated) { res.status(404).json({ error: "Alert not found" }); return; }
     res.json(updated);
   } catch (err) {
@@ -82,7 +87,7 @@ router.patch("/alerts/:id", async (req, res) => {
 
 router.get("/alerts/:id/analysis", async (req, res) => {
   try {
-    const [analysis] = await db.select().from(alertAnalysesTable).where(eq(alertAnalysesTable.alertId, req.params.id));
+    const [analysis] = await db.select().from(alertAnalysesTable).where(and(eq(alertAnalysesTable.alertId, req.params.id), eq(alertAnalysesTable.organizationId, getOrgId(req))));
     if (!analysis) { res.status(404).json({ error: "No analysis found. POST to generate one." }); return; }
     res.json({ ...analysis, generatedAt: analysis.generatedAt.toISOString() });
   } catch (err) {
@@ -93,7 +98,7 @@ router.get("/alerts/:id/analysis", async (req, res) => {
 
 router.post("/alerts/:id/analysis", async (req, res) => {
   try {
-    const [alert] = await db.select().from(alertsTable).where(eq(alertsTable.id, req.params.id));
+    const [alert] = await db.select().from(alertsTable).where(and(eq(alertsTable.id, req.params.id), eq(alertsTable.organizationId, getOrgId(req))));
     if (!alert) { res.status(404).json({ error: "Alert not found" }); return; }
 
     let analysis: any;

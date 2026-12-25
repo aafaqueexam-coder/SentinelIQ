@@ -8,7 +8,8 @@ export const wazuhConnectionsTable = pgTable("wazuh_connections", {
   name: text("name").notNull(),
   apiUrl: text("api_url").notNull(),
   username: text("username").notNull(),
-  passwordHash: text("password_hash").notNull(),
+  // AES-256-GCM, see credentials.ts in api-server. The column keeps its old name to avoid a migration.
+  encryptedPassword: text("password_hash").notNull(),
   status: text("status").notNull().default("pending"),
   syncInterval: integer("sync_interval").notNull().default(300),
   lastSyncAt: timestamp("last_sync_at", { withTimezone: true }),

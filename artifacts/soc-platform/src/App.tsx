@@ -1,9 +1,11 @@
 import { useEffect, useRef } from "react";
-import { ClerkProvider, SignIn, SignUp, Show, useClerk } from '@clerk/react';
+import { ClerkProvider, SignIn, SignOutButton, SignUp, Show, useClerk } from '@clerk/react';
 import { publishableKeyFromHost } from '@clerk/react/internal';
 import { dark } from '@clerk/themes';
 import { Switch, Route, useLocation, Router as WouterRouter, Redirect } from 'wouter';
 import { QueryClient, QueryClientProvider, useQueryClient } from "@tanstack/react-query";
+import { useGetCurrentUser } from "@workspace/api-client-react";
+import { Button } from "@/components/ui/button";
 import { Toaster } from "@/components/ui/toaster";
 import { TooltipProvider } from "@/components/ui/tooltip";
 
@@ -93,13 +95,31 @@ function HomeRedirect() {
   );
 }
 
+/** Shows a message instead of empty pages when the signed-in person was never invited. */
+function RequireAccess({ children }: { children: React.ReactNode }) {
+  const { error, isLoading } = useGetCurrentUser();
+  if (isLoading) return null;
+  if ((error as { status?: number } | null)?.status === 403) {
+    return (
+      <div className="flex min-h-[100dvh] flex-col items-center justify-center gap-4 bg-background px-4 text-center">
+        <h1 className="text-xl font-semibold">You don't have access yet</h1>
+        <p className="text-sm text-muted-foreground">Ask an administrator to invite the email address you signed in with.</p>
+        <SignOutButton><Button variant="outline">Sign out</Button></SignOutButton>
+      </div>
+    );
+  }
+  return <>{children}</>;
+}
+
 function ProtectedRoute({ component: Component }: { component: React.ComponentType<any> }) {
   return (
     <>
       <Show when="signed-in">
-        <Layout>
-          <Component />
-        </Layout>
+        <RequireAccess>
+          <Layout>
+            <Component />
+          </Layout>
+        </RequireAccess>
       </Show>
       <Show when="signed-out">
         <Redirect to="/sign-in" />
