@@ -19,7 +19,7 @@ Instead of replacing security analysts, the platform gives them AI suggestions t
 # ✨ Features
 
 ## Working now
-- **Dashboard:** unresolved alert, active incident and vulnerable machine counts, and a security score that shows how it was worked out
+- **Dashboard:** unresolved alert, active incident and vulnerable machine counts, and a security score that shows how it was worked out, alerts per day and the latest alerts
 - **Alerts:** list with filters, and a page per alert to read the log, change its status, link it to an incident and request an analysis. Collected from the Wazuh indexer every few minutes. Tested on a small Wazuh 4.14.0 test server, not yet in daily use
 - **Incidents:** create, assign, prioritize, resolve and reopen, with notes, a history of changes and AI analysis on request
 - **Vulnerabilities:** list with filters, statistics and AI remediation guidance. Collected from the Wazuh indexer every hour, and marked as fixed when Wazuh no longer reports them. Tested on a small Wazuh 4.14.0 test server, not yet in daily use

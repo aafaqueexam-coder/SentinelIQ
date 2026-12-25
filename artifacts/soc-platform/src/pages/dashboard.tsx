@@ -1,7 +1,9 @@
 import { useGetDashboard, useGetSecurityScore, getGetDashboardQueryKey, type SecurityScore } from "@workspace/api-client-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Activity, AlertTriangle, Bug, Server, Shield, ShieldAlert } from "lucide-react";
+import { AlertTriangle, Bug, Server, Shield, ShieldAlert } from "lucide-react";
 import { Skeleton } from "@/components/ui/skeleton";
+import { AlertTrends } from "@/components/alert-trends";
+import { RecentAlerts } from "@/components/recent-alerts";
 import { SecurityScoreDetails } from "@/components/security-score-details";
 
 function describeMissing({ missing }: SecurityScore): string {
@@ -91,28 +93,12 @@ export default function Dashboard() {
         </Card>
       </div>
 
-      {score?.score != null && <SecurityScoreDetails score={score} />}
-
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-         {/* Placeholders for charts */}
-         <Card className="bg-card/50 border-border min-h-[300px]">
-          <CardHeader>
-            <CardTitle>Threat Trends</CardTitle>
-          </CardHeader>
-          <CardContent className="flex items-center justify-center text-muted-foreground">
-            Chart coming soon
-          </CardContent>
-        </Card>
-
-        <Card className="bg-card/50 border-border min-h-[300px]">
-          <CardHeader>
-            <CardTitle>Recent Activity</CardTitle>
-          </CardHeader>
-          <CardContent className="flex items-center justify-center text-muted-foreground">
-            Activity feed coming soon
-          </CardContent>
-        </Card>
+      <div className="grid grid-cols-1 xl:grid-cols-2 gap-6">
+        <AlertTrends />
+        <RecentAlerts />
       </div>
+
+      {score?.score != null && <SecurityScoreDetails score={score} />}
     </div>
   );
 }

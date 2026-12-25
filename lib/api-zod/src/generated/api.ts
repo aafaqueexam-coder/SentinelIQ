@@ -36,9 +36,11 @@ export const GetDashboardResponse = zod.object({
  * @summary Alert trend data over time
  */
 export const getThreatTrendsQueryDaysDefault = 7;
+export const getThreatTrendsQueryTimeZoneDefault = `UTC`;
 
 export const GetThreatTrendsQueryParams = zod.object({
-  "days": zod.coerce.number().default(getThreatTrendsQueryDaysDefault)
+  "days": zod.coerce.number().default(getThreatTrendsQueryDaysDefault),
+  "timeZone": zod.coerce.string().default(getThreatTrendsQueryTimeZoneDefault).describe('IANA name that decides where a day starts')
 })
 
 export const GetThreatTrendsResponseItem = zod.object({

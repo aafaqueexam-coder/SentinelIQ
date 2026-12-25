@@ -597,6 +597,10 @@ export interface AiConversation {
 
 export type GetThreatTrendsParams = {
 days?: number;
+/**
+ * IANA name that decides where a day starts
+ */
+timeZone?: string;
 };
 
 export type ListAlertsParams = {
