@@ -8,6 +8,7 @@
 
 export interface TimelineEvent {
   id: string;
+  /** note or change */
   type: string;
   message: string;
   timestamp: string;

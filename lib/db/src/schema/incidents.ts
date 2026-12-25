@@ -22,6 +22,8 @@ export const incidentNotesTable = pgTable("incident_notes", {
   id: text("id").primaryKey().$defaultFn(() => crypto.randomUUID()),
   incidentId: text("incident_id").notNull(),
   organizationId: text("organization_id").notNull(),
+  // "note" was written by a person, "change" records what they changed
+  type: text("type").notNull().default("note"),
   content: text("content").notNull(),
   authorId: text("author_id").notNull(),
   authorName: text("author_name").notNull(),

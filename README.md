@@ -21,7 +21,7 @@ Instead of replacing security analysts, the platform gives them AI suggestions t
 ## Working now
 - **Dashboard:** alert, open incident and vulnerable machine counts
 - **Alerts:** list with filters, and a page per alert to read the log, change its status, link it to an incident and request an analysis. Collected from the Wazuh indexer every few minutes. Tested on a small Wazuh 4.14.0 test server, not yet in daily use
-- **Incidents:** create, list and view details, with AI analysis on request
+- **Incidents:** create, assign, prioritize, resolve and reopen, with notes, a history of changes and AI analysis on request
 - **Vulnerabilities:** list, statistics and AI remediation guidance
 - **Agents:** list and status, collected from Wazuh every few minutes. Tested on a small Wazuh 4.14.0 test server, not yet in daily use
 - **MITRE ATT&CK:** heatmap and AI analysis per technique
@@ -34,7 +34,7 @@ rule-based text.
 
 ## In the API, but not on the website yet
 - AI chat
-- Updating incidents, notes and timeline
+- Editing an incident's title and description
 - Updating vulnerabilities
 - Managing organizations
 
@@ -181,7 +181,7 @@ See [docs/SETUP.md](docs/SETUP.md) for all settings and user roles.
 - Collecting vulnerabilities from Wazuh
 - Deleting old alerts automatically
 - Redaction of sensitive data before it reaches the AI
-- Audit trail of who changed what
+- Audit trail of who changed what outside incidents
 - Approving, modifying or rejecting AI recommendations
 - Real compliance scoring
 - Report contents and export

@@ -587,7 +587,7 @@ export const UpdateIncidentBody = zod.object({
   "description": zod.string().optional(),
   "status": zod.string().optional(),
   "priority": zod.string().optional(),
-  "assigneeId": zod.string().optional()
+  "assigneeId": zod.string().nullish()
 })
 
 export const UpdateIncidentResponse = zod.object({

@@ -6,6 +6,7 @@ import {
   useGetIncident,
   useGetIncidentAnalysis,
   useGenerateIncidentAnalysis,
+  useGetCurrentUser,
 } from "@workspace/api-client-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -14,6 +15,10 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { Separator } from "@/components/ui/separator";
 import { AiAnalysisPanel, AiList, AiBadge } from "@/components/ai-analysis-panel";
 import { CreateIncidentDialog } from "@/components/create-incident-dialog";
+import { IncidentControls } from "@/components/incident-controls";
+import { IncidentTimeline } from "@/components/incident-timeline";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { keepPreviousData } from "@tanstack/react-query";
 import { format } from "date-fns";
 import { Link, useSearchParams } from "wouter";
 import { SeverityBadge } from "@/components/alert-badges";
@@ -22,6 +27,8 @@ import {
   CheckCircle2, Plus, Search
 } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
+
+const PAGE_SIZE = 50;
 
 const PRIORITY_STYLES: Record<string, string> = {
   critical: "border-red-500/50 text-red-400 bg-red-500/10",
@@ -67,6 +74,8 @@ function IncidentAlerts({ incidentId }: { incidentId: string }) {
 function IncidentDetail({ incidentId }: { incidentId: string }) {
   const { toast } = useToast();
   const { data: incident, isLoading } = useGetIncident(incidentId);
+  const { data: currentUser } = useGetCurrentUser();
+  const canEdit = !!currentUser && currentUser.role !== "auditor";
   const { data: analysis, isLoading: analysisLoading, refetch } = useGetIncidentAnalysis(incidentId);
   const { mutateAsync: generate, isPending: isGenerating } = useGenerateIncidentAnalysis();
 
@@ -109,7 +118,7 @@ function IncidentDetail({ incidentId }: { incidentId: string }) {
           <p className="text-sm text-muted-foreground leading-relaxed">{incident.description}</p>
         )}
         <div className="flex items-center gap-4 text-xs text-muted-foreground">
-          <span className="flex items-center gap-1"><AlertTriangle className="h-3 w-3" />{incident.alertCount ?? 0} alerts</span>
+          <span className="flex items-center gap-1"><AlertTriangle className="h-3 w-3" />{incident.alertCount ?? 0} {incident.alertCount === 1 ? "alert" : "alerts"}</span>
           {incident.resolvedAt && (
             <span className="flex items-center gap-1 text-green-400">
               <CheckCircle2 className="h-3 w-3" />Resolved {format(new Date(incident.resolvedAt), "MMM d")}
@@ -117,6 +126,10 @@ function IncidentDetail({ incidentId }: { incidentId: string }) {
           )}
         </div>
       </div>
+
+      {canEdit ? <IncidentControls incident={incident} /> : (
+        <p className="text-sm text-muted-foreground">Assigned to: {incident.assigneeName ?? "nobody"}</p>
+      )}
 
       <IncidentAlerts incidentId={incidentId} />
 
@@ -126,7 +139,7 @@ function IncidentDetail({ incidentId }: { incidentId: string }) {
         analysis={analysis}
         isLoading={analysisLoading}
         error={false}
-        onGenerate={handleGenerate}
+        onGenerate={canEdit ? handleGenerate : undefined}
         isGenerating={isGenerating}
         label="Incident AI Analysis"
       >
@@ -170,6 +183,8 @@ function IncidentDetail({ incidentId }: { incidentId: string }) {
           </div>
         )}
       </AiAnalysisPanel>
+
+      <IncidentTimeline incidentId={incidentId} canEdit={canEdit} />
     </div>
   );
 }
@@ -177,7 +192,13 @@ function IncidentDetail({ incidentId }: { incidentId: string }) {
 export default function Incidents() {
   const [searchParams] = useSearchParams();
   const [selectedId, setSelectedId] = useState<string | null>(searchParams.get("id"));
-  const { data: incidentList, isLoading } = useListIncidents({}, { query: { queryKey: ["incidents"] } });
+  const [statusFilter, setStatusFilter] = useState("all");
+  const [page, setPage] = useState(0);
+  const params = { limit: PAGE_SIZE, offset: page * PAGE_SIZE, ...(statusFilter !== "all" && { status: statusFilter }) };
+  const { data: incidentList, isLoading } = useListIncidents(params, {
+    query: { queryKey: ["incidents", params], placeholderData: keepPreviousData },
+  });
+  const total = incidentList?.total ?? 0;
   const incidents = incidentList?.items ?? [];
 
   return (
@@ -185,9 +206,20 @@ export default function Incidents() {
       <div className={`flex flex-col border-r border-border bg-card/30 transition-all ${selectedId ? "w-[420px] flex-shrink-0" : "flex-1"}`}>
         <div className="flex items-center justify-between px-6 py-4 border-b border-border">
           <h1 className="text-2xl font-bold tracking-tight">Incidents</h1>
-          <CreateIncidentDialog onCreated={setSelectedId}>
-            <Button size="sm"><Plus className="h-4 w-4 mr-2" />Create</Button>
-          </CreateIncidentDialog>
+          <div className="flex items-center gap-2">
+            <Select value={statusFilter} onValueChange={(status) => { setStatusFilter(status); setPage(0); }}>
+              <SelectTrigger className="h-8 w-[130px]" aria-label="Show"><SelectValue /></SelectTrigger>
+              <SelectContent>
+                <SelectItem value="all">All</SelectItem>
+                <SelectItem value="open">Open</SelectItem>
+                <SelectItem value="investigating">Investigating</SelectItem>
+                <SelectItem value="resolved">Resolved</SelectItem>
+              </SelectContent>
+            </Select>
+            <CreateIncidentDialog onCreated={setSelectedId}>
+              <Button size="sm"><Plus className="h-4 w-4 mr-2" />Create</Button>
+            </CreateIncidentDialog>
+          </div>
         </div>
 
         <div className="flex-1 overflow-y-auto divide-y divide-border">
@@ -218,13 +250,23 @@ export default function Incidents() {
                 </div>
                 <div className="flex items-center gap-3 text-xs text-muted-foreground">
                   <Badge className={`text-[10px] ${STATUS_STYLES[incident.status] ?? "bg-muted"}`}>{incident.status}</Badge>
-                  <span>{incident.alertCount ?? 0} alerts</span>
+                  <span>{incident.alertCount ?? 0} {incident.alertCount === 1 ? "alert" : "alerts"}</span>
+                  {incident.assigneeName && <span className="truncate">{incident.assigneeName}</span>}
                   <span className="ml-auto">{format(new Date(incident.createdAt), "MMM d")}</span>
                 </div>
               </button>
             ))
           )}
         </div>
+        {total > PAGE_SIZE && (
+          <div className="flex items-center justify-between border-t border-border px-6 py-3 text-xs text-muted-foreground">
+            <span>{page * PAGE_SIZE + 1}–{Math.min((page + 1) * PAGE_SIZE, total)} of {total}</span>
+            <div className="flex gap-2">
+              <Button variant="outline" size="sm" disabled={page === 0} onClick={() => setPage(page - 1)}>Previous</Button>
+              <Button variant="outline" size="sm" disabled={(page + 1) * PAGE_SIZE >= total} onClick={() => setPage(page + 1)}>Next</Button>
+            </div>
+          </div>
+        )}
       </div>
 
       {selectedId && (
@@ -239,7 +281,8 @@ export default function Incidents() {
             </Button>
           </div>
           <div className="flex-1 overflow-hidden">
-            <IncidentDetail incidentId={selectedId} />
+            {/* The key drops an unfinished note when another incident is opened */}
+            <IncidentDetail key={selectedId} incidentId={selectedId} />
           </div>
         </div>
       )}
