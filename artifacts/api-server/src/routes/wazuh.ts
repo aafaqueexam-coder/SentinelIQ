@@ -3,9 +3,10 @@ import { db } from "@workspace/db";
 import { getOrgId, requireRole } from "../middlewares/currentUser";
 import { wazuhConnectionsTable } from "@workspace/db";
 import { eq, and } from "drizzle-orm";
+import { encryptCredential, EncryptionKeyMissingError } from "../lib/credentials";
 
 const router = Router();
-function fmt(c: any) { return { ...c, passwordHash: undefined, lastSyncAt: c.lastSyncAt?.toISOString() ?? null, createdAt: c.createdAt.toISOString() }; }
+function fmt(c: any) { return { ...c, encryptedPassword: undefined, lastSyncAt: c.lastSyncAt?.toISOString() ?? null, createdAt: c.createdAt.toISOString() }; }
 
 router.get("/wazuh-connections", requireRole("admin"), async (req, res) => {
   try {
@@ -22,9 +23,14 @@ router.post("/wazuh-connections", requireRole("admin"), async (req, res) => {
   try {
     const orgId = getOrgId(req);
     const { name, apiUrl, username, password, syncInterval } = req.body;
-    const [conn] = await db.insert(wazuhConnectionsTable).values({ organizationId: orgId, name, apiUrl, username, passwordHash: password, syncInterval: syncInterval ?? 300, status: "pending" }).returning();
+    if (typeof password !== "string" || !password) { res.status(400).json({ error: "A password is required" }); return; }
+    const [conn] = await db.insert(wazuhConnectionsTable).values({ organizationId: orgId, name, apiUrl, username, encryptedPassword: encryptCredential(password), syncInterval: syncInterval ?? 300, status: "pending" }).returning();
     res.status(201).json(fmt(conn));
   } catch (err) {
+    if (err instanceof EncryptionKeyMissingError) {
+      res.status(503).json({ error: "Set CREDENTIALS_ENCRYPTION_KEY on the server before saving Wazuh passwords" });
+      return;
+    }
     req.log.error(err);
     res.status(500).json({ error: "Failed to create connection" });
   }
@@ -48,12 +54,19 @@ router.patch("/wazuh-connections/:id", requireRole("admin"), async (req, res) =>
     if (name) updates.name = name;
     if (apiUrl) updates.apiUrl = apiUrl;
     if (username) updates.username = username;
-    if (password) updates.passwordHash = password;
+    if (password) {
+      if (typeof password !== "string") { res.status(400).json({ error: "The password must be text" }); return; }
+      updates.encryptedPassword = encryptCredential(password);
+    }
     if (syncInterval) updates.syncInterval = syncInterval;
     const [updated] = await db.update(wazuhConnectionsTable).set(updates).where(and(eq(wazuhConnectionsTable.id, req.params.id), eq(wazuhConnectionsTable.organizationId, getOrgId(req)))).returning();
     if (!updated) { res.status(404).json({ error: "Connection not found" }); return; }
     res.json(fmt(updated));
   } catch (err) {
+    if (err instanceof EncryptionKeyMissingError) {
+      res.status(503).json({ error: "Set CREDENTIALS_ENCRYPTION_KEY on the server before saving Wazuh passwords" });
+      return;
+    }
     req.log.error(err);
     res.status(500).json({ error: "Failed to update connection" });
   }

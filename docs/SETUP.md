@@ -53,6 +53,7 @@ pnpm --filter @workspace/soc-platform dev # UI  on :5173
 | `CLERK_PUBLISHABLE_KEY` | ✓ | Same key as below, read by the API |
 | `VITE_CLERK_PUBLISHABLE_KEY` | ✓ | Clerk frontend key |
 | `PLATFORM_ADMIN_EMAILS` | ✓ | Comma-separated emails of the first admins |
+| `CREDENTIALS_ENCRYPTION_KEY` | For Wazuh | Encrypts Wazuh passwords; create with `openssl rand -hex 32` and back it up |
 | `OPENAI_API_KEY` | — | GPT-4o-mini for AI pipeline (falls back to rule-based) |
 | `REDIS_URL` | — | Redis for caching + queue dedup (optional) |
 | `VAPID_PUBLIC_KEY` | — | Web Push public key |
