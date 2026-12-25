@@ -22,6 +22,13 @@ export interface WazuhConnection {
   /** @nullable */
   caCertificate?: string | null;
   /** @nullable */
+  indexerUrl?: string | null;
+  /** @nullable */
+  indexerUsername?: string | null;
+  /** @nullable */
+  indexerCaCertificate?: string | null;
+  alertMinLevel?: number;
+  /** @nullable */
   agentCount?: number | null;
   createdAt: string;
 }

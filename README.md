@@ -4,7 +4,7 @@
 
 SentinelIQ is a free and open-source Security Operations Platform, in early development. It aims to help SOC analysts investigate alerts faster with explainable AI, MITRE ATT&CK mapping and incident management.
 
-> **Early version:** it only collects agents from Wazuh so far, and some figures are samples. See [Features](#-features) before relying on it.
+> **Early version:** it does not collect vulnerabilities from Wazuh yet, and some figures are samples. See [Features](#-features) before relying on it.
 
 ---
 
@@ -20,10 +20,10 @@ Instead of replacing security analysts, the platform gives them AI suggestions t
 
 ## Working now
 - **Dashboard:** alert, open incident and vulnerable machine counts
-- **Alerts:** list with severity and status filters
+- **Alerts:** list with severity and status filters, collected from the Wazuh indexer every few minutes. Tested on a small Wazuh 4.14.0 test server, not yet in daily use
 - **Incidents:** create, list and view details, with AI analysis on request
 - **Vulnerabilities:** list, statistics and AI remediation guidance
-- **Agents:** list and status, collected from Wazuh every few minutes. Built from the Wazuh 4.14 API specification and **not yet tested on a real Wazuh server**
+- **Agents:** list and status, collected from Wazuh every few minutes. Tested on a small Wazuh 4.14.0 test server, not yet in daily use
 - **MITRE ATT&CK:** heatmap and AI analysis per technique
 - **Rule tuning:** recommendations on demand and daily at 02:00 for the default organization
 - **Access:** Clerk login, invites, four roles and separate organizations
@@ -44,7 +44,8 @@ rule-based text.
 - Compliance scores, controls and gaps are fixed examples
 - The security score on the dashboard is always 72, and score trends, history and breakdown are made up
 - MITRE coverage figures are rough placeholders, not measured coverage
-- Alerts and vulnerabilities are not collected yet, so they must be added to the database directly
+- Vulnerabilities are not collected yet, so they must be added to the database directly
+- Collected alerts are never deleted automatically, so the database keeps growing
 - Reports are only status records with no content
 - Notification channels can be saved, but nothing is sent. Their settings, such as webhook links, are not encrypted
 
@@ -178,7 +179,8 @@ See [docs/SETUP.md](docs/SETUP.md) for all settings and user roles.
 
 # 🛣 Roadmap
 
-- Collecting alerts and vulnerabilities from Wazuh
+- Collecting vulnerabilities from Wazuh
+- Deleting old alerts automatically
 - Redaction of sensitive data before it reaches the AI
 - Audit trail of who changed what
 - Approving, modifying or rejecting AI recommendations

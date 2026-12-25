@@ -1,12 +1,16 @@
-import { useListAlerts, getListAlertsQueryKey, useUpdateAlert } from "@workspace/api-client-react";
+import { useListAlerts, getListAlertsQueryKey } from "@workspace/api-client-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { format } from "date-fns";
+import { keepPreviousData } from "@tanstack/react-query";
 import { useState } from "react";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { ShieldAlert, AlertTriangle, AlertCircle, Info } from "lucide-react";
+
+const PAGE_SIZE = 50;
 
 const getSeverityBadge = (severity: string) => {
   switch (severity.toUpperCase()) {
@@ -31,18 +35,29 @@ export default function Alerts() {
   const [severityFilter, setSeverityFilter] = useState<string>("all");
   const [statusFilter, setStatusFilter] = useState<string>("all");
 
-  const queryParams: any = {};
+  const [page, setPage] = useState(0);
+  const changeFilter = (setFilter: (value: string) => void) => (value: string) => {
+    setFilter(value);
+    setPage(0);
+  };
+
+  const queryParams: any = { limit: PAGE_SIZE, offset: page * PAGE_SIZE };
   if (severityFilter !== "all") queryParams.severity = severityFilter;
   if (statusFilter !== "all") queryParams.status = statusFilter;
 
-  const { data: alertList, isLoading } = useListAlerts(queryParams, { query: { queryKey: getListAlertsQueryKey(queryParams) } });
+  const { data: alertList, isLoading } = useListAlerts(queryParams, {
+    query: { queryKey: getListAlertsQueryKey(queryParams), placeholderData: keepPreviousData },
+  });
+  const total = alertList?.total ?? 0;
+  const firstShown = page * PAGE_SIZE + 1;
+  const lastShown = Math.min((page + 1) * PAGE_SIZE, total);
 
   return (
     <div className="space-y-6">
       <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
         <h1 className="text-3xl font-bold tracking-tight text-foreground">Alert Management</h1>
         <div className="flex gap-2">
-          <Select value={severityFilter} onValueChange={setSeverityFilter}>
+          <Select value={severityFilter} onValueChange={changeFilter(setSeverityFilter)}>
             <SelectTrigger className="w-[150px]">
               <SelectValue placeholder="Severity" />
             </SelectTrigger>
@@ -54,7 +69,7 @@ export default function Alerts() {
               <SelectItem value="low">Low</SelectItem>
             </SelectContent>
           </Select>
-          <Select value={statusFilter} onValueChange={setStatusFilter}>
+          <Select value={statusFilter} onValueChange={changeFilter(setStatusFilter)}>
             <SelectTrigger className="w-[150px]">
               <SelectValue placeholder="Status" />
             </SelectTrigger>
@@ -97,7 +112,7 @@ export default function Alerts() {
               ) : alertList?.items?.length === 0 ? (
                 <TableRow>
                   <TableCell colSpan={5} className="h-24 text-center text-muted-foreground">
-                    No alerts found.
+                    No alerts found. An administrator can connect Wazuh under Settings.
                   </TableCell>
                 </TableRow>
               ) : (
@@ -122,6 +137,15 @@ export default function Alerts() {
               )}
             </TableBody>
           </Table>
+          {total > PAGE_SIZE && (
+            <div className="flex items-center justify-between border-t border-border p-4 text-sm text-muted-foreground">
+              <span>{firstShown.toLocaleString()}–{lastShown.toLocaleString()} of {total.toLocaleString()}</span>
+              <div className="flex gap-2">
+                <Button variant="outline" size="sm" disabled={page === 0} onClick={() => setPage(page - 1)}>Previous</Button>
+                <Button variant="outline" size="sm" disabled={lastShown >= total} onClick={() => setPage(page + 1)}>Next</Button>
+              </div>
+            </div>
+          )}
         </CardContent>
       </Card>
     </div>

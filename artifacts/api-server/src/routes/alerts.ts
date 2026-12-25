@@ -14,14 +14,14 @@ router.get("/alerts", async (req, res) => {
   try {
     const orgId = getOrgId(req);
     const { severity, status, agentId } = req.query as Record<string, string>;
-    const limit = parseInt(req.query.limit as string) || 50;
-    const offset = parseInt(req.query.offset as string) || 0;
+    const limit = Math.min(Math.max(parseInt(req.query.limit as string) || 50, 1), 200);
+    const offset = Math.max(parseInt(req.query.offset as string) || 0, 0);
     const conditions = [eq(alertsTable.organizationId, orgId)];
     if (severity) conditions.push(eq(alertsTable.severity, severity));
     if (status) conditions.push(eq(alertsTable.status, status));
     if (agentId) conditions.push(eq(alertsTable.agentId, agentId));
     const [items, [{ total }]] = await Promise.all([
-      db.select().from(alertsTable).where(and(...conditions)).orderBy(desc(alertsTable.timestamp)).limit(limit).offset(offset),
+      db.select().from(alertsTable).where(and(...conditions)).orderBy(desc(alertsTable.timestamp), desc(alertsTable.id)).limit(limit).offset(offset),
       db.select({ total: sql<number>`count(*)::int` }).from(alertsTable).where(and(...conditions)),
     ]);
     res.json({ items, total, offset, limit });

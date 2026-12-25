@@ -1,4 +1,4 @@
-import { pgTable, text, timestamp, integer, real, boolean } from "drizzle-orm/pg-core";
+import { pgTable, text, timestamp, integer, boolean, index } from "drizzle-orm/pg-core";
 import { createInsertSchema } from "drizzle-zod";
 import { z } from "zod/v4";
 
@@ -25,7 +25,7 @@ export const alertsTable = pgTable("alerts", {
   timestamp: timestamp("timestamp", { withTimezone: true }).notNull().defaultNow(),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow().$onUpdate(() => new Date()),
-});
+}, (table) => [index("alerts_organization_timestamp_idx").on(table.organizationId, table.timestamp)]);
 
 export const insertAlertSchema = createInsertSchema(alertsTable).omit({ id: true, createdAt: true, updatedAt: true });
 export type InsertAlert = z.infer<typeof insertAlertSchema>;

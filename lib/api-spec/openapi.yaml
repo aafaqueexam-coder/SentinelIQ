@@ -1292,6 +1292,10 @@ components:
         lastSyncStatus: { type: ["string", "null"] }
         lastSyncError: { type: ["string", "null"] }
         caCertificate: { type: ["string", "null"] }
+        indexerUrl: { type: ["string", "null"] }
+        indexerUsername: { type: ["string", "null"] }
+        indexerCaCertificate: { type: ["string", "null"] }
+        alertMinLevel: { type: integer }
         agentCount: { type: ["integer", "null"] }
         createdAt: { type: string }
 
@@ -1304,6 +1308,11 @@ components:
         username: { type: string }
         password: { type: string }
         caCertificate: { type: string }
+        indexerUrl: { type: string }
+        indexerUsername: { type: string }
+        indexerPassword: { type: string }
+        indexerCaCertificate: { type: string }
+        alertMinLevel: { type: integer }
         syncInterval: { type: integer }
 
     WazuhConnectionUpdate:
@@ -1314,6 +1323,11 @@ components:
         username: { type: string }
         password: { type: string }
         caCertificate: { type: string }
+        indexerUrl: { type: string }
+        indexerUsername: { type: string }
+        indexerPassword: { type: string }
+        indexerCaCertificate: { type: string }
+        alertMinLevel: { type: integer }
         syncInterval: { type: integer }
 
     ConnectionTestResult:

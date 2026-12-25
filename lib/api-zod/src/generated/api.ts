@@ -165,6 +165,10 @@ export const ListWazuhConnectionsResponseItem = zod.object({
   "lastSyncStatus": zod.string().nullish(),
   "lastSyncError": zod.string().nullish(),
   "caCertificate": zod.string().nullish(),
+  "indexerUrl": zod.string().nullish(),
+  "indexerUsername": zod.string().nullish(),
+  "indexerCaCertificate": zod.string().nullish(),
+  "alertMinLevel": zod.number().optional(),
   "agentCount": zod.number().nullish(),
   "createdAt": zod.string()
 })
@@ -180,6 +184,11 @@ export const CreateWazuhConnectionBody = zod.object({
   "username": zod.string(),
   "password": zod.string(),
   "caCertificate": zod.string().optional(),
+  "indexerUrl": zod.string().optional(),
+  "indexerUsername": zod.string().optional(),
+  "indexerPassword": zod.string().optional(),
+  "indexerCaCertificate": zod.string().optional(),
+  "alertMinLevel": zod.number().optional(),
   "syncInterval": zod.number().optional()
 })
 
@@ -199,6 +208,10 @@ export const GetWazuhConnectionResponse = zod.object({
   "lastSyncStatus": zod.string().nullish(),
   "lastSyncError": zod.string().nullish(),
   "caCertificate": zod.string().nullish(),
+  "indexerUrl": zod.string().nullish(),
+  "indexerUsername": zod.string().nullish(),
+  "indexerCaCertificate": zod.string().nullish(),
+  "alertMinLevel": zod.number().optional(),
   "agentCount": zod.number().nullish(),
   "createdAt": zod.string()
 })
@@ -214,6 +227,11 @@ export const UpdateWazuhConnectionBody = zod.object({
   "username": zod.string().optional(),
   "password": zod.string().optional(),
   "caCertificate": zod.string().optional(),
+  "indexerUrl": zod.string().optional(),
+  "indexerUsername": zod.string().optional(),
+  "indexerPassword": zod.string().optional(),
+  "indexerCaCertificate": zod.string().optional(),
+  "alertMinLevel": zod.number().optional(),
   "syncInterval": zod.number().optional()
 })
 
@@ -228,6 +246,10 @@ export const UpdateWazuhConnectionResponse = zod.object({
   "lastSyncStatus": zod.string().nullish(),
   "lastSyncError": zod.string().nullish(),
   "caCertificate": zod.string().nullish(),
+  "indexerUrl": zod.string().nullish(),
+  "indexerUsername": zod.string().nullish(),
+  "indexerCaCertificate": zod.string().nullish(),
+  "alertMinLevel": zod.number().optional(),
   "agentCount": zod.number().nullish(),
   "createdAt": zod.string()
 })
