@@ -5,6 +5,26 @@ import { alertsTable, incidentsTable, wazuhAgentsTable, vulnerabilitiesTable, al
 import { sql, eq, ne, and, gte, desc } from "drizzle-orm";
 
 const router = Router();
+const MAX_TREND_DAYS = 90;
+
+function isTimeZone(name: string): boolean {
+  try {
+    new Intl.DateTimeFormat("en", { timeZone: name });
+    // Offsets such as +02:00 mean the opposite in PostgreSQL
+    return /^[A-Za-z]/.test(name);
+  } catch {
+    return false;
+  }
+}
+
+/** Calendar dates such as 2026-01-31, oldest first, ending today in the time zone. */
+function lastDates(days: number, timeZone: string): string[] {
+  const parts = new Intl.DateTimeFormat("en", { timeZone, year: "numeric", month: "2-digit", day: "2-digit" }).formatToParts(new Date());
+  const part = (type: string) => Number(parts.find((p) => p.type === type)?.value);
+  return Array.from({ length: days }, (_, i) =>
+    new Date(Date.UTC(part("year"), part("month") - 1, part("day") - (days - 1 - i))).toISOString().slice(0, 10),
+  );
+}
 
 
 router.get("/dashboard", async (req, res) => {
@@ -50,22 +70,25 @@ router.get("/dashboard", async (req, res) => {
 router.get("/dashboard/threat-trends", async (req, res) => {
   try {
     const orgId = getOrgId(req);
-    const days = parseInt(req.query.days as string) || 7;
-    const since = new Date(Date.now() - days * 24 * 60 * 60 * 1000);
+    const days = Math.min(Math.max(parseInt(req.query.days as string) || 7, 1), MAX_TREND_DAYS);
+    const timeZone = req.query.timeZone ?? "UTC";
+    if (typeof timeZone !== "string" || !isTimeZone(timeZone)) { res.status(400).json({ error: "Unknown time zone" }); return; }
+    const dates = lastDates(days, timeZone);
 
     const rows = await db.select({
-      date: sql<string>`date_trunc('day', timestamp)::date::text`,
+      date: sql<string>`(${alertsTable.timestamp} at time zone ${timeZone})::date::text`,
       critical: sql<number>`count(*) filter (where severity = 'critical')::int`,
       high: sql<number>`count(*) filter (where severity = 'high')::int`,
       medium: sql<number>`count(*) filter (where severity = 'medium')::int`,
       low: sql<number>`count(*) filter (where severity = 'low')::int`,
     })
       .from(alertsTable)
-      .where(and(eq(alertsTable.organizationId, orgId), gte(alertsTable.timestamp, since)))
-      .groupBy(sql`date_trunc('day', timestamp)`)
-      .orderBy(sql`date_trunc('day', timestamp)`);
+      .where(and(eq(alertsTable.organizationId, orgId), gte(alertsTable.timestamp, sql`(${dates[0]}::timestamp at time zone ${timeZone})`)))
+      .groupBy(sql`1`);
 
-    res.json(rows);
+    // Days without alerts are included, otherwise the chart would hide them
+    const byDate = new Map(rows.map((row) => [row.date, row]));
+    res.json(dates.map((date) => byDate.get(date) ?? { date, critical: 0, high: 0, medium: 0, low: 0 }));
   } catch (err) {
     req.log.error(err);
     res.status(500).json({ error: "Failed to load threat trends" });

@@ -62,6 +62,12 @@ paths:
           schema:
             type: integer
             default: 7
+        - name: timeZone
+          in: query
+          description: IANA name that decides where a day starts
+          schema:
+            type: string
+            default: UTC
       responses:
         "200":
           description: OK
