@@ -16,7 +16,6 @@ tags:
   - name: incidents
   - name: vulnerabilities
   - name: mitre
-  - name: compliance
   - name: security-score
   - name: reports
   - name: users
@@ -611,19 +610,6 @@ paths:
                 $ref: "#/components/schemas/Vulnerability"
 
   # ─── MITRE ATT&CK ─────────────────────────────────────────────────────────
-  /mitre/coverage:
-    get:
-      operationId: getMitreCoverage
-      tags: [mitre]
-      summary: MITRE ATT&CK coverage statistics
-      responses:
-        "200":
-          description: OK
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/MitreCoverage"
-
   /mitre/heatmap:
     get:
       operationId: getMitreHeatmap
@@ -671,52 +657,6 @@ paths:
                 items:
                   $ref: "#/components/schemas/MitreTimelineEntry"
 
-  # ─── Compliance ───────────────────────────────────────────────────────────
-  /compliance:
-    get:
-      operationId: listComplianceFrameworks
-      tags: [compliance]
-      summary: List compliance framework statuses
-      responses:
-        "200":
-          description: OK
-          content:
-            application/json:
-              schema:
-                type: array
-                items:
-                  $ref: "#/components/schemas/ComplianceFramework"
-
-  /compliance/{framework}:
-    get:
-      operationId: getComplianceFramework
-      tags: [compliance]
-      parameters:
-        - { name: framework, in: path, required: true, schema: { type: string } }
-      responses:
-        "200":
-          description: OK
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/ComplianceFrameworkDetail"
-
-  /compliance/{framework}/gaps:
-    get:
-      operationId: getComplianceGaps
-      tags: [compliance]
-      parameters:
-        - { name: framework, in: path, required: true, schema: { type: string } }
-      responses:
-        "200":
-          description: OK
-          content:
-            application/json:
-              schema:
-                type: array
-                items:
-                  $ref: "#/components/schemas/ComplianceGap"
-
   # ─── Security Score ───────────────────────────────────────────────────────
   /security-score:
     get:
@@ -730,38 +670,6 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/SecurityScore"
-
-  /security-score/history:
-    get:
-      operationId: getSecurityScoreHistory
-      tags: [security-score]
-      summary: Score trend over time
-      parameters:
-        - { name: days, in: query, schema: { type: integer, default: 30 } }
-      responses:
-        "200":
-          description: OK
-          content:
-            application/json:
-              schema:
-                type: array
-                items:
-                  $ref: "#/components/schemas/SecurityScorePoint"
-
-  /security-score/breakdown:
-    get:
-      operationId: getSecurityScoreBreakdown
-      tags: [security-score]
-      summary: Score breakdown by category
-      responses:
-        "200":
-          description: OK
-          content:
-            application/json:
-              schema:
-                type: array
-                items:
-                  $ref: "#/components/schemas/SecurityScoreCategory"
 
   # ─── Reports ──────────────────────────────────────────────────────────────
   /reports:
@@ -1022,36 +930,6 @@ paths:
               schema:
                 $ref: "#/components/schemas/EntityAIAnalysis"
 
-  /compliance/{framework}/gaps/{controlId}/analysis:
-    get:
-      operationId: getComplianceGapAnalysis
-      tags: [compliance]
-      parameters:
-        - { name: framework, in: path, required: true, schema: { type: string } }
-        - { name: controlId, in: path, required: true, schema: { type: string } }
-      responses:
-        "200":
-          description: OK
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/EntityAIAnalysis"
-        "404":
-          description: Not found
-    post:
-      operationId: generateComplianceGapAnalysis
-      tags: [compliance]
-      parameters:
-        - { name: framework, in: path, required: true, schema: { type: string } }
-        - { name: controlId, in: path, required: true, schema: { type: string } }
-      responses:
-        "200":
-          description: OK
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/EntityAIAnalysis"
-
   /mitre/technique/{techniqueId}/analysis:
     get:
       operationId: getMitreTechniqueAnalysis
@@ -1192,9 +1070,9 @@ components:
     # ─── Dashboard ──────────────────────────────────────────────────────────
     DashboardMetrics:
       type: object
-      required: [totalAlerts, criticalAlerts, highAlerts, mediumAlerts, lowAlerts, activeIncidents, vulnerableAssets, offlineAgents, totalAgents, securityScore]
+      required: [totalAlerts, criticalAlerts, highAlerts, mediumAlerts, lowAlerts, activeIncidents, vulnerableAssets, offlineAgents, totalAgents]
       properties:
-        totalAlerts: { type: integer }
+        totalAlerts: { type: integer, description: "Unresolved ones only, as for the other alert counts" }
         criticalAlerts: { type: integer }
         highAlerts: { type: integer }
         mediumAlerts: { type: integer }
@@ -1203,9 +1081,6 @@ components:
         vulnerableAssets: { type: integer }
         offlineAgents: { type: integer }
         totalAgents: { type: integer }
-        securityScore: { type: number }
-        alertsChangePercent: { type: number }
-        incidentsChangePercent: { type: number }
 
     ThreatTrendPoint:
       type: object
@@ -1618,27 +1493,6 @@ components:
         low: { type: integer }
 
     # ─── MITRE ATT&CK ───────────────────────────────────────────────────────
-    MitreCoverage:
-      type: object
-      required: [totalTechniques, coveredTechniques, coveragePercent, tacticBreakdown]
-      properties:
-        totalTechniques: { type: integer }
-        coveredTechniques: { type: integer }
-        coveragePercent: { type: number }
-        tacticBreakdown:
-          type: array
-          items:
-            $ref: "#/components/schemas/TacticCoverage"
-
-    TacticCoverage:
-      type: object
-      required: [tactic, total, covered, alertCount]
-      properties:
-        tactic: { type: string }
-        total: { type: integer }
-        covered: { type: integer }
-        alertCount: { type: integer }
-
     MitreHeatmapCell:
       type: object
       required: [tacticId, tacticName, techniqueId, techniqueName, alertCount, severity]
@@ -1672,83 +1526,30 @@ components:
         agentName: { type: string }
         severity: { type: string }
 
-    # ─── Compliance ─────────────────────────────────────────────────────────
-    ComplianceFramework:
-      type: object
-      required: [id, name, score, status, controlsTotal, controlsPassed, controlsFailed]
-      properties:
-        id: { type: string }
-        name: { type: string }
-        score: { type: number }
-        status: { type: string }
-        controlsTotal: { type: integer }
-        controlsPassed: { type: integer }
-        controlsFailed: { type: integer }
-        lastAssessedAt: { type: ["string", "null"] }
-
-    ComplianceFrameworkDetail:
-      type: object
-      required: [id, name, score, status, controls]
-      properties:
-        id: { type: string }
-        name: { type: string }
-        score: { type: number }
-        status: { type: string }
-        controls:
-          type: array
-          items:
-            $ref: "#/components/schemas/ComplianceControl"
-
-    ComplianceControl:
-      type: object
-      required: [id, name, status, category]
-      properties:
-        id: { type: string }
-        name: { type: string }
-        description: { type: ["string", "null"] }
-        status: { type: string }
-        category: { type: string }
-        evidence: { type: ["string", "null"] }
-
-    ComplianceGap:
-      type: object
-      required: [controlId, controlName, category, recommendation, priority]
-      properties:
-        controlId: { type: string }
-        controlName: { type: string }
-        category: { type: string }
-        recommendation: { type: string }
-        priority: { type: string }
-
     # ─── Security Score ─────────────────────────────────────────────────────
     SecurityScore:
       type: object
-      required: [score, grade, trend, recommendations]
+      required: [score, missing, isOutdated, totalComputers, factors]
       properties:
-        score: { type: number }
-        grade: { type: string }
-        trend: { type: string }
-        trendValue: { type: number }
-        recommendations:
+        score: { type: ["number", "null"], description: "null when some of the data it needs was never collected" }
+        missing:
           type: array
           items: { type: string }
+        isOutdated: { type: boolean, description: "The last sync failed, so the data may be old" }
+        totalComputers: { type: integer }
+        factors:
+          type: array
+          items:
+            $ref: "#/components/schemas/SecurityScoreFactor"
 
-    SecurityScorePoint:
+    SecurityScoreFactor:
       type: object
-      required: [date, score]
+      required: [label, computers, maxPoints, pointsLost]
       properties:
-        date: { type: string }
-        score: { type: number }
-
-    SecurityScoreCategory:
-      type: object
-      required: [name, score, weight, status]
-      properties:
-        name: { type: string }
-        score: { type: number }
-        weight: { type: number }
-        status: { type: string }
-        description: { type: ["string", "null"] }
+        label: { type: string }
+        computers: { type: integer }
+        maxPoints: { type: integer }
+        pointsLost: { type: integer }
 
     # ─── Reports ────────────────────────────────────────────────────────────
     Report:

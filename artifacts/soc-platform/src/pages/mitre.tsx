@@ -1,7 +1,7 @@
 import { useState } from "react";
 import {
   useGetMitreHeatmap,
-  useGetMitreCoverage,
+  useGetCurrentUser,
   useGetMitreTechniqueAnalysis,
   useGenerateMitreTechniqueAnalysis,
 } from "@workspace/api-client-react";
@@ -10,11 +10,12 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Separator } from "@/components/ui/separator";
-import { AiAnalysisPanel, AiList, AiBadge } from "@/components/ai-analysis-panel";
+import { AiAnalysisPanel, AiList } from "@/components/ai-analysis-panel";
 import { Crosshair, X, Shield } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 
 const TACTIC_ORDER = [
+  "Reconnaissance", "Resource Development",
   "Initial Access", "Execution", "Persistence", "Privilege Escalation",
   "Defense Evasion", "Credential Access", "Discovery", "Lateral Movement",
   "Collection", "Exfiltration", "Command and Control", "Impact",
@@ -25,12 +26,6 @@ const SEVERITY_BG: Record<string, string> = {
   high:     "bg-orange-500/70 border-orange-400/60",
   medium:   "bg-yellow-500/60 border-yellow-400/50",
   low:      "bg-blue-500/40 border-blue-400/40",
-};
-
-const CONFIDENCE_COLORS: Record<string, string> = {
-  high:   "bg-green-500/10 text-green-400 border-green-500/30",
-  medium: "bg-yellow-500/10 text-yellow-400 border-yellow-500/30",
-  low:    "bg-red-500/10 text-red-400 border-red-500/30",
 };
 
 function heatColor(count: number): string {
@@ -44,6 +39,8 @@ function heatColor(count: number): string {
 function TechniquePanel({ technique, onClose }: { technique: any; onClose: () => void }) {
   const { toast } = useToast();
   const { data: analysis, isLoading, refetch } = useGetMitreTechniqueAnalysis(technique.techniqueId);
+  const { data: currentUser } = useGetCurrentUser();
+  const canGenerate = !!currentUser && currentUser.role !== "auditor";
   const { mutateAsync: generate, isPending: isGenerating } = useGenerateMitreTechniqueAnalysis();
 
   const handleGenerate = async () => {
@@ -80,22 +77,16 @@ function TechniquePanel({ technique, onClose }: { technique: any; onClose: () =>
           analysis={analysis}
           isLoading={isLoading}
           error={false}
-          onGenerate={handleGenerate}
+          onGenerate={canGenerate ? handleGenerate : undefined}
           isGenerating={isGenerating}
           label="Threat Intelligence"
         >
           {(d) => (
             <div className="space-y-4">
+              {!analysis?.aiModelUsed && <p className="text-xs text-muted-foreground">General guidance. No AI was used.</p>}
               {d.narrative && (
                 <div className="p-3 rounded-lg bg-primary/5 border border-primary/20">
                   <p className="text-xs text-foreground/90 leading-relaxed">{d.narrative}</p>
-                </div>
-              )}
-
-              {d.industryContext && (
-                <div>
-                  <p className="text-xs font-medium text-muted-foreground mb-1">Industry Context</p>
-                  <p className="text-xs text-foreground/90 leading-relaxed">{d.industryContext}</p>
                 </div>
               )}
 
@@ -103,12 +94,6 @@ function TechniquePanel({ technique, onClose }: { technique: any; onClose: () =>
                 <div>
                   <p className="text-xs font-medium text-muted-foreground mb-1">Attacker Motivation</p>
                   <p className="text-xs text-foreground/90 leading-relaxed">{d.attackerMotivation}</p>
-                </div>
-              )}
-
-              {d.detectionConfidence && (
-                <div className="flex items-center gap-2">
-                  <AiBadge label="Detection Confidence" value={d.detectionConfidence} colorMap={CONFIDENCE_COLORS} />
                 </div>
               )}
 
@@ -127,15 +112,17 @@ function TechniquePanel({ technique, onClose }: { technique: any; onClose: () =>
 
 export default function Mitre() {
   const [selectedTechnique, setSelectedTechnique] = useState<any | null>(null);
-  const { data: heatmap, isLoading: heatmapLoading } = useGetMitreHeatmap();
-  const { data: coverage } = useGetMitreCoverage();
+  const { data: heatmap, isLoading: heatmapLoading, isError } = useGetMitreHeatmap();
 
-  const byTactic = TACTIC_ORDER.reduce<Record<string, any[]>>((acc, tactic) => {
+  const techniquesSeen = new Set(heatmap?.map((cell) => cell.techniqueId)).size;
+  // Tactics missing from the usual order come last
+  const tactics = [...new Set([...TACTIC_ORDER, ...(heatmap ?? []).map((cell) => cell.tacticName)])];
+  const byTactic = tactics.reduce<Record<string, any[]>>((acc, tactic) => {
     acc[tactic] = (heatmap ?? []).filter((r: any) => r.tacticName === tactic);
     return acc;
   }, {});
 
-  const activeTactics = TACTIC_ORDER.filter(t => byTactic[t]?.length > 0);
+  const activeTactics = tactics.filter(t => byTactic[t]?.length > 0);
 
   return (
     <div className="flex h-full gap-0 -m-6">
@@ -144,18 +131,18 @@ export default function Mitre() {
           <div>
             <h1 className="text-2xl font-bold tracking-tight">MITRE ATT&CK</h1>
             <p className="text-sm text-muted-foreground mt-1">
-              Click any technique for AI threat intelligence narration
+              What your collected alerts match. Each alert counts once, under its first technique.
             </p>
           </div>
-          {coverage && (
+          {heatmap && (
             <div className="flex items-center gap-4 text-sm">
               <div className="text-center">
-                <div className="text-xl font-bold text-primary">{coverage.coveragePercent}%</div>
-                <div className="text-xs text-muted-foreground">Coverage</div>
+                <div className="text-xl font-bold">{techniquesSeen}</div>
+                <div className="text-xs text-muted-foreground">Techniques seen</div>
               </div>
               <div className="text-center">
-                <div className="text-xl font-bold">{coverage.coveredTechniques}</div>
-                <div className="text-xs text-muted-foreground">Techniques</div>
+                <div className="text-xl font-bold">{activeTactics.length}</div>
+                <div className="text-xs text-muted-foreground">Tactics seen</div>
               </div>
             </div>
           )}
@@ -216,7 +203,7 @@ export default function Mitre() {
               {activeTactics.length === 0 && (
                 <div className="flex flex-col items-center justify-center h-64 gap-3 text-muted-foreground">
                   <Shield className="h-12 w-12 opacity-30" />
-                  <p className="text-sm">No MITRE technique detections yet</p>
+                  <p className="text-sm">{isError ? "Could not load the techniques. Please reload the page." : "No MITRE technique detections yet"}</p>
                 </div>
               )}
             </div>

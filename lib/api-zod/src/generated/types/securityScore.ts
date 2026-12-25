@@ -5,11 +5,17 @@
  * SOC Platform API
  * OpenAPI spec version: 0.1.0
  */
+import type { SecurityScoreFactor } from './securityScoreFactor';
 
 export interface SecurityScore {
-  score: number;
-  grade: string;
-  trend: string;
-  trendValue?: number;
-  recommendations: string[];
+  /**
+   * null when some of the data it needs was never collected
+   * @nullable
+   */
+  score: number | null;
+  missing: string[];
+  /** The last sync failed, so the data may be old */
+  isOutdated: boolean;
+  totalComputers: number;
+  factors: SecurityScoreFactor[];
 }

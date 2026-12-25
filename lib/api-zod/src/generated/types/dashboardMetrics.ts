@@ -7,6 +7,7 @@
  */
 
 export interface DashboardMetrics {
+  /** Unresolved ones only, as for the other alert counts */
   totalAlerts: number;
   criticalAlerts: number;
   highAlerts: number;
@@ -16,7 +17,4 @@ export interface DashboardMetrics {
   vulnerableAssets: number;
   offlineAgents: number;
   totalAgents: number;
-  securityScore: number;
-  alertsChangePercent?: number;
-  incidentsChangePercent?: number;
 }

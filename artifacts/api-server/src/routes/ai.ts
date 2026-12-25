@@ -2,7 +2,7 @@ import { Router } from "express";
 import { db } from "@workspace/db";
 import { getCurrentUser, getOrgId } from "../middlewares/currentUser";
 import { aiConversationsTable, aiMessagesTable, alertsTable, incidentsTable, vulnerabilitiesTable } from "@workspace/db";
-import { eq, and, desc, sql } from "drizzle-orm";
+import { eq, ne, and, desc, sql } from "drizzle-orm";
 import OpenAI from "openai";
 
 const router = Router();
@@ -85,7 +85,7 @@ router.post("/ai/chat", async (req, res) => {
 
     const [alertCount, incidentCount, vulnCount] = await Promise.all([
       db.select({ c: sql<number>`count(*)::int` }).from(alertsTable).where(and(eq(alertsTable.organizationId, orgId), eq(alertsTable.status, "new"))),
-      db.select({ c: sql<number>`count(*)::int` }).from(incidentsTable).where(and(eq(incidentsTable.organizationId, orgId), eq(incidentsTable.status, "open"))),
+      db.select({ c: sql<number>`count(*)::int` }).from(incidentsTable).where(and(eq(incidentsTable.organizationId, orgId), ne(incidentsTable.status, "resolved"))),
       db.select({ c: sql<number>`count(*)::int` }).from(vulnerabilitiesTable).where(and(eq(vulnerabilitiesTable.organizationId, orgId), eq(vulnerabilitiesTable.severity, "critical"), eq(vulnerabilitiesTable.status, "open"))),
     ]);
 
@@ -96,7 +96,7 @@ Current Security Context:
 - Active incidents: ${incidentCount[0]?.c ?? 0}
 - Critical unpatched vulnerabilities: ${vulnCount[0]?.c ?? 0}
 
-You help security analysts investigate incidents, understand alerts, interpret MITRE ATT&CK techniques, prioritize vulnerabilities, and navigate compliance requirements. Be concise, technically accurate, and actionable. Use markdown formatting for lists and code blocks.`;
+You help security analysts investigate incidents, understand alerts, interpret MITRE ATT&CK techniques, and prioritize vulnerabilities. SentinelIQ does not measure compliance, so do not state compliance results. Be concise, technically accurate, and actionable. Use markdown formatting for lists and code blocks.`;
 
     let assistantContent: string;
     const openai = getOpenAI();
@@ -147,7 +147,7 @@ function generateFallbackResponse(message: string, alerts: number, incidents: nu
   if (lower.includes("alert")) {
     return `## Alert Overview\n\nThere are currently **${alerts} new unacknowledged alerts** in your environment.\n\nPrioritization strategy:\n1. Review CRITICAL and HIGH severity alerts first\n2. Check for MITRE ATT&CK technique associations\n3. Correlate alerts from the same agent or IP\n4. Escalate potential incidents for investigation\n\n*Note: Connect your OpenAI API key for full AI-powered analysis.*`;
   }
-  return `## SentinelIQ AI Assistant\n\nI can help you with:\n- **Incident investigation** — "What happened in the last 24 hours?"\n- **Alert analysis** — "Why did this alert trigger?"\n- **Vulnerability prioritization** — "Show critical CVEs"\n- **MITRE ATT&CK** — "Explain technique T1110"\n- **Compliance** — "What are our ISO 27001 gaps?"\n\nCurrent status: **${alerts}** new alerts, **${incidents}** open incidents, **${vulns}** critical vulnerabilities.\n\n*Note: Add your OpenAI API key in secrets for full AI-powered responses.*`;
+  return `## SentinelIQ AI Assistant\n\nI can help you with:\n- **Incident investigation** — "What happened in the last 24 hours?"\n- **Alert analysis** — "Why did this alert trigger?"\n- **Vulnerability prioritization** — "Show critical CVEs"\n- **MITRE ATT&CK** — "Explain technique T1110"\n\nCurrent status: **${alerts}** new alerts, **${incidents}** open incidents, **${vulns}** critical vulnerabilities.\n\n*Note: Add your OpenAI API key in secrets for full AI-powered responses.*`;
 }
 
 export default router;
