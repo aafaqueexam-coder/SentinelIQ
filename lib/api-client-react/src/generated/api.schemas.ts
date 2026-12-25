@@ -277,7 +277,11 @@ export interface IncidentUpdate {
   description?: string;
   status?: string;
   priority?: string;
-  assigneeId?: string;
+  /**
+   * null removes the assignee
+   * @nullable
+   */
+  assigneeId?: string | null;
 }
 
 export interface IncidentNote {
@@ -311,6 +315,7 @@ export interface IncidentStats {
 
 export interface TimelineEvent {
   id: string;
+  /** note or change */
   type: string;
   message: string;
   timestamp: string;

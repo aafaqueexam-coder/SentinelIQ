@@ -11,5 +11,9 @@ export interface IncidentUpdate {
   description?: string;
   status?: string;
   priority?: string;
-  assigneeId?: string;
+  /**
+   * null removes the assignee
+   * @nullable
+   */
+  assigneeId?: string | null;
 }

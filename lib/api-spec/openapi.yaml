@@ -1502,7 +1502,7 @@ components:
         description: { type: string }
         status: { type: string }
         priority: { type: string }
-        assigneeId: { type: string }
+        assigneeId: { type: ["string", "null"], description: "null removes the assignee" }
 
     IncidentNote:
       type: object
@@ -1548,7 +1548,7 @@ components:
       required: [id, type, message, timestamp]
       properties:
         id: { type: string }
-        type: { type: string }
+        type: { type: string, description: "note or change" }
         message: { type: string }
         timestamp: { type: string }
         authorName: { type: ["string", "null"] }
