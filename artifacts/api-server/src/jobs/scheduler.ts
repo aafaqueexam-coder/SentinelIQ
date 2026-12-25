@@ -1,5 +1,6 @@
 import cron from "node-cron";
 import { runRuleTuningJob } from "./ruleTuningJob";
+import { syncDueConnections } from "./wazuhSync";
 import { logger } from "../lib/logger";
 
 const ORGS = ["demo-org"];
@@ -16,5 +17,13 @@ export function startScheduler(): void {
     }
   });
 
-  logger.info("Scheduler started — rule tuning runs daily at 02:00");
+  cron.schedule("* * * * *", async () => {
+    try {
+      await syncDueConnections();
+    } catch (err) {
+      logger.error({ err }, "Scheduled Wazuh sync failed");
+    }
+  });
+
+  logger.info("Scheduler started — rule tuning runs daily at 02:00, Wazuh connections are checked every minute");
 }

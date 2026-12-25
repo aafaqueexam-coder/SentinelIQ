@@ -13,7 +13,8 @@ export interface WazuhAgent {
   os: string;
   ip: string;
   version: string;
-  lastKeepAlive: string;
+  /** @nullable */
+  lastKeepAlive: string | null;
   groups?: string[];
   /** @nullable */
   vulnerabilityCount?: number | null;

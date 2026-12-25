@@ -163,6 +163,8 @@ export const ListWazuhConnectionsResponseItem = zod.object({
   "syncInterval": zod.number(),
   "lastSyncAt": zod.string().nullable(),
   "lastSyncStatus": zod.string().nullish(),
+  "lastSyncError": zod.string().nullish(),
+  "caCertificate": zod.string().nullish(),
   "agentCount": zod.number().nullish(),
   "createdAt": zod.string()
 })
@@ -177,6 +179,7 @@ export const CreateWazuhConnectionBody = zod.object({
   "apiUrl": zod.string(),
   "username": zod.string(),
   "password": zod.string(),
+  "caCertificate": zod.string().optional(),
   "syncInterval": zod.number().optional()
 })
 
@@ -194,6 +197,8 @@ export const GetWazuhConnectionResponse = zod.object({
   "syncInterval": zod.number(),
   "lastSyncAt": zod.string().nullable(),
   "lastSyncStatus": zod.string().nullish(),
+  "lastSyncError": zod.string().nullish(),
+  "caCertificate": zod.string().nullish(),
   "agentCount": zod.number().nullish(),
   "createdAt": zod.string()
 })
@@ -208,6 +213,7 @@ export const UpdateWazuhConnectionBody = zod.object({
   "apiUrl": zod.string().optional(),
   "username": zod.string().optional(),
   "password": zod.string().optional(),
+  "caCertificate": zod.string().optional(),
   "syncInterval": zod.number().optional()
 })
 
@@ -220,6 +226,8 @@ export const UpdateWazuhConnectionResponse = zod.object({
   "syncInterval": zod.number(),
   "lastSyncAt": zod.string().nullable(),
   "lastSyncStatus": zod.string().nullish(),
+  "lastSyncError": zod.string().nullish(),
+  "caCertificate": zod.string().nullish(),
   "agentCount": zod.number().nullish(),
   "createdAt": zod.string()
 })
@@ -428,7 +436,7 @@ export const ListAgentsResponseItem = zod.object({
   "os": zod.string(),
   "ip": zod.string(),
   "version": zod.string(),
-  "lastKeepAlive": zod.string(),
+  "lastKeepAlive": zod.string().nullable(),
   "groups": zod.array(zod.string()).optional(),
   "vulnerabilityCount": zod.number().nullish(),
   "alertCount": zod.number().nullish()
@@ -459,7 +467,7 @@ export const GetAgentResponse = zod.object({
   "os": zod.string(),
   "ip": zod.string(),
   "version": zod.string(),
-  "lastKeepAlive": zod.string(),
+  "lastKeepAlive": zod.string().nullable(),
   "groups": zod.array(zod.string()).optional(),
   "vulnerabilityCount": zod.number().nullish(),
   "alertCount": zod.number().nullish()

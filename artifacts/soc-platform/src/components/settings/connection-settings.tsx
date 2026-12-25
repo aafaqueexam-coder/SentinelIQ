@@ -1,7 +1,9 @@
 import {
-  getListWazuhConnectionsQueryKey, useDeleteWazuhConnection, useListWazuhConnections, useTestWazuhConnection,
+  getListAgentsQueryKey, getListWazuhConnectionsQueryKey, useDeleteWazuhConnection, useListWazuhConnections,
+  useSyncWazuhConnection, useTestWazuhConnection,
 } from "@workspace/api-client-react";
 import { useQueryClient } from "@tanstack/react-query";
+import { formatDistanceToNow } from "date-fns";
 import { Pencil, Plus } from "lucide-react";
 import { ConfirmDelete } from "@/components/settings/confirm-delete";
 import { ConnectionDialog } from "@/components/settings/connection-dialog";
@@ -14,8 +16,8 @@ import { apiErrorMessage } from "@/lib/api-error";
 
 const STATUS_LABELS: Record<string, string> = {
   pending: "Not checked",
-  connected: "Reachable",
-  error: "Not reachable",
+  connected: "Connected",
+  error: "Problem",
 };
 
 export function ConnectionSettings() {
@@ -23,19 +25,38 @@ export function ConnectionSettings() {
   const queryClient = useQueryClient();
   const { data: connections, isLoading, isError } = useListWazuhConnections();
   const { mutateAsync: testConnection, isPending: isTesting, variables: testing } = useTestWazuhConnection();
+  const { mutateAsync: syncConnection, isPending: isSyncing, variables: syncing } = useSyncWazuhConnection();
   const { mutateAsync: deleteConnection } = useDeleteWazuhConnection();
-  const refresh = () => queryClient.invalidateQueries({ queryKey: getListWazuhConnectionsQueryKey() });
+  const isBusy = isTesting || isSyncing;
+  const refresh = () => Promise.all([
+    queryClient.invalidateQueries({ queryKey: getListWazuhConnectionsQueryKey() }),
+    queryClient.invalidateQueries({ queryKey: getListAgentsQueryKey() }),
+  ]);
 
   const handleTest = async (id: string) => {
     try {
       const result = await testConnection({ id });
       toast({
-        title: result.success ? "Address reachable" : "Address not reachable",
+        title: result.success ? "Connection works" : "Connection failed",
         description: result.message,
         variant: result.success ? "default" : "destructive",
       });
     } catch (error) {
-      toast({ title: "Could not check the address", description: apiErrorMessage(error), variant: "destructive" });
+      toast({ title: "Could not test the connection", description: apiErrorMessage(error), variant: "destructive" });
+    }
+    await refresh();
+  };
+
+  const handleSync = async (id: string) => {
+    try {
+      const result = await syncConnection({ id });
+      toast({
+        title: result.success ? "Sync complete" : "Sync failed",
+        description: result.message,
+        variant: result.success ? "default" : "destructive",
+      });
+    } catch (error) {
+      toast({ title: "Sync failed", description: apiErrorMessage(error), variant: "destructive" });
     }
     await refresh();
   };
@@ -56,7 +77,7 @@ export function ConnectionSettings() {
         <div className="space-y-1.5">
           <CardTitle className="text-lg">Wazuh connections</CardTitle>
           <CardDescription>
-            Collecting data from Wazuh is not available yet. You can save connections now so they are ready.
+            Agents are updated automatically every few minutes. Alerts and vulnerabilities are not collected yet.
           </CardDescription>
         </div>
         <ConnectionDialog><Button size="sm"><Plus className="h-4 w-4 mr-2" />Add connection</Button></ConnectionDialog>
@@ -69,13 +90,14 @@ export function ConnectionSettings() {
               <TableHead>Address</TableHead>
               <TableHead>Username</TableHead>
               <TableHead>Status</TableHead>
+              <TableHead>Last sync</TableHead>
               <TableHead><span className="sr-only">Actions</span></TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
             {!connections?.length ? (
               <TableRow>
-                <TableCell colSpan={5} className="h-24 text-center text-muted-foreground">
+                <TableCell colSpan={6} className="h-24 text-center text-muted-foreground">
                   {isLoading ? "Loading…" : isError ? "Could not load connections. Please reload the page." : "No connections yet."}
                 </TableCell>
               </TableRow>
@@ -84,11 +106,21 @@ export function ConnectionSettings() {
                 <TableCell className="font-medium">{connection.name}</TableCell>
                 <TableCell className="break-all">{connection.apiUrl}</TableCell>
                 <TableCell>{connection.username}</TableCell>
-                <TableCell><Badge variant="outline">{STATUS_LABELS[connection.status] ?? connection.status}</Badge></TableCell>
+                <TableCell>
+                  <Badge variant="outline">{STATUS_LABELS[connection.status] ?? connection.status}</Badge>
+                  {connection.lastSyncError && <p className="mt-1 max-w-[260px] text-xs text-red-400">{connection.lastSyncError}</p>}
+                </TableCell>
+                <TableCell className="text-sm text-muted-foreground">
+                  {connection.lastSyncAt ? formatDistanceToNow(new Date(connection.lastSyncAt), { addSuffix: true }) : "Never"}
+                  {connection.agentCount != null && <div className="text-xs">{connection.agentCount} {connection.agentCount === 1 ? "agent" : "agents"}</div>}
+                </TableCell>
                 <TableCell>
                   <div className="flex items-center justify-end gap-1">
-                    <Button variant="outline" size="sm" disabled={isTesting} onClick={() => handleTest(connection.id)}>
-                      {isTesting && testing?.id === connection.id ? "Checking…" : "Check address"}
+                    <Button variant="outline" size="sm" disabled={isBusy} onClick={() => handleTest(connection.id)}>
+                      {isTesting && testing?.id === connection.id ? "Testing…" : "Test"}
+                    </Button>
+                    <Button size="sm" disabled={isBusy} onClick={() => handleSync(connection.id)}>
+                      {isSyncing && syncing?.id === connection.id ? "Syncing…" : "Sync now"}
                     </Button>
                     <ConnectionDialog connection={connection}>
                       <Button variant="ghost" size="icon" aria-label={`Edit ${connection.name}`}><Pencil className="h-4 w-4" /></Button>
@@ -96,7 +128,7 @@ export function ConnectionSettings() {
                     <ConfirmDelete
                       label={`Remove ${connection.name}`}
                       title={`Remove ${connection.name}?`}
-                      description="The saved address and password are deleted."
+                      description="The saved address and password are deleted, and so are the agents collected from it."
                       onConfirm={() => handleDelete(connection.id)}
                     />
                   </div>

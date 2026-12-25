@@ -10,10 +10,14 @@ export const wazuhConnectionsTable = pgTable("wazuh_connections", {
   username: text("username").notNull(),
   // AES-256-GCM, see credentials.ts in api-server. The column keeps its old name to avoid a migration.
   encryptedPassword: text("password_hash").notNull(),
+  // PEM certificate trusted for this server, for self-signed setups
+  caCertificate: text("ca_certificate"),
   status: text("status").notNull().default("pending"),
   syncInterval: integer("sync_interval").notNull().default(300),
+  // Last attempt, successful or not
   lastSyncAt: timestamp("last_sync_at", { withTimezone: true }),
   lastSyncStatus: text("last_sync_status"),
+  lastSyncError: text("last_sync_error"),
   agentCount: integer("agent_count"),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow().$onUpdate(() => new Date()),

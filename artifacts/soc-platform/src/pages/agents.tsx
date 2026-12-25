@@ -35,6 +35,8 @@ export default function Agents() {
             <span className="text-yellow-500 font-medium text-sm">Pending</span>
           </div>
         );
+      case 'never_connected':
+        return <span className="text-muted-foreground text-sm">Never connected</span>;
       default:
         return <span className="text-muted-foreground text-sm">{status}</span>;
     }
@@ -77,7 +79,7 @@ export default function Agents() {
               ) : agents?.length === 0 ? (
                 <TableRow>
                   <TableCell colSpan={6} className="h-24 text-center text-muted-foreground">
-                    No agents found.
+                    No agents found. An administrator can connect Wazuh under Settings.
                   </TableCell>
                 </TableRow>
               ) : (

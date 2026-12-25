@@ -18,6 +18,10 @@ export interface WazuhConnection {
   /** @nullable */
   lastSyncStatus?: string | null;
   /** @nullable */
+  lastSyncError?: string | null;
+  /** @nullable */
+  caCertificate?: string | null;
+  /** @nullable */
   agentCount?: number | null;
   createdAt: string;
 }

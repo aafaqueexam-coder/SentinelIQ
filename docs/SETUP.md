@@ -72,6 +72,19 @@ admins of every organization and pick one by adding `?orgId=` to API requests.
 Only platform admins can create or delete organizations. Admins invite
 people under Settings. No email is sent, so tell them to sign up themselves.
 
+## Connecting Wazuh
+
+Under Settings, add the Wazuh server API address (usually port 55000) and a
+Wazuh user that can read agents. A read-only user is enough. `CREDENTIALS_ENCRYPTION_KEY` must be set.
+
+Wazuh creates its own certificate by default. Copy the contents of
+`/var/ossec/api/configuration/ssl/server.crt` into the connection so SentinelIQ
+trusts that exact certificate. It is valid for one year; update it here when it
+is replaced.
+
+After updating SentinelIQ, run the database step from Quick Start again. It adds
+any new columns.
+
 ## Architecture
 
 ```

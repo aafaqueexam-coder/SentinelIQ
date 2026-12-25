@@ -4,7 +4,7 @@
 
 SentinelIQ is a free and open-source Security Operations Platform, in early development. It aims to help SOC analysts investigate alerts faster with explainable AI, MITRE ATT&CK mapping and incident management.
 
-> **Early version:** it does not collect data from Wazuh yet, and some figures are samples. See [Features](#-features) before relying on it.
+> **Early version:** it only collects agents from Wazuh so far, and some figures are samples. See [Features](#-features) before relying on it.
 
 ---
 
@@ -23,7 +23,7 @@ Instead of replacing security analysts, the platform gives them AI suggestions t
 - **Alerts:** list with severity and status filters
 - **Incidents:** create, list and view details, with AI analysis on request
 - **Vulnerabilities:** list, statistics and AI remediation guidance
-- **Agents:** list and status
+- **Agents:** list and status, collected from Wazuh every few minutes. Built from the Wazuh 4.14 API specification and **not yet tested on a real Wazuh server**
 - **MITRE ATT&CK:** heatmap and AI analysis per technique
 - **Rule tuning:** recommendations on demand and daily at 02:00 for the default organization
 - **Access:** Clerk login, invites, four roles and separate organizations
@@ -44,7 +44,7 @@ rule-based text.
 - Compliance scores, controls and gaps are fixed examples
 - The security score on the dashboard is always 72, and score trends, history and breakdown are made up
 - MITRE coverage figures are rough placeholders, not measured coverage
-- Wazuh sync reports success but fetches nothing, so records must be added to the database directly
+- Alerts and vulnerabilities are not collected yet, so they must be added to the database directly
 - Reports are only status records with no content
 - Notification channels can be saved, but nothing is sent. Their settings, such as webhook links, are not encrypted
 
@@ -178,7 +178,7 @@ See [docs/SETUP.md](docs/SETUP.md) for all settings and user roles.
 
 # 🛣 Roadmap
 
-- Live Wazuh integration
+- Collecting alerts and vulnerabilities from Wazuh
 - Redaction of sensitive data before it reaches the AI
 - Audit trail of who changed what
 - Approving, modifying or rejecting AI recommendations

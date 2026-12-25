@@ -1,12 +1,28 @@
 import { Router } from "express";
 import { db } from "@workspace/db";
 import { getOrgId, requireRole } from "../middlewares/currentUser";
-import { wazuhConnectionsTable } from "@workspace/db";
+import { wazuhAgentsTable, wazuhConnectionsTable } from "@workspace/db";
 import { eq, and } from "drizzle-orm";
 import { encryptCredential, EncryptionKeyMissingError } from "../lib/credentials";
+import { checkWazuhAccess, parseCertificate, WazuhError } from "../lib/wazuhClient";
+import { describeWazuhError, getCredentials, syncConnection } from "../jobs/wazuhSync";
 
 const router = Router();
 function fmt(c: any) { return { ...c, encryptedPassword: undefined, lastSyncAt: c.lastSyncAt?.toISOString() ?? null, createdAt: c.createdAt.toISOString() }; }
+
+function parseApiUrl(value: unknown): string {
+  const url = typeof value === "string" && URL.canParse(value.trim()) ? new URL(value.trim()) : null;
+  if (!url || !["http:", "https:"].includes(url.protocol) || url.username || url.password || url.search || url.hash) {
+    throw new WazuhError("Enter an address such as https://wazuh.example.com:55000");
+  }
+  return url.href.replace(/\/+$/, "");
+}
+
+/** undefined leaves the certificate unchanged, an empty value removes it. */
+function parseOptionalCertificate(value: unknown): string | null | undefined {
+  if (value === undefined) return undefined;
+  return typeof value === "string" && value.trim() ? parseCertificate(value.trim()) : null;
+}
 
 router.get("/wazuh-connections", requireRole("admin"), async (req, res) => {
   try {
@@ -24,9 +40,13 @@ router.post("/wazuh-connections", requireRole("admin"), async (req, res) => {
     const orgId = getOrgId(req);
     const { name, apiUrl, username, password, syncInterval } = req.body;
     if (typeof password !== "string" || !password) { res.status(400).json({ error: "A password is required" }); return; }
-    const [conn] = await db.insert(wazuhConnectionsTable).values({ organizationId: orgId, name, apiUrl, username, encryptedPassword: encryptCredential(password), syncInterval: syncInterval ?? 300, status: "pending" }).returning();
+    const [conn] = await db.insert(wazuhConnectionsTable).values({
+      organizationId: orgId, name, apiUrl: parseApiUrl(apiUrl), username, encryptedPassword: encryptCredential(password),
+      caCertificate: parseOptionalCertificate(req.body.caCertificate) ?? null, syncInterval: syncInterval ?? 300, status: "pending",
+    }).returning();
     res.status(201).json(fmt(conn));
   } catch (err) {
+    if (err instanceof WazuhError) { res.status(400).json({ error: err.message }); return; }
     if (err instanceof EncryptionKeyMissingError) {
       res.status(503).json({ error: "Set CREDENTIALS_ENCRYPTION_KEY on the server before saving Wazuh passwords" });
       return;
@@ -52,7 +72,20 @@ router.patch("/wazuh-connections/:id", requireRole("admin"), async (req, res) =>
     const { name, apiUrl, username, password, syncInterval } = req.body;
     const updates: any = {};
     if (name) updates.name = name;
-    if (apiUrl) updates.apiUrl = apiUrl;
+    if (apiUrl) {
+      updates.apiUrl = parseApiUrl(apiUrl);
+      // Otherwise the saved password could be sent to any server just by changing the address
+      if (!password) {
+        const [current] = await db.select({ apiUrl: wazuhConnectionsTable.apiUrl }).from(wazuhConnectionsTable)
+          .where(and(eq(wazuhConnectionsTable.id, req.params.id), eq(wazuhConnectionsTable.organizationId, getOrgId(req))));
+        if (current && current.apiUrl.replace(/\/+$/, "") !== updates.apiUrl) {
+          res.status(400).json({ error: "Enter the password again when changing the address" });
+          return;
+        }
+      }
+    }
+    const caCertificate = parseOptionalCertificate(req.body.caCertificate);
+    if (caCertificate !== undefined) updates.caCertificate = caCertificate;
     if (username) updates.username = username;
     if (password) {
       if (typeof password !== "string") { res.status(400).json({ error: "The password must be text" }); return; }
@@ -63,6 +96,7 @@ router.patch("/wazuh-connections/:id", requireRole("admin"), async (req, res) =>
     if (!updated) { res.status(404).json({ error: "Connection not found" }); return; }
     res.json(fmt(updated));
   } catch (err) {
+    if (err instanceof WazuhError) { res.status(400).json({ error: err.message }); return; }
     if (err instanceof EncryptionKeyMissingError) {
       res.status(503).json({ error: "Set CREDENTIALS_ENCRYPTION_KEY on the server before saving Wazuh passwords" });
       return;
@@ -74,7 +108,11 @@ router.patch("/wazuh-connections/:id", requireRole("admin"), async (req, res) =>
 
 router.delete("/wazuh-connections/:id", requireRole("admin"), async (req, res) => {
   try {
-    await db.delete(wazuhConnectionsTable).where(and(eq(wazuhConnectionsTable.id, req.params.id), eq(wazuhConnectionsTable.organizationId, getOrgId(req))));
+    const orgId = getOrgId(req);
+    await db.transaction(async (tx) => {
+      await tx.delete(wazuhConnectionsTable).where(and(eq(wazuhConnectionsTable.id, req.params.id), eq(wazuhConnectionsTable.organizationId, orgId)));
+      await tx.delete(wazuhAgentsTable).where(and(eq(wazuhAgentsTable.connectionId, req.params.id), eq(wazuhAgentsTable.organizationId, orgId)));
+    });
     res.status(204).send();
   } catch (err) {
     req.log.error(err);
@@ -87,15 +125,15 @@ router.post("/wazuh-connections/:id/test", requireRole("admin"), async (req, res
     const [conn] = await db.select().from(wazuhConnectionsTable).where(and(eq(wazuhConnectionsTable.id, req.params.id), eq(wazuhConnectionsTable.organizationId, getOrgId(req))));
     if (!conn) { res.status(404).json({ error: "Connection not found" }); return; }
     const start = Date.now();
+    let error: string | null = null;
     try {
-      await fetch(`${conn.apiUrl}/`, { signal: AbortSignal.timeout(5000) });
-      const latencyMs = Date.now() - start;
-      await db.update(wazuhConnectionsTable).set({ status: "connected" }).where(and(eq(wazuhConnectionsTable.id, req.params.id), eq(wazuhConnectionsTable.organizationId, getOrgId(req))));
-      res.json({ success: true, message: "The address responded. The username and password were not checked.", latencyMs });
-    } catch {
-      await db.update(wazuhConnectionsTable).set({ status: "error" }).where(and(eq(wazuhConnectionsTable.id, req.params.id), eq(wazuhConnectionsTable.organizationId, getOrgId(req))));
-      res.json({ success: false, message: "No response from this address. Check it, and that its security certificate is trusted by the server.", latencyMs: null });
+      await checkWazuhAccess(getCredentials(conn));
+    } catch (err) {
+      error = describeWazuhError(err);
+      if (!(err instanceof WazuhError)) req.log.error(err);
     }
+    await db.update(wazuhConnectionsTable).set({ status: error ? "error" : "connected", lastSyncError: error }).where(eq(wazuhConnectionsTable.id, conn.id));
+    res.json({ success: !error, message: error ?? "Signed in and able to read agents.", latencyMs: error ? null : Date.now() - start });
   } catch (err) {
     req.log.error(err);
     res.status(500).json({ error: "Failed to test connection" });
@@ -106,8 +144,8 @@ router.post("/wazuh-connections/:id/sync", requireRole("admin"), async (req, res
   try {
     const [conn] = await db.select().from(wazuhConnectionsTable).where(and(eq(wazuhConnectionsTable.id, req.params.id), eq(wazuhConnectionsTable.organizationId, getOrgId(req))));
     if (!conn) { res.status(404).json({ error: "Connection not found" }); return; }
-    await db.update(wazuhConnectionsTable).set({ lastSyncAt: new Date(), lastSyncStatus: "success" }).where(and(eq(wazuhConnectionsTable.id, req.params.id), eq(wazuhConnectionsTable.organizationId, getOrgId(req))));
-    res.json({ success: true, alertsSynced: 0, agentsSynced: 0, vulnerabilitiesSynced: 0, message: "Sync initiated. Connect a live Wazuh instance to synchronize data." });
+    const result = await syncConnection(conn);
+    res.json({ ...result, alertsSynced: 0, vulnerabilitiesSynced: 0 });
   } catch (err) {
     req.log.error(err);
     res.status(500).json({ error: "Failed to sync" });
