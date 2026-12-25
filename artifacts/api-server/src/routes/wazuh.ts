@@ -91,10 +91,10 @@ router.post("/wazuh-connections/:id/test", requireRole("admin"), async (req, res
       await fetch(`${conn.apiUrl}/`, { signal: AbortSignal.timeout(5000) });
       const latencyMs = Date.now() - start;
       await db.update(wazuhConnectionsTable).set({ status: "connected" }).where(and(eq(wazuhConnectionsTable.id, req.params.id), eq(wazuhConnectionsTable.organizationId, getOrgId(req))));
-      res.json({ success: true, message: "Connection successful", latencyMs });
+      res.json({ success: true, message: "The address responded. The username and password were not checked.", latencyMs });
     } catch {
       await db.update(wazuhConnectionsTable).set({ status: "error" }).where(and(eq(wazuhConnectionsTable.id, req.params.id), eq(wazuhConnectionsTable.organizationId, getOrgId(req))));
-      res.json({ success: false, message: "Could not connect to Wazuh API. Verify the URL and credentials.", latencyMs: null });
+      res.json({ success: false, message: "No response from this address. Check it, and that its security certificate is trusted by the server.", latencyMs: null });
     }
   } catch (err) {
     req.log.error(err);

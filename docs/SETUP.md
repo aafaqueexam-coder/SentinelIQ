@@ -69,8 +69,8 @@ admins of every organization and pick one by adding `?orgId=` to API requests.
 | `manager` | Also run rule tuning, delete reports, manage notification channels |
 | `admin` | Also manage users, Wazuh connections and organization details |
 
-Only platform admins can create or delete organizations. There is no invite page
-yet; send `POST /api/users/invite` with `email` and `role`.
+Only platform admins can create or delete organizations. Admins invite
+people under Settings. No email is sent, so tell them to sign up themselves.
 
 ## Architecture
 

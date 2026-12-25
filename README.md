@@ -27,7 +27,7 @@ Instead of replacing security analysts, the platform gives them AI suggestions t
 - **MITRE ATT&CK:** heatmap and AI analysis per technique
 - **Rule tuning:** recommendations on demand and daily at 02:00 for the default organization
 - **Access:** Clerk login, invites, four roles and separate organizations
-- **Encrypted Wazuh passwords**
+- **Settings (admins):** invite people, change roles, and save Wazuh connections with encrypted passwords
 
 AI features use OpenAI when a key is set. Without one, they return general,
 rule-based text.
@@ -37,7 +37,7 @@ rule-based text.
 - AI chat
 - Updating incidents, notes and timeline
 - Updating alerts and vulnerabilities
-- Managing users, organizations and Wazuh connections
+- Managing organizations
 
 ## Sample data or placeholders
 **Do not use these as real security or compliance results.**
@@ -184,7 +184,7 @@ See [docs/SETUP.md](docs/SETUP.md) for all settings and user roles.
 - Approving, modifying or rejecting AI recommendations
 - Real compliance scoring
 - Report contents and export
-- Pages for reports, AI chat, alert details, user invites and settings
+- Pages for reports, AI chat and alert details
 - Slack, Microsoft Teams and email notifications
 - Threat intelligence, including VirusTotal and AbuseIPDB
 - Local LLM support

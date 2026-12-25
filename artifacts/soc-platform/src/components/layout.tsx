@@ -1,5 +1,6 @@
 import { Link, useLocation } from "wouter";
 import { UserButton } from "@clerk/react";
+import { useGetCurrentUser } from "@workspace/api-client-react";
 import { 
   LayoutDashboard, 
   AlertTriangle, 
@@ -16,6 +17,7 @@ import {
 
 export default function Layout({ children }: { children: React.ReactNode }) {
   const [location] = useLocation();
+  const { data: me } = useGetCurrentUser();
 
   const navItems = [
     { href: "/dashboard", label: "Dashboard", icon: LayoutDashboard },
@@ -50,12 +52,14 @@ export default function Layout({ children }: { children: React.ReactNode }) {
             );
           })}
         </div>
-        <div className="p-4 border-t border-border">
-          <Link href="/settings/connections" className="flex items-center gap-3 px-3 py-2 rounded-md transition-colors text-muted-foreground hover:bg-accent hover:text-foreground">
-            <Settings className="h-4 w-4" />
-            <span className="text-sm">Settings</span>
-          </Link>
-        </div>
+        {me?.role === "admin" && (
+          <div className="p-4 border-t border-border">
+            <Link href="/settings" className={`flex items-center gap-3 px-3 py-2 rounded-md transition-colors ${location.startsWith("/settings") ? "bg-primary/10 text-primary font-medium" : "text-muted-foreground hover:bg-accent hover:text-foreground"}`}>
+              <Settings className="h-4 w-4" />
+              <span className="text-sm">Settings</span>
+            </Link>
+          </div>
+        )}
       </aside>
       
       <div className="flex-1 flex flex-col overflow-hidden">
