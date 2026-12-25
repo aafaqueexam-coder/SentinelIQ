@@ -1597,7 +1597,7 @@ components:
       required: [total, critical, high, medium, low, open, fixed]
       properties:
         total: { type: integer }
-        critical: { type: integer }
+        critical: { type: integer, description: "Open ones only, as for the other severities" }
         high: { type: integer }
         medium: { type: integer }
         low: { type: integer }

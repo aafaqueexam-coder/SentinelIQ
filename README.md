@@ -4,7 +4,7 @@
 
 SentinelIQ is a free and open-source Security Operations Platform, in early development. It aims to help SOC analysts investigate alerts faster with explainable AI, MITRE ATT&CK mapping and incident management.
 
-> **Early version:** it does not collect vulnerabilities from Wazuh yet, and some figures are samples. See [Features](#-features) before relying on it.
+> **Early version:** some figures are samples, and it is not yet tested in daily use. See [Features](#-features) before relying on it.
 
 ---
 
@@ -22,7 +22,7 @@ Instead of replacing security analysts, the platform gives them AI suggestions t
 - **Dashboard:** alert, open incident and vulnerable machine counts
 - **Alerts:** list with filters, and a page per alert to read the log, change its status, link it to an incident and request an analysis. Collected from the Wazuh indexer every few minutes. Tested on a small Wazuh 4.14.0 test server, not yet in daily use
 - **Incidents:** create, assign, prioritize, resolve and reopen, with notes, a history of changes and AI analysis on request
-- **Vulnerabilities:** list, statistics and AI remediation guidance
+- **Vulnerabilities:** list with filters, statistics and AI remediation guidance. Collected from the Wazuh indexer every hour, and marked as fixed when Wazuh no longer reports them. Tested on a small Wazuh 4.14.0 test server, not yet in daily use
 - **Agents:** list and status, collected from Wazuh every few minutes. Tested on a small Wazuh 4.14.0 test server, not yet in daily use
 - **MITRE ATT&CK:** heatmap and AI analysis per technique
 - **Rule tuning:** recommendations on demand and daily at 02:00 for the default organization
@@ -35,7 +35,7 @@ rule-based text.
 ## In the API, but not on the website yet
 - AI chat
 - Editing an incident's title and description
-- Updating vulnerabilities
+- Adding remediation notes to vulnerabilities
 - Managing organizations
 
 ## Sample data or placeholders
@@ -43,7 +43,6 @@ rule-based text.
 - Compliance scores, controls and gaps are fixed examples
 - The security score on the dashboard is always 72, and score trends, history and breakdown are made up
 - MITRE coverage figures are rough placeholders, not measured coverage
-- Vulnerabilities are not collected yet, so they must be added to the database directly
 - Collected alerts are never deleted automatically, so the database keeps growing
 - Reports are only status records with no content
 - Notification channels can be saved, but nothing is sent. Their settings, such as webhook links, are not encrypted
@@ -57,7 +56,7 @@ sent to OpenAI as they are:
 
 - **Alerts:** rule, severity, description, computer name, its IP address, source IP address, MITRE details and time
 - **Incidents:** title, description, priority, status and related MITRE techniques
-- **Vulnerabilities:** CVE, package versions and number of affected machines
+- **Vulnerabilities:** CVE, the start of its description, score, package versions and number of affected machines
 - **MITRE and compliance analysis:** technique or control details, and detection counts
 - **Rule tuning:** rule names and alert statistics, **including automatically every day at 02:00**
 - **AI chat:** your messages, and counts of open alerts, incidents and vulnerabilities
@@ -178,7 +177,6 @@ See [docs/SETUP.md](docs/SETUP.md) for all settings and user roles.
 
 # 🛣 Roadmap
 
-- Collecting vulnerabilities from Wazuh
 - Deleting old alerts automatically
 - Redaction of sensitive data before it reaches the AI
 - Audit trail of who changed what outside incidents

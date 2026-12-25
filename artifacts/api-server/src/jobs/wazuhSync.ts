@@ -5,6 +5,7 @@ import { logger } from "../lib/logger";
 import { fetchWazuhAgents, type WazuhApiAgent } from "../lib/wazuhClient";
 import { WazuhError, type WazuhServer } from "../lib/wazuhHttp";
 import { syncAlerts } from "./wazuhAlertSync";
+import { isVulnerabilityReadDue, syncVulnerabilities } from "./wazuhVulnerabilitySync";
 
 const INSERT_BATCH = 500;
 
@@ -12,6 +13,7 @@ export interface SyncResult {
   success: boolean;
   agentsSynced: number;
   alertsSynced: number;
+  vulnerabilitiesSynced: number;
   message: string;
 }
 
@@ -36,7 +38,7 @@ export function getApiServer(connection: WazuhConnection): WazuhServer {
   };
 }
 
-/** null when no indexer is set up, which means alerts are not collected. */
+/** null when no indexer is set up, which means only agents are collected. */
 export function getIndexerServer(connection: WazuhConnection): WazuhServer | null {
   if (!connection.indexerUrl || !connection.indexerUsername || !connection.encryptedIndexerPassword) return null;
   return {
@@ -49,6 +51,19 @@ export function getIndexerServer(connection: WazuhConnection): WazuhServer | nul
 
 export function describeWazuhError(error: unknown): string {
   return error instanceof WazuhError ? error.message : "Something went wrong. Check the server logs.";
+}
+
+export interface SyncProblem {
+  part: "Agents" | "Alerts" | "Vulnerabilities";
+  reason: string;
+}
+
+/** Names parts with the same problem together, such as alerts and vulnerabilities when the indexer is down. */
+export function describeProblems(problems: SyncProblem[]): string {
+  const reasons = [...new Set(problems.map(({ reason }) => reason))];
+  return reasons
+    .map((reason) => `${problems.filter((problem) => problem.reason === reason).map(({ part }) => part).join(", ")}: ${reason}`)
+    .join(" ");
 }
 
 function toRow(connection: WazuhConnection, agent: WazuhApiAgent, syncedAt: Date) {
@@ -109,19 +124,20 @@ async function saveAgents(connection: WazuhConnection, agents: WazuhApiAgent[], 
   });
 }
 
-function count(amount: number, noun: string): string {
-  return `${amount} ${amount === 1 ? noun : `${noun}s`}`;
+function count(amount: number, noun: string, plural = `${noun}s`): string {
+  return `${amount} ${amount === 1 ? noun : plural}`;
 }
 
-async function runSync(connection: WazuhConnection): Promise<SyncResult> {
+async function runSync(connection: WazuhConnection, isManual: boolean): Promise<SyncResult> {
   const startedAt = new Date();
   const done: string[] = [];
-  const problems: string[] = [];
+  const problems: SyncProblem[] = [];
   let agentsSynced = 0;
   let alertsSynced = 0;
-  const reportFailure = (error: unknown, part: "Agents" | "Alerts") => {
+  let vulnerabilitiesSynced = 0;
+  const reportFailure = (error: unknown, part: SyncProblem["part"]) => {
     const reason = describeWazuhError(error);
-    problems.push(`${part}: ${reason}`);
+    problems.push({ part, reason });
     if (error instanceof WazuhError) logger.warn({ connectionId: connection.id, part, reason }, "Wazuh sync failed");
     else logger.error({ err: error, connectionId: connection.id, part }, "Wazuh sync failed");
   };
@@ -145,27 +161,42 @@ async function runSync(connection: WazuhConnection): Promise<SyncResult> {
   } catch (error) {
     reportFailure(error, "Alerts");
   }
+  try {
+    const indexer = getIndexerServer(connection);
+    if (indexer && (isManual || isVulnerabilityReadDue(connection))) {
+      const result = await syncVulnerabilities(connection, indexer);
+      vulnerabilitiesSynced = result?.open ?? 0;
+      done.push(
+        result
+          ? `${count(result.open, "open vulnerability", "open vulnerabilities")}, ${result.fixed} fixed since the last check.`
+          : "The indexer has no vulnerability data. It needs Wazuh 4.8 or later.",
+      );
+    }
+  } catch (error) {
+    reportFailure(error, "Vulnerabilities");
+  }
 
   const success = problems.length === 0;
+  const problemText = describeProblems(problems);
   await db
     .update(wazuhConnectionsTable)
     .set({
       status: success ? "connected" : "error",
       lastSyncAt: startedAt,
       lastSyncStatus: success ? "success" : "failed",
-      lastSyncError: success ? null : problems.join(" "),
+      lastSyncError: success ? null : problemText,
     })
     .where(eq(wazuhConnectionsTable.id, connection.id));
-  return { success, agentsSynced, alertsSynced, message: [...problems, ...done].join(" ") };
+  return { success, agentsSynced, alertsSynced, vulnerabilitiesSynced, message: [problemText, ...done].filter(Boolean).join(" ") };
 }
 
 const running = new Map<string, Promise<SyncResult>>();
 
-/** Syncs one connection. A second call while it runs waits for the same result. */
-export function syncConnection(connection: WazuhConnection): Promise<SyncResult> {
+/** Syncs one connection. A second call while it runs waits for the same result. Manual syncs always read vulnerabilities. */
+export function syncConnection(connection: WazuhConnection, { isManual }: { isManual: boolean }): Promise<SyncResult> {
   const existing = running.get(connection.id);
   if (existing) return existing;
-  const sync = runSync(connection).finally(() => running.delete(connection.id));
+  const sync = runSync(connection, isManual).finally(() => running.delete(connection.id));
   running.set(connection.id, sync);
   return sync;
 }
@@ -177,5 +208,5 @@ export async function syncDueConnections(): Promise<void> {
     .select()
     .from(wazuhConnectionsTable)
     .where(or(isNull(wazuhConnectionsTable.lastSyncAt), sql`${wazuhConnectionsTable.lastSyncAt} <= now() - ${interval}`));
-  await Promise.allSettled(due.map(syncConnection));
+  await Promise.allSettled(due.map((connection) => syncConnection(connection, { isManual: false })));
 }

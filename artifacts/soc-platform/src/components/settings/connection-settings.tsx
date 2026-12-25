@@ -78,7 +78,7 @@ export function ConnectionSettings() {
         <div className="space-y-1.5">
           <CardTitle className="text-lg">Wazuh connections</CardTitle>
           <CardDescription>
-            Agents and alerts are updated automatically every few minutes. Vulnerabilities are not collected yet.
+            Agents and alerts are updated automatically every few minutes, vulnerabilities every hour.
           </CardDescription>
         </div>
         <ConnectionDialog><Button size="sm"><Plus className="h-4 w-4 mr-2" />Add connection</Button></ConnectionDialog>
@@ -114,7 +114,7 @@ export function ConnectionSettings() {
                 <TableCell className="text-sm text-muted-foreground">
                   {connection.lastSyncAt ? formatDistanceToNow(new Date(connection.lastSyncAt), { addSuffix: true }) : "Never"}
                   {connection.agentCount != null && <div className="text-xs">{connection.agentCount} {connection.agentCount === 1 ? "agent" : "agents"}</div>}
-                  {!connection.indexerUrl && <div className="text-xs">Alerts not set up</div>}
+                  {!connection.indexerUrl && <div className="text-xs">Alerts and vulnerabilities not set up</div>}
                 </TableCell>
                 <TableCell>
                   <div className="flex items-center justify-end gap-1">
@@ -130,7 +130,7 @@ export function ConnectionSettings() {
                     <ConfirmDelete
                       label={`Remove ${connection.name}`}
                       title={`Remove ${connection.name}?`}
-                      description="The saved addresses and passwords are deleted, and so are the agents collected from it. Alerts are kept."
+                      description="The saved addresses and passwords are deleted, and so are the agents and vulnerabilities collected from it. Alerts are kept."
                       onConfirm={() => handleDelete(connection.id)}
                     />
                   </div>

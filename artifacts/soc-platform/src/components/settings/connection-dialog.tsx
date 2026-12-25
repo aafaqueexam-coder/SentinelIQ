@@ -160,11 +160,11 @@ export function ConnectionDialog({ connection, children }: { connection?: WazuhC
             </>}
           />
           <fieldset className="space-y-4 border-t border-border pt-4">
-            <legend className="sr-only">Alerts</legend>
+            <legend className="sr-only">Alerts and vulnerabilities</legend>
             <div className="space-y-1">
-              <h3 className="font-medium" aria-hidden="true">Alerts (optional)</h3>
+              <h3 className="font-medium" aria-hidden="true">Alerts and vulnerabilities (optional)</h3>
               <p className="text-xs text-muted-foreground">
-                Wazuh keeps alerts in its indexer, which has its own address and user. Leave the address empty to collect agents only.
+                Wazuh keeps these in its indexer, which has its own address and user. Leave the address empty to collect agents only.
               </p>
             </div>
             <ServerFields
