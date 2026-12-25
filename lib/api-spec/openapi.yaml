@@ -1,0 +1,1893 @@
+openapi: 3.1.0
+info:
+  title: Api
+  version: 0.1.0
+  description: SOC Platform API
+servers:
+  - url: /api
+    description: Base API path
+tags:
+  - name: health
+  - name: dashboard
+  - name: organizations
+  - name: wazuh
+  - name: alerts
+  - name: agents
+  - name: incidents
+  - name: vulnerabilities
+  - name: mitre
+  - name: compliance
+  - name: security-score
+  - name: reports
+  - name: users
+  - name: notifications
+  - name: ai
+  - name: rule-tuning
+
+paths:
+  /healthz:
+    get:
+      operationId: healthCheck
+      tags: [health]
+      summary: Health check
+      responses:
+        "200":
+          description: Healthy
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/HealthStatus"
+
+  # ─── Dashboard ────────────────────────────────────────────────────────────
+  /dashboard:
+    get:
+      operationId: getDashboard
+      tags: [dashboard]
+      summary: Security metrics overview
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DashboardMetrics"
+
+  /dashboard/threat-trends:
+    get:
+      operationId: getThreatTrends
+      tags: [dashboard]
+      summary: Alert trend data over time
+      parameters:
+        - name: days
+          in: query
+          schema:
+            type: integer
+            default: 7
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/ThreatTrendPoint"
+
+  /dashboard/top-threats:
+    get:
+      operationId: getTopThreats
+      tags: [dashboard]
+      summary: Top attacked systems and source IPs
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TopThreats"
+
+  /dashboard/recent-activity:
+    get:
+      operationId: getRecentActivity
+      tags: [dashboard]
+      summary: Recent security events feed
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/ActivityEvent"
+
+  # ─── Organizations ────────────────────────────────────────────────────────
+  /organizations:
+    get:
+      operationId: listOrganizations
+      tags: [organizations]
+      summary: List all organizations
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Organization"
+    post:
+      operationId: createOrganization
+      tags: [organizations]
+      summary: Create organization
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/OrganizationInput"
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Organization"
+
+  /organizations/{id}:
+    get:
+      operationId: getOrganization
+      tags: [organizations]
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Organization"
+    patch:
+      operationId: updateOrganization
+      tags: [organizations]
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/OrganizationUpdate"
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Organization"
+    delete:
+      operationId: deleteOrganization
+      tags: [organizations]
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+      responses:
+        "204":
+          description: Deleted
+
+  # ─── Wazuh Connections ────────────────────────────────────────────────────
+  /wazuh-connections:
+    get:
+      operationId: listWazuhConnections
+      tags: [wazuh]
+      summary: List Wazuh connections
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/WazuhConnection"
+    post:
+      operationId: createWazuhConnection
+      tags: [wazuh]
+      summary: Add Wazuh connection
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/WazuhConnectionInput"
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/WazuhConnection"
+
+  /wazuh-connections/{id}:
+    get:
+      operationId: getWazuhConnection
+      tags: [wazuh]
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/WazuhConnection"
+    patch:
+      operationId: updateWazuhConnection
+      tags: [wazuh]
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/WazuhConnectionUpdate"
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/WazuhConnection"
+    delete:
+      operationId: deleteWazuhConnection
+      tags: [wazuh]
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+      responses:
+        "204":
+          description: Deleted
+
+  /wazuh-connections/{id}/test:
+    post:
+      operationId: testWazuhConnection
+      tags: [wazuh]
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ConnectionTestResult"
+
+  /wazuh-connections/{id}/sync:
+    post:
+      operationId: syncWazuhConnection
+      tags: [wazuh]
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SyncResult"
+
+  # ─── Alerts ───────────────────────────────────────────────────────────────
+  /alerts:
+    get:
+      operationId: listAlerts
+      tags: [alerts]
+      summary: List security alerts
+      parameters:
+        - { name: severity, in: query, schema: { type: string } }
+        - { name: status, in: query, schema: { type: string } }
+        - { name: agentId, in: query, schema: { type: string } }
+        - { name: limit, in: query, schema: { type: integer, default: 50 } }
+        - { name: offset, in: query, schema: { type: integer, default: 0 } }
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AlertList"
+
+  /alerts/stats:
+    get:
+      operationId: getAlertStats
+      tags: [alerts]
+      summary: Alert statistics
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AlertStats"
+
+  /alerts/{id}:
+    get:
+      operationId: getAlert
+      tags: [alerts]
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Alert"
+    patch:
+      operationId: updateAlert
+      tags: [alerts]
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AlertUpdate"
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Alert"
+
+  /alerts/{id}/analysis:
+    get:
+      operationId: getAlertAnalysis
+      tags: [alerts]
+      summary: Get AI-generated analysis for an alert
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AlertAnalysis"
+    post:
+      operationId: generateAlertAnalysis
+      tags: [alerts]
+      summary: Generate (or regenerate) AI analysis for an alert
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AlertAnalysis"
+
+  # ─── Wazuh Agents ─────────────────────────────────────────────────────────
+  /agents:
+    get:
+      operationId: listAgents
+      tags: [agents]
+      summary: List Wazuh agents
+      parameters:
+        - { name: status, in: query, schema: { type: string } }
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/WazuhAgent"
+
+  /agents/stats:
+    get:
+      operationId: getAgentStats
+      tags: [agents]
+      summary: Agent status statistics
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AgentStats"
+
+  /agents/{id}:
+    get:
+      operationId: getAgent
+      tags: [agents]
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/WazuhAgent"
+
+  # ─── Incidents ────────────────────────────────────────────────────────────
+  /incidents:
+    get:
+      operationId: listIncidents
+      tags: [incidents]
+      summary: List incidents
+      parameters:
+        - { name: status, in: query, schema: { type: string } }
+        - { name: priority, in: query, schema: { type: string } }
+        - { name: limit, in: query, schema: { type: integer, default: 20 } }
+        - { name: offset, in: query, schema: { type: integer, default: 0 } }
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/IncidentList"
+    post:
+      operationId: createIncident
+      tags: [incidents]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/IncidentInput"
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Incident"
+
+  /incidents/stats:
+    get:
+      operationId: getIncidentStats
+      tags: [incidents]
+      summary: Incident statistics
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/IncidentStats"
+
+  /incidents/{id}:
+    get:
+      operationId: getIncident
+      tags: [incidents]
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Incident"
+    patch:
+      operationId: updateIncident
+      tags: [incidents]
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/IncidentUpdate"
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Incident"
+
+  /incidents/{id}/notes:
+    post:
+      operationId: addIncidentNote
+      tags: [incidents]
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/IncidentNoteInput"
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/IncidentNote"
+
+  /incidents/{id}/timeline:
+    get:
+      operationId: getIncidentTimeline
+      tags: [incidents]
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/TimelineEvent"
+
+  # ─── Vulnerabilities ──────────────────────────────────────────────────────
+  /vulnerabilities:
+    get:
+      operationId: listVulnerabilities
+      tags: [vulnerabilities]
+      summary: List vulnerabilities
+      parameters:
+        - { name: severity, in: query, schema: { type: string } }
+        - { name: status, in: query, schema: { type: string } }
+        - { name: agentId, in: query, schema: { type: string } }
+        - { name: limit, in: query, schema: { type: integer, default: 50 } }
+        - { name: offset, in: query, schema: { type: integer, default: 0 } }
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/VulnerabilityList"
+
+  /vulnerabilities/stats:
+    get:
+      operationId: getVulnerabilityStats
+      tags: [vulnerabilities]
+      summary: Vulnerability statistics
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/VulnerabilityStats"
+
+  /vulnerabilities/by-asset:
+    get:
+      operationId: getVulnerabilitiesByAsset
+      tags: [vulnerabilities]
+      summary: Vulnerabilities grouped by asset
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/AssetVulnerabilityGroup"
+
+  /vulnerabilities/{id}:
+    get:
+      operationId: getVulnerability
+      tags: [vulnerabilities]
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Vulnerability"
+    patch:
+      operationId: updateVulnerability
+      tags: [vulnerabilities]
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/VulnerabilityUpdate"
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Vulnerability"
+
+  # ─── MITRE ATT&CK ─────────────────────────────────────────────────────────
+  /mitre/coverage:
+    get:
+      operationId: getMitreCoverage
+      tags: [mitre]
+      summary: MITRE ATT&CK coverage statistics
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MitreCoverage"
+
+  /mitre/heatmap:
+    get:
+      operationId: getMitreHeatmap
+      tags: [mitre]
+      summary: Heatmap data for ATT&CK matrix
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/MitreHeatmapCell"
+
+  /mitre/techniques:
+    get:
+      operationId: listMitreTechniques
+      tags: [mitre]
+      summary: Techniques with alert counts
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/MitreTechnique"
+
+  /mitre/timeline:
+    get:
+      operationId: getMitreTimeline
+      tags: [mitre]
+      summary: Attack progression timeline
+      parameters:
+        - { name: days, in: query, schema: { type: integer, default: 7 } }
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/MitreTimelineEntry"
+
+  # ─── Compliance ───────────────────────────────────────────────────────────
+  /compliance:
+    get:
+      operationId: listComplianceFrameworks
+      tags: [compliance]
+      summary: List compliance framework statuses
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/ComplianceFramework"
+
+  /compliance/{framework}:
+    get:
+      operationId: getComplianceFramework
+      tags: [compliance]
+      parameters:
+        - { name: framework, in: path, required: true, schema: { type: string } }
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ComplianceFrameworkDetail"
+
+  /compliance/{framework}/gaps:
+    get:
+      operationId: getComplianceGaps
+      tags: [compliance]
+      parameters:
+        - { name: framework, in: path, required: true, schema: { type: string } }
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/ComplianceGap"
+
+  # ─── Security Score ───────────────────────────────────────────────────────
+  /security-score:
+    get:
+      operationId: getSecurityScore
+      tags: [security-score]
+      summary: Current security posture score
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SecurityScore"
+
+  /security-score/history:
+    get:
+      operationId: getSecurityScoreHistory
+      tags: [security-score]
+      summary: Score trend over time
+      parameters:
+        - { name: days, in: query, schema: { type: integer, default: 30 } }
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/SecurityScorePoint"
+
+  /security-score/breakdown:
+    get:
+      operationId: getSecurityScoreBreakdown
+      tags: [security-score]
+      summary: Score breakdown by category
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/SecurityScoreCategory"
+
+  # ─── Reports ──────────────────────────────────────────────────────────────
+  /reports:
+    get:
+      operationId: listReports
+      tags: [reports]
+      summary: List generated reports
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Report"
+    post:
+      operationId: generateReport
+      tags: [reports]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ReportInput"
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Report"
+
+  /reports/{id}:
+    get:
+      operationId: getReport
+      tags: [reports]
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Report"
+    delete:
+      operationId: deleteReport
+      tags: [reports]
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+      responses:
+        "204":
+          description: Deleted
+
+  # ─── Users ────────────────────────────────────────────────────────────────
+  /users:
+    get:
+      operationId: listUsers
+      tags: [users]
+      summary: List users in current organization
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/User"
+
+  /users/me:
+    get:
+      operationId: getCurrentUser
+      tags: [users]
+      summary: Get current user profile
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/User"
+
+  /users/invite:
+    post:
+      operationId: inviteUser
+      tags: [users]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UserInviteInput"
+      responses:
+        "201":
+          description: Invited
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/User"
+
+  /users/{id}:
+    patch:
+      operationId: updateUser
+      tags: [users]
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UserUpdate"
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/User"
+    delete:
+      operationId: removeUser
+      tags: [users]
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+      responses:
+        "204":
+          description: Removed
+
+  # ─── Notification Channels ────────────────────────────────────────────────
+  /notification-channels:
+    get:
+      operationId: listNotificationChannels
+      tags: [notifications]
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/NotificationChannel"
+    post:
+      operationId: createNotificationChannel
+      tags: [notifications]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/NotificationChannelInput"
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/NotificationChannel"
+
+  /notification-channels/{id}:
+    patch:
+      operationId: updateNotificationChannel
+      tags: [notifications]
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/NotificationChannelUpdate"
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/NotificationChannel"
+    delete:
+      operationId: deleteNotificationChannel
+      tags: [notifications]
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+      responses:
+        "204":
+          description: Deleted
+
+  /notification-channels/{id}/test:
+    post:
+      operationId: testNotificationChannel
+      tags: [notifications]
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ConnectionTestResult"
+
+  # ─── Entity AI Analysis ───────────────────────────────────────────────────
+  /incidents/{id}/analysis:
+    get:
+      operationId: getIncidentAnalysis
+      tags: [incidents]
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/EntityAIAnalysis"
+        "404":
+          description: Not found
+    post:
+      operationId: generateIncidentAnalysis
+      tags: [incidents]
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/EntityAIAnalysis"
+
+  /vulnerabilities/{id}/analysis:
+    get:
+      operationId: getVulnerabilityAnalysis
+      tags: [vulnerabilities]
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/EntityAIAnalysis"
+        "404":
+          description: Not found
+    post:
+      operationId: generateVulnerabilityAnalysis
+      tags: [vulnerabilities]
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/EntityAIAnalysis"
+
+  /compliance/{framework}/gaps/{controlId}/analysis:
+    get:
+      operationId: getComplianceGapAnalysis
+      tags: [compliance]
+      parameters:
+        - { name: framework, in: path, required: true, schema: { type: string } }
+        - { name: controlId, in: path, required: true, schema: { type: string } }
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/EntityAIAnalysis"
+        "404":
+          description: Not found
+    post:
+      operationId: generateComplianceGapAnalysis
+      tags: [compliance]
+      parameters:
+        - { name: framework, in: path, required: true, schema: { type: string } }
+        - { name: controlId, in: path, required: true, schema: { type: string } }
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/EntityAIAnalysis"
+
+  /mitre/technique/{techniqueId}/analysis:
+    get:
+      operationId: getMitreTechniqueAnalysis
+      tags: [mitre]
+      parameters:
+        - { name: techniqueId, in: path, required: true, schema: { type: string } }
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/EntityAIAnalysis"
+        "404":
+          description: Not found
+    post:
+      operationId: generateMitreTechniqueAnalysis
+      tags: [mitre]
+      parameters:
+        - { name: techniqueId, in: path, required: true, schema: { type: string } }
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/EntityAIAnalysis"
+
+  # ─── Rule Tuning ──────────────────────────────────────────────────────────
+  /rule-tuning:
+    get:
+      operationId: listRuleTuningJobs
+      tags: [rule-tuning]
+      summary: List past rule tuning job results
+      parameters:
+        - { name: limit, in: query, schema: { type: integer, default: 10 } }
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items, total]
+                properties:
+                  items:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/RuleTuningJob"
+                  total: { type: integer }
+
+  /rule-tuning/latest:
+    get:
+      operationId: getLatestRuleTuningJob
+      tags: [rule-tuning]
+      summary: Get the most recent rule tuning result
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RuleTuningJob"
+        "404":
+          description: No results yet
+
+  /rule-tuning/run:
+    post:
+      operationId: triggerRuleTuningJob
+      tags: [rule-tuning]
+      summary: Manually trigger a rule tuning analysis
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RuleTuningJob"
+
+  # ─── AI Assistant ─────────────────────────────────────────────────────────
+  /ai/chat:
+    post:
+      operationId: sendAiMessage
+      tags: [ai]
+      summary: Send message to AI security assistant
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AiMessageInput"
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AiMessage"
+
+  /ai/conversations:
+    get:
+      operationId: listAiConversations
+      tags: [ai]
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/AiConversation"
+
+  /ai/conversations/{id}/messages:
+    get:
+      operationId: getAiConversationMessages
+      tags: [ai]
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/AiMessage"
+
+components:
+  schemas:
+    HealthStatus:
+      type: object
+      required: [status]
+      properties:
+        status: { type: string }
+
+    # ─── Dashboard ──────────────────────────────────────────────────────────
+    DashboardMetrics:
+      type: object
+      required: [totalAlerts, criticalAlerts, highAlerts, mediumAlerts, lowAlerts, activeIncidents, vulnerableAssets, offlineAgents, totalAgents, securityScore]
+      properties:
+        totalAlerts: { type: integer }
+        criticalAlerts: { type: integer }
+        highAlerts: { type: integer }
+        mediumAlerts: { type: integer }
+        lowAlerts: { type: integer }
+        activeIncidents: { type: integer }
+        vulnerableAssets: { type: integer }
+        offlineAgents: { type: integer }
+        totalAgents: { type: integer }
+        securityScore: { type: number }
+        alertsChangePercent: { type: number }
+        incidentsChangePercent: { type: number }
+
+    ThreatTrendPoint:
+      type: object
+      required: [date, critical, high, medium, low]
+      properties:
+        date: { type: string }
+        critical: { type: integer }
+        high: { type: integer }
+        medium: { type: integer }
+        low: { type: integer }
+
+    TopThreats:
+      type: object
+      required: [topSystems, topSourceIps, topRules]
+      properties:
+        topSystems:
+          type: array
+          items:
+            $ref: "#/components/schemas/RankedItem"
+        topSourceIps:
+          type: array
+          items:
+            $ref: "#/components/schemas/RankedItem"
+        topRules:
+          type: array
+          items:
+            $ref: "#/components/schemas/RankedItem"
+
+    RankedItem:
+      type: object
+      required: [name, count]
+      properties:
+        name: { type: string }
+        count: { type: integer }
+
+    ActivityEvent:
+      type: object
+      required: [id, type, message, timestamp, severity]
+      properties:
+        id: { type: string }
+        type: { type: string }
+        message: { type: string }
+        timestamp: { type: string }
+        severity: { type: string }
+        agentName: { type: ["string", "null"] }
+
+    # ─── Organizations ──────────────────────────────────────────────────────
+    Organization:
+      type: object
+      required: [id, name, slug, plan, createdAt]
+      properties:
+        id: { type: string }
+        name: { type: string }
+        slug: { type: string }
+        plan: { type: string }
+        logoUrl: { type: ["string", "null"] }
+        userCount: { type: integer }
+        createdAt: { type: string }
+
+    OrganizationInput:
+      type: object
+      required: [name]
+      properties:
+        name: { type: string }
+        plan: { type: string }
+
+    OrganizationUpdate:
+      type: object
+      properties:
+        name: { type: string }
+        plan: { type: string }
+
+    # ─── Wazuh Connections ──────────────────────────────────────────────────
+    WazuhConnection:
+      type: object
+      required: [id, name, apiUrl, status, syncInterval, lastSyncAt, createdAt]
+      properties:
+        id: { type: string }
+        name: { type: string }
+        apiUrl: { type: string }
+        username: { type: string }
+        status: { type: string }
+        syncInterval: { type: integer }
+        lastSyncAt: { type: ["string", "null"] }
+        lastSyncStatus: { type: ["string", "null"] }
+        agentCount: { type: ["integer", "null"] }
+        createdAt: { type: string }
+
+    WazuhConnectionInput:
+      type: object
+      required: [name, apiUrl, username, password]
+      properties:
+        name: { type: string }
+        apiUrl: { type: string }
+        username: { type: string }
+        password: { type: string }
+        syncInterval: { type: integer }
+
+    WazuhConnectionUpdate:
+      type: object
+      properties:
+        name: { type: string }
+        apiUrl: { type: string }
+        username: { type: string }
+        password: { type: string }
+        syncInterval: { type: integer }
+
+    ConnectionTestResult:
+      type: object
+      required: [success, message]
+      properties:
+        success: { type: boolean }
+        message: { type: string }
+        latencyMs: { type: ["integer", "null"] }
+
+    SyncResult:
+      type: object
+      required: [success, alertsSynced, agentsSynced, vulnerabilitiesSynced]
+      properties:
+        success: { type: boolean }
+        alertsSynced: { type: integer }
+        agentsSynced: { type: integer }
+        vulnerabilitiesSynced: { type: integer }
+        message: { type: string }
+
+    # ─── Alerts ─────────────────────────────────────────────────────────────
+    Alert:
+      type: object
+      required: [id, ruleId, ruleName, severity, description, agentId, agentName, timestamp, status]
+      properties:
+        id: { type: string }
+        ruleId: { type: string }
+        ruleName: { type: string }
+        ruleLevel: { type: integer }
+        severity: { type: string }
+        description: { type: string }
+        agentId: { type: string }
+        agentName: { type: string }
+        agentIp: { type: ["string", "null"] }
+        sourceIp: { type: ["string", "null"] }
+        timestamp: { type: string }
+        status: { type: string }
+        mitreTactic: { type: ["string", "null"] }
+        mitreTechnique: { type: ["string", "null"] }
+        mitreTechniqueId: { type: ["string", "null"] }
+        rawLog: { type: ["string", "null"] }
+        incidentId: { type: ["string", "null"] }
+
+    AlertUpdate:
+      type: object
+      properties:
+        status: { type: string }
+        incidentId: { type: string }
+
+    AlertList:
+      type: object
+      required: [items, total, offset, limit]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/Alert"
+        total: { type: integer }
+        offset: { type: integer }
+        limit: { type: integer }
+
+    AlertStats:
+      type: object
+      required: [total, critical, high, medium, low, new, acknowledged, resolved]
+      properties:
+        total: { type: integer }
+        critical: { type: integer }
+        high: { type: integer }
+        medium: { type: integer }
+        low: { type: integer }
+        new: { type: integer }
+        acknowledged: { type: integer }
+        resolved: { type: integer }
+
+    AlertAnalysis:
+      type: object
+      required: [alertId, summary, threatDescription, businessImpact, investigationSteps, remediationPlan, recommendedActions, confidenceScore, severity, affectedAssets, analystNotes, executiveSummary, generatedAt]
+      properties:
+        alertId: { type: string }
+        summary: { type: string }
+        threatDescription: { type: string }
+        businessImpact: { type: string }
+        investigationSteps:
+          type: array
+          items: { type: string }
+        remediationPlan:
+          type: array
+          items: { type: string }
+        recommendedActions:
+          type: array
+          items: { type: string }
+        containmentActions:
+          type: array
+          items: { type: string }
+        affectedAssets:
+          type: array
+          items: { type: string }
+        analystNotes: { type: string }
+        executiveSummary: { type: string }
+        confidenceScore: { type: number }
+        severity: { type: string }
+        generatedAt: { type: string }
+
+    # ─── Agents ─────────────────────────────────────────────────────────────
+    WazuhAgent:
+      type: object
+      required: [id, name, status, os, ip, version, lastKeepAlive]
+      properties:
+        id: { type: string }
+        name: { type: string }
+        status: { type: string }
+        os: { type: string }
+        ip: { type: string }
+        version: { type: string }
+        lastKeepAlive: { type: string }
+        groups:
+          type: array
+          items: { type: string }
+        vulnerabilityCount: { type: ["integer", "null"] }
+        alertCount: { type: ["integer", "null"] }
+
+    AgentStats:
+      type: object
+      required: [total, active, disconnected, pending, neverConnected]
+      properties:
+        total: { type: integer }
+        active: { type: integer }
+        disconnected: { type: integer }
+        pending: { type: integer }
+        neverConnected: { type: integer }
+
+    # ─── Incidents ──────────────────────────────────────────────────────────
+    Incident:
+      type: object
+      required: [id, title, status, priority, createdAt, updatedAt]
+      properties:
+        id: { type: string }
+        title: { type: string }
+        description: { type: ["string", "null"] }
+        status: { type: string }
+        priority: { type: string }
+        assigneeId: { type: ["string", "null"] }
+        assigneeName: { type: ["string", "null"] }
+        alertCount: { type: integer }
+        createdAt: { type: string }
+        updatedAt: { type: string }
+        resolvedAt: { type: ["string", "null"] }
+        tags:
+          type: array
+          items: { type: string }
+
+    IncidentInput:
+      type: object
+      required: [title, priority]
+      properties:
+        title: { type: string }
+        description: { type: string }
+        priority: { type: string }
+        assigneeId: { type: string }
+        alertIds:
+          type: array
+          items: { type: string }
+
+    IncidentUpdate:
+      type: object
+      properties:
+        title: { type: string }
+        description: { type: string }
+        status: { type: string }
+        priority: { type: string }
+        assigneeId: { type: string }
+
+    IncidentNote:
+      type: object
+      required: [id, incidentId, content, authorId, authorName, createdAt]
+      properties:
+        id: { type: string }
+        incidentId: { type: string }
+        content: { type: string }
+        authorId: { type: string }
+        authorName: { type: string }
+        createdAt: { type: string }
+
+    IncidentNoteInput:
+      type: object
+      required: [content]
+      properties:
+        content: { type: string }
+
+    IncidentList:
+      type: object
+      required: [items, total, offset, limit]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/Incident"
+        total: { type: integer }
+        offset: { type: integer }
+        limit: { type: integer }
+
+    IncidentStats:
+      type: object
+      required: [open, investigating, resolved, total]
+      properties:
+        open: { type: integer }
+        investigating: { type: integer }
+        resolved: { type: integer }
+        total: { type: integer }
+        avgResolutionHours: { type: ["number", "null"] }
+
+    TimelineEvent:
+      type: object
+      required: [id, type, message, timestamp]
+      properties:
+        id: { type: string }
+        type: { type: string }
+        message: { type: string }
+        timestamp: { type: string }
+        authorName: { type: ["string", "null"] }
+
+    # ─── Vulnerabilities ────────────────────────────────────────────────────
+    Vulnerability:
+      type: object
+      required: [id, cveId, title, severity, cvssScore, status, agentId, agentName, detectedAt]
+      properties:
+        id: { type: string }
+        cveId: { type: string }
+        title: { type: string }
+        description: { type: ["string", "null"] }
+        severity: { type: string }
+        cvssScore: { type: number }
+        status: { type: string }
+        agentId: { type: string }
+        agentName: { type: string }
+        packageName: { type: ["string", "null"] }
+        packageVersion: { type: ["string", "null"] }
+        fixedVersion: { type: ["string", "null"] }
+        detectedAt: { type: string }
+        patchedAt: { type: ["string", "null"] }
+        remediationNote: { type: ["string", "null"] }
+
+    VulnerabilityUpdate:
+      type: object
+      properties:
+        status: { type: string }
+        remediationNote: { type: string }
+
+    VulnerabilityList:
+      type: object
+      required: [items, total, offset, limit]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/Vulnerability"
+        total: { type: integer }
+        offset: { type: integer }
+        limit: { type: integer }
+
+    VulnerabilityStats:
+      type: object
+      required: [total, critical, high, medium, low, open, fixed]
+      properties:
+        total: { type: integer }
+        critical: { type: integer }
+        high: { type: integer }
+        medium: { type: integer }
+        low: { type: integer }
+        open: { type: integer }
+        fixed: { type: integer }
+        avgCvssScore: { type: number }
+
+    AssetVulnerabilityGroup:
+      type: object
+      required: [agentId, agentName, total, critical, high, medium, low]
+      properties:
+        agentId: { type: string }
+        agentName: { type: string }
+        total: { type: integer }
+        critical: { type: integer }
+        high: { type: integer }
+        medium: { type: integer }
+        low: { type: integer }
+
+    # ─── MITRE ATT&CK ───────────────────────────────────────────────────────
+    MitreCoverage:
+      type: object
+      required: [totalTechniques, coveredTechniques, coveragePercent, tacticBreakdown]
+      properties:
+        totalTechniques: { type: integer }
+        coveredTechniques: { type: integer }
+        coveragePercent: { type: number }
+        tacticBreakdown:
+          type: array
+          items:
+            $ref: "#/components/schemas/TacticCoverage"
+
+    TacticCoverage:
+      type: object
+      required: [tactic, total, covered, alertCount]
+      properties:
+        tactic: { type: string }
+        total: { type: integer }
+        covered: { type: integer }
+        alertCount: { type: integer }
+
+    MitreHeatmapCell:
+      type: object
+      required: [tacticId, tacticName, techniqueId, techniqueName, alertCount, severity]
+      properties:
+        tacticId: { type: string }
+        tacticName: { type: string }
+        techniqueId: { type: string }
+        techniqueName: { type: string }
+        alertCount: { type: integer }
+        severity: { type: string }
+
+    MitreTechnique:
+      type: object
+      required: [techniqueId, techniqueName, tacticId, tacticName, alertCount, lastSeen]
+      properties:
+        techniqueId: { type: string }
+        techniqueName: { type: string }
+        tacticId: { type: string }
+        tacticName: { type: string }
+        alertCount: { type: integer }
+        lastSeen: { type: ["string", "null"] }
+
+    MitreTimelineEntry:
+      type: object
+      required: [timestamp, techniqueId, techniqueName, tacticName, agentName, severity]
+      properties:
+        timestamp: { type: string }
+        techniqueId: { type: string }
+        techniqueName: { type: string }
+        tacticName: { type: string }
+        agentName: { type: string }
+        severity: { type: string }
+
+    # ─── Compliance ─────────────────────────────────────────────────────────
+    ComplianceFramework:
+      type: object
+      required: [id, name, score, status, controlsTotal, controlsPassed, controlsFailed]
+      properties:
+        id: { type: string }
+        name: { type: string }
+        score: { type: number }
+        status: { type: string }
+        controlsTotal: { type: integer }
+        controlsPassed: { type: integer }
+        controlsFailed: { type: integer }
+        lastAssessedAt: { type: ["string", "null"] }
+
+    ComplianceFrameworkDetail:
+      type: object
+      required: [id, name, score, status, controls]
+      properties:
+        id: { type: string }
+        name: { type: string }
+        score: { type: number }
+        status: { type: string }
+        controls:
+          type: array
+          items:
+            $ref: "#/components/schemas/ComplianceControl"
+
+    ComplianceControl:
+      type: object
+      required: [id, name, status, category]
+      properties:
+        id: { type: string }
+        name: { type: string }
+        description: { type: ["string", "null"] }
+        status: { type: string }
+        category: { type: string }
+        evidence: { type: ["string", "null"] }
+
+    ComplianceGap:
+      type: object
+      required: [controlId, controlName, category, recommendation, priority]
+      properties:
+        controlId: { type: string }
+        controlName: { type: string }
+        category: { type: string }
+        recommendation: { type: string }
+        priority: { type: string }
+
+    # ─── Security Score ─────────────────────────────────────────────────────
+    SecurityScore:
+      type: object
+      required: [score, grade, trend, recommendations]
+      properties:
+        score: { type: number }
+        grade: { type: string }
+        trend: { type: string }
+        trendValue: { type: number }
+        recommendations:
+          type: array
+          items: { type: string }
+
+    SecurityScorePoint:
+      type: object
+      required: [date, score]
+      properties:
+        date: { type: string }
+        score: { type: number }
+
+    SecurityScoreCategory:
+      type: object
+      required: [name, score, weight, status]
+      properties:
+        name: { type: string }
+        score: { type: number }
+        weight: { type: number }
+        status: { type: string }
+        description: { type: ["string", "null"] }
+
+    # ─── Reports ────────────────────────────────────────────────────────────
+    Report:
+      type: object
+      required: [id, type, period, status, createdAt]
+      properties:
+        id: { type: string }
+        type: { type: string }
+        period: { type: string }
+        status: { type: string }
+        downloadUrl: { type: ["string", "null"] }
+        createdAt: { type: string }
+        generatedAt: { type: ["string", "null"] }
+
+    ReportInput:
+      type: object
+      required: [type, period]
+      properties:
+        type: { type: string }
+        period: { type: string }
+        organizationId: { type: string }
+
+    # ─── Users ──────────────────────────────────────────────────────────────
+    User:
+      type: object
+      required: [id, email, role, createdAt]
+      properties:
+        id: { type: string }
+        email: { type: string }
+        name: { type: ["string", "null"] }
+        role: { type: string }
+        organizationId: { type: ["string", "null"] }
+        avatarUrl: { type: ["string", "null"] }
+        lastActiveAt: { type: ["string", "null"] }
+        createdAt: { type: string }
+
+    UserInviteInput:
+      type: object
+      required: [email, role]
+      properties:
+        email: { type: string }
+        role: { type: string }
+
+    UserUpdate:
+      type: object
+      properties:
+        role: { type: string }
+        name: { type: string }
+
+    # ─── Notification Channels ───────────────────────────────────────────────
+    NotificationChannel:
+      type: object
+      required: [id, name, type, enabled, createdAt]
+      properties:
+        id: { type: string }
+        name: { type: string }
+        type: { type: string }
+        enabled: { type: boolean }
+        config: { type: object }
+        createdAt: { type: string }
+
+    NotificationChannelInput:
+      type: object
+      required: [name, type, config]
+      properties:
+        name: { type: string }
+        type: { type: string }
+        config: { type: object }
+        enabled: { type: boolean }
+
+    NotificationChannelUpdate:
+      type: object
+      properties:
+        name: { type: string }
+        enabled: { type: boolean }
+        config: { type: object }
+
+    # ─── Entity AI Analysis ──────────────────────────────────────────────────
+    EntityAIAnalysis:
+      type: object
+      required: [id, organizationId, entityType, entityId, summary, details, generatedAt, createdAt]
+      properties:
+        id: { type: string }
+        organizationId: { type: string }
+        entityType: { type: string }
+        entityId: { type: string }
+        summary: { type: string }
+        details: { type: object }
+        aiModelUsed: { type: ["string", "null"] }
+        generatedAt: { type: string }
+        createdAt: { type: string }
+
+    # ─── Rule Tuning ─────────────────────────────────────────────────────────
+    RuleTuningJob:
+      type: object
+      required: [id, organizationId, status, jobRunAt, aggregationWindowDays, totalAlertsAnalyzed, recommendations, rawMetrics, triggeredBy, createdAt]
+      properties:
+        id: { type: string }
+        organizationId: { type: string }
+        status: { type: string }
+        jobRunAt: { type: string }
+        aggregationWindowDays: { type: integer }
+        totalAlertsAnalyzed: { type: integer }
+        recommendations:
+          type: array
+          items:
+            $ref: "#/components/schemas/RuleTuningRecommendation"
+        rawMetrics:
+          type: array
+          items: { type: object }
+        aiModelUsed: { type: ["string", "null"] }
+        errorMessage: { type: ["string", "null"] }
+        triggeredBy: { type: string }
+        createdAt: { type: string }
+
+    RuleTuningRecommendation:
+      type: object
+      required: [ruleId, ruleName, action, priority, reason, suggestedChange, metrics]
+      properties:
+        ruleId: { type: string }
+        ruleName: { type: string }
+        action: { type: string, enum: [suppress, raise_threshold, tune_frequency, investigate_fp, keep] }
+        priority: { type: string, enum: [high, medium, low] }
+        reason: { type: string }
+        suggestedChange: { type: string }
+        metrics:
+          type: object
+          required: [totalAlerts, falsePositiveRatio, alertsPerDay]
+          properties:
+            totalAlerts: { type: integer }
+            falsePositiveRatio: { type: number }
+            alertsPerDay: { type: number }
+            avgResolutionHours: { type: ["number", "null"] }
+            uniqueSourceIps: { type: integer }
+            uniqueAgents: { type: integer }
+            resolvedCount: { type: integer }
+
+    # ─── AI Assistant ────────────────────────────────────────────────────────
+    AiMessage:
+      type: object
+      required: [id, conversationId, role, content, createdAt]
+      properties:
+        id: { type: string }
+        conversationId: { type: string }
+        role: { type: string }
+        content: { type: string }
+        createdAt: { type: string }
+
+    AiMessageInput:
+      type: object
+      required: [message]
+      properties:
+        message: { type: string }
+        conversationId: { type: ["string", "null"] }
+
+    AiConversation:
+      type: object
+      required: [id, title, createdAt, updatedAt]
+      properties:
+        id: { type: string }
+        title: { type: string }
+        messageCount: { type: integer }
+        createdAt: { type: string }
+        updatedAt: { type: string }

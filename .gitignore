@@ -1,0 +1,41 @@
+# ── Build output ──────────────────────────────────────────────────────────────
+dist/
+tmp/
+out-tsc/
+*.tsbuildinfo
+.expo
+.expo-shared
+
+# ── Dependencies ──────────────────────────────────────────────────────────────
+node_modules/
+
+# ── Environment ───────────────────────────────────────────────────────────────
+.env
+.env.local
+.env.*.local
+
+# ── Editors ───────────────────────────────────────────────────────────────────
+.idea/
+.vscode/*
+!.vscode/settings.json
+!.vscode/tasks.json
+!.vscode/launch.json
+!.vscode/extensions.json
+*.sublime-workspace
+*.launch
+
+# ── Logs ──────────────────────────────────────────────────────────────────────
+*.log
+npm-debug.log
+yarn-error.log
+pnpm-debug.log
+
+# ── OS ────────────────────────────────────────────────────────────────────────
+.DS_Store
+Thumbs.db
+
+# ── Coverage / Testing ────────────────────────────────────────────────────────
+coverage/
+
+# ── Cache ─────────────────────────────────────────────────────────────────────
+.cache/
