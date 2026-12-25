@@ -11,9 +11,10 @@ import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Separator } from "@/components/ui/separator";
 import { AiAnalysisPanel, AiList, AiBadge } from "@/components/ai-analysis-panel";
+import { CreateIncidentDialog } from "@/components/create-incident-dialog";
 import { format } from "date-fns";
 import {
-  AlertTriangle, Clock, ShieldAlert, X, Plus,
+  AlertTriangle, Clock, ShieldAlert, X,
   CheckCircle2, Search
 } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
@@ -154,7 +155,7 @@ export default function Incidents() {
       <div className={`flex flex-col border-r border-border bg-card/30 transition-all ${selectedId ? "w-[420px] flex-shrink-0" : "flex-1"}`}>
         <div className="flex items-center justify-between px-6 py-4 border-b border-border">
           <h1 className="text-2xl font-bold tracking-tight">Incidents</h1>
-          <Button size="sm"><Plus className="h-4 w-4 mr-2" />Create</Button>
+          <CreateIncidentDialog onCreated={setSelectedId} />
         </div>
 
         <div className="flex-1 overflow-y-auto divide-y divide-border">
