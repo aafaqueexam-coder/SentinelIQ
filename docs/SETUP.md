@@ -1,48 +1,48 @@
 # SentinelIQ — MDR Platform
 
-A full-stack Managed Detection and Response (MDR) platform built with:
+Built with:
 
 - **Backend**: Node.js · Express · Drizzle ORM · PostgreSQL · OpenAI
 - **Frontend**: React · Vite · Tailwind CSS · shadcn/ui
-- **Integrations**: Wazuh SIEM · Clerk Auth · Web Push · SMTP
+- **Login**: Clerk
 
-## Features
-
-| Domain | Capabilities |
-|--------|-------------|
-| Alert Management | Advanced filtering, bulk actions, AI investigation pipeline, pagination |
-| AI Pipeline | Prompt versioning, token tracking, response caching, retry logic |
-| Incident Management | Full workflow (Open → Assigned → Investigating → Resolved), timeline, evidence |
-| Threat Intelligence | IP/domain/hash enrichment, GeoIP, ASN, threat feeds, IOC database |
-| Compliance | PCI DSS · ISO 27001 · CIS Controls · NIST CSF · HIPAA — live scoring |
-| Rule Optimization | AI-driven tuning suggestions, risk scoring, approve/reject workflow |
-| Wazuh Integration | Agents, live alerts, rules, MITRE mapping, FIM, vulnerabilities, active response |
-| Notifications | Slack · Teams · Email · Browser Push · Daily Digest |
-| RBAC | 4 roles: auditor, analyst, manager, admin (see Access) |
-| Audit Logs | Immutable event log across all platform actions |
-| Reports | 7 report types, PDF / CSV / Excel export |
-| Dashboards | Executive KPI + Analyst queue views |
+See the [README](../README.md#-features) for what works today and what is sent
+to OpenAI.
 
 ## Quick Start
 
-```bash
-# Install dependencies
-pnpm install
+You need Node.js 22, pnpm 10 (`npm install -g pnpm@10`), Docker (or another
+PostgreSQL database) and a free [Clerk](https://clerk.com) account.
 
-# Set environment variables
-cp .env.example .env
-# Edit .env with DATABASE_URL, CLERK_SECRET_KEY, OPENAI_API_KEY, etc.
+1. Start a local database:
 
-# Push DB schema
-pnpm --filter @workspace/db run push
+   ```bash
+   docker run --name sentineliq-db -e POSTGRES_PASSWORD=devpassword -p 5432:5432 -d postgres:17
+   ```
 
-# Apply performance indexes
-psql $DATABASE_URL -f lib/db/migrations/001_performance_indexes.sql
+2. Copy `.env.example` to `.env`. Fill in your two Clerk keys, and put your own
+   email in `PLATFORM_ADMIN_EMAILS` so you can sign in as the first admin.
 
-# Start development servers
-pnpm --filter @workspace/api-server dev   # API on :3000
-pnpm --filter @workspace/soc-platform dev # UI  on :5173
-```
+3. Create `artifacts/soc-platform/.env.local` with your Clerk publishable key:
+
+   ```env
+   VITE_CLERK_PUBLISHABLE_KEY=your_clerk_publishable_key
+   ```
+
+4. Install, create the database tables, then build and start the API:
+
+   ```bash
+   pnpm install
+   node --env-file=.env lib/db/node_modules/drizzle-kit/bin.cjs push --config lib/db/drizzle.config.ts
+   pnpm --filter @workspace/api-server build
+   node --env-file=.env artifacts/api-server/dist/index.mjs
+   ```
+
+5. In a second terminal, start the website and open http://localhost:5173:
+
+   ```bash
+   pnpm --filter sentineliq-platform dev
+   ```
 
 ## Environment Variables
 
@@ -54,11 +54,7 @@ pnpm --filter @workspace/soc-platform dev # UI  on :5173
 | `VITE_CLERK_PUBLISHABLE_KEY` | ✓ | Clerk frontend key |
 | `PLATFORM_ADMIN_EMAILS` | ✓ | Comma-separated emails of the first admins |
 | `CREDENTIALS_ENCRYPTION_KEY` | For Wazuh | Encrypts Wazuh passwords; create with `openssl rand -hex 32` and back it up |
-| `OPENAI_API_KEY` | — | GPT-4o-mini for AI pipeline (falls back to rule-based) |
-| `REDIS_URL` | — | Redis for caching + queue dedup (optional) |
-| `VAPID_PUBLIC_KEY` | — | Web Push public key |
-| `VAPID_PRIVATE_KEY` | — | Web Push private key |
-| `VAPID_SUBJECT` | — | Web Push contact (mailto:) |
+| `OPENAI_API_KEY` | — | Turns on OpenAI. Security data is sent to OpenAI unredacted |
 
 ## Access
 
@@ -84,11 +80,11 @@ artifacts/
 └── soc-platform/   React SPA (Vite + Tailwind + shadcn/ui)
 
 lib/
-├── db/             Drizzle ORM schema + migrations
+├── db/             Drizzle ORM schema
 ├── api-zod/        OpenAPI-generated Zod schemas
 └── api-client-react/  Orval-generated React Query hooks
 ```
 
 ## License
 
-Proprietary — All rights reserved.
+Apache License 2.0. See [LICENSE](../LICENSE).

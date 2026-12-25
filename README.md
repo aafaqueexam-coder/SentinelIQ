@@ -2,135 +2,86 @@
 
 > **AI-Powered Security Operations Platform**
 
-Secure Insight Hub is a free and open-source AI-powered Security Operations Platform that helps SOC analysts investigate alerts faster using explainable AI, MITRE ATT&CK mapping, human-in-the-loop approval, incident management, and audit-ready workflows. Built with security, transparency, and community collaboration at its core.
+SentinelIQ is a free and open-source Security Operations Platform, in early development. It aims to help SOC analysts investigate alerts faster with explainable AI, MITRE ATT&CK mapping and incident management.
+
+> **Early version:** it does not collect data from Wazuh yet, and some figures are samples. See [Features](#-features) before relying on it.
 
 ---
 
 ## 🎯 Mission
 
-Secure Insight Hub aims to make modern Security Operations accessible to everyone.
+SentinelIQ aims to make modern Security Operations accessible to everyone.
 
-Instead of replacing security analysts, the platform empowers them with explainable AI that assists in investigations while ensuring every critical decision remains under human control.
+Instead of replacing security analysts, the platform gives them AI suggestions to work with. It takes no action on its own.
 
 ---
 
 # ✨ Features
 
-## 🚨 Alert Management
-- Alert dashboard
-- Alert filtering & search
-- Alert investigation
-- Related alerts
-- Evidence viewer
-- IOC extraction
+## Working now
+- **Dashboard:** alert, open incident and vulnerable machine counts
+- **Alerts:** list with a status filter
+- **Incidents:** list and details, with AI analysis on request
+- **Vulnerabilities:** list, statistics and AI remediation guidance
+- **Agents:** list and status
+- **MITRE ATT&CK:** heatmap and AI analysis per technique
+- **Rule tuning:** recommendations on demand and daily at 02:00 for the default organization
+- **Access:** Clerk login, invites, four roles and separate organizations
+- **Encrypted Wazuh passwords**
 
-## 🤖 AI-Powered Investigation
-- Explainable AI analysis
-- Root cause analysis
-- AI reasoning
-- MITRE ATT&CK mapping
-- Investigation checklist
-- False positive prediction
-- AI confidence score
-- Containment recommendations
+AI features use OpenAI when a key is set. Without one, they return general,
+rule-based text.
 
-## 👨‍💻 Human-in-the-Loop
-- Approve AI recommendations
-- Reject recommendations
-- Modify recommendations
-- Review comments
-- Review history
-- Complete audit trail
+## In the API, but not on the website yet
+- AI analysis of single alerts, with a confidence score and containment ideas
+- AI chat
+- Creating and updating incidents, notes and timeline
+- Updating alerts and vulnerabilities
+- Managing users, organizations and Wazuh connections
 
-## 📂 Incident Management
-- Convert alerts into incidents
-- Incident timeline
-- Investigation notes
-- Status tracking
-- Resolution workflow
-
-## 📊 Dashboard
-- Alert statistics
-- Critical alerts
-- Open incidents
-- AI review metrics
-- MTTR
-- MITRE statistics
-
-## 📋 Reports
-- Executive reports
-- Daily reports
-- Weekly reports
-- Compliance reports
-
-## 🛡 Security First
-- Least privilege architecture
-- Sensitive data redaction
-- Audit logging
-- Human approval required
-- Explainable AI
-- Modular design
+## Sample data or placeholders
+**Do not use these as real security or compliance results.**
+- Compliance scores, controls and gaps are fixed examples
+- The security score on the dashboard is always 72, and score trends, history and breakdown are made up
+- MITRE coverage figures are rough placeholders, not measured coverage
+- Wazuh sync reports success but fetches nothing, so records must be added to the database directly
+- Reports are only status records with no content
+- Notification channels can be saved, but nothing is sent. Their settings, such as webhook links, are not encrypted
 
 ---
 
-# 🏗 Platform Workflow
+# 🔐 What is sent to OpenAI
 
-```text
-Security Alert
-      │
-      ▼
-Context Builder
-      │
-      ▼
-Sensitive Data Redaction
-      │
-      ▼
-AI Investigation
-      │
-      ▼
-Human Review
-      │
-      ▼
-Approve / Modify / Reject
-      │
-      ▼
-Incident Creation
-      │
-      ▼
-Audit Trail
-```
+**Data is not redacted or anonymized.** If you set `OPENAI_API_KEY`, these are
+sent to OpenAI as they are:
+
+- **Alerts:** rule, severity, description, computer name, its IP address, source IP address, MITRE details and time
+- **Incidents:** title, description, priority, status and related MITRE techniques
+- **Vulnerabilities:** CVE, package versions and number of affected machines
+- **MITRE and compliance analysis:** technique or control details, and detection counts
+- **Rule tuning:** rule names and alert statistics, **including automatically every day at 02:00**
+- **AI chat:** your messages, and counts of open alerts, incidents and vulnerabilities
+
+Leave `OPENAI_API_KEY` empty to send nothing.
 
 ---
 
 # 📁 Project Structure
 
 ```
-secure-insight-hub/
-
+SentinelIQ/
 ├── artifacts/
-│
-├── api-server/
-│   ├── routes/
-│   ├── middleware/
-│   ├── services/
-│   ├── ai/
-│   └── database/
-│
-├── soc-platform/
-│   ├── components/
-│   ├── pages/
-│   ├── layouts/
-│   ├── hooks/
-│   └── assets/
-│
+│   ├── api-server/        Backend API (routes, middlewares, jobs)
+│   └── soc-platform/      Website (pages, components, hooks)
 ├── lib/
-│   ├── db/
-│   ├── api-client/
-│   ├── api-spec/
-│   └── api-zod/
-│
+│   ├── db/                Database tables
+│   ├── api-spec/          API definition (OpenAPI)
+│   ├── api-zod/           Generated validation schemas
+│   └── api-client-react/  Generated API client
+├── scripts/
 ├── docs/
-│
+│   └── SETUP.md           Settings, roles and architecture
+├── LICENSE
 └── README.md
 ```
 
@@ -141,10 +92,8 @@ secure-insight-hub/
 ### `api-server`
 Backend API responsible for:
 - AI analysis
-- Alert processing
-- Incident management
-- Authentication
-- Audit logging
+- Alerts and incidents
+- Login, roles and organizations
 - Database communication
 
 ### `soc-platform`
@@ -153,10 +102,8 @@ Frontend application that contains:
 - Alerts
 - Incidents
 - MITRE ATT&CK
-- Reports
 - Rule Tuning
-- Compliance
-- Settings
+- Compliance (sample data)
 
 ### `lib`
 Shared modules:
@@ -169,113 +116,78 @@ Shared modules:
 
 # 🚀 Getting Started
 
-## Clone Repository
-
 ```bash
-git clone https://github.com/<YOUR_USERNAME>/secure-insight-hub.git
-
-cd secure-insight-hub
+git clone https://github.com/aafaqueexam-coder/SentinelIQ.git
+cd SentinelIQ
 ```
 
-## Install Dependencies
+You need Node.js 22, pnpm 10 (`npm install -g pnpm@10`), Docker (or another
+PostgreSQL database) and a free [Clerk](https://clerk.com) account.
 
-```bash
-npm install
-```
+1. Start a local database:
 
-## Configure Environment
+   ```bash
+   docker run --name sentineliq-db -e POSTGRES_PASSWORD=devpassword -p 5432:5432 -d postgres:17
+   ```
 
-Create a `.env` file.
+2. Copy `.env.example` to `.env`. Fill in your two Clerk keys, and put your own
+   email in `PLATFORM_ADMIN_EMAILS` so you can sign in as the first admin.
 
-Example:
+3. Create `artifacts/soc-platform/.env.local` with your Clerk publishable key:
 
-```env
-DATABASE_URL=
+   ```env
+   VITE_CLERK_PUBLISHABLE_KEY=your_clerk_publishable_key
+   ```
 
-OPENAI_API_KEY=
+4. Install, create the database tables, then build and start the API:
 
-JWT_SECRET=
+   ```bash
+   pnpm install
+   node --env-file=.env lib/db/node_modules/drizzle-kit/bin.cjs push --config lib/db/drizzle.config.ts
+   pnpm --filter @workspace/api-server build
+   node --env-file=.env artifacts/api-server/dist/index.mjs
+   ```
 
-PORT=3000
+5. In a second terminal, start the website and open http://localhost:5173:
 
-WAZUH_URL=
+   ```bash
+   pnpm --filter sentineliq-platform dev
+   ```
 
-WAZUH_USERNAME=
-
-WAZUH_PASSWORD=
-```
-
-## Run Development Server
-
-```bash
-npm run dev
-```
+See [docs/SETUP.md](docs/SETUP.md) for all settings and user roles.
 
 ---
 
-# 🎯 Use Cases
+# 🎯 Who It Is For
 
-### SOC Analyst
-- Investigate alerts
-- Review AI analysis
-- Create incidents
-- Document investigations
-
-### SOC Manager
-- Track SOC performance
-- Review incidents
-- Generate reports
-
-### Security Engineer
-- Improve detection rules
-- Review AI accuracy
-- Tune detection logic
-
-### Students
-- Learn SOC workflows
-- Study MITRE ATT&CK
-- Practice alert investigations
+- **SOC analysts:** review alerts, incidents and AI suggestions
+- **SOC managers:** see open work at a glance
+- **Security engineers:** find noisy detection rules
+- **Students:** learn SOC workflows and MITRE ATT&CK
 
 ---
 
-# 🔒 Security Principles
+# 🔒 Security
 
-Secure Insight Hub follows security-by-design principles.
-
-- Human approval before action
-- Explainable AI
-- AI receives only sanitized context
-- Least privilege architecture
-- Audit logging
-- No autonomous AI actions
+- Every API route except the health check requires a login and an invite
+- Four roles limit what each person can do
+- Each organization only sees its own data
+- The AI only makes suggestions and takes no action on its own
 
 ---
 
 # 🛣 Roadmap
 
-## Current
-
-- ✅ Dashboard
-- ✅ Alert Management
-- ✅ AI Investigation
-- ✅ Explainable AI
-- ✅ Human Approval
-- ✅ Incident Management
-- ✅ Audit Trail
-- ✅ MITRE ATT&CK
-
-## Planned
-
-- Live Wazuh Integration
-- Threat Intelligence
-- VirusTotal Integration
-- AbuseIPDB Integration
-- Local LLM Support
-- Slack Notifications
-- Microsoft Teams Integration
-- Email Alerts
-- Role-Based Access Control (RBAC)
-- Multi-tenancy
+- Live Wazuh integration
+- Redaction of sensitive data before it reaches the AI
+- Audit trail of who changed what
+- Approving, modifying or rejecting AI recommendations
+- Real compliance scoring
+- Report contents and export
+- Pages for reports, AI chat, alert details, user invites and settings
+- Slack, Microsoft Teams and email notifications
+- Threat intelligence, including VirusTotal and AbuseIPDB
+- Local LLM support
 
 ---
 
@@ -297,7 +209,7 @@ Please open an issue before working on major changes.
 
 # ⭐ Support the Project
 
-If you find Secure Insight Hub useful:
+If you find SentinelIQ useful:
 
 ⭐ Star this repository
 
@@ -313,12 +225,12 @@ If you find Secure Insight Hub useful:
 
 # 📜 License
 
-Licensed under the **Apache License 2.0**.
+Licensed under the **Apache License 2.0**. See [LICENSE](LICENSE).
 
 ---
 
 # ❤️ Built for the Cybersecurity Community
 
-Secure Insight Hub is an open-source initiative dedicated to making AI-assisted Security Operations transparent, explainable, and accessible to everyone.
+SentinelIQ is an open-source initiative working to make AI-assisted Security Operations transparent, explainable, and accessible to everyone.
 
 **Empowering Security Analysts with AI — Never Replacing Them.**
