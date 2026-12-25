@@ -50,15 +50,28 @@ rule-based text.
 
 # 🔐 What is sent to OpenAI
 
-**Data is not redacted or anonymized.** If you set `OPENAI_API_KEY`, these are
-sent to OpenAI as they are:
+If you set `OPENAI_API_KEY`, the AI features send security data to OpenAI.
+Before that, sensitive values are replaced with stand-ins such as `COMPUTER_1`.
+The real values are put back when the answer arrives.
 
-- **Alerts:** rule, severity, description, computer name, its IP address, source IP address, MITRE details and time
+**Replaced:**
+- Names of your computers, your organization and the people in SentinelIQ
+- IP addresses (the AI only learns whether one is internal or external), MAC addresses and email addresses
+- Your email domains, your Wazuh server addresses and internal host names such as `db.corp.local`
+- Usernames in common forms such as `user=anna`, `/home/anna` or `Failed password for anna from`
+- Passwords and keys in common forms such as `password=...`. These are not put back
+
+**Free text is not fully protected.** Descriptions, incident titles and chat
+messages can contain names or secrets in a form SentinelIQ does not recognize,
+such as "Anna's laptop". Those are sent as they are.
+
+**Sent, with the values above replaced:**
+- **Alerts:** rule, severity, description, computer, source IP address, MITRE details and time
 - **Incidents:** title, description, priority, status and related MITRE techniques
-- **Vulnerabilities:** CVE, the start of its description, score, package versions and number of affected machines
+- **Vulnerabilities:** CVE, the start of its description, score, package name and versions, and number of affected machines
 - **MITRE analysis:** technique details and detection counts
 - **Rule tuning:** rule names and alert statistics, **including automatically every day at 02:00**
-- **AI chat:** your messages, and counts of open alerts, incidents and vulnerabilities
+- **AI chat:** the latest messages, and counts of open alerts, incidents and vulnerabilities
 
 Leave `OPENAI_API_KEY` empty to send nothing.
 
@@ -176,7 +189,6 @@ See [docs/SETUP.md](docs/SETUP.md) for all settings and user roles.
 # 🛣 Roadmap
 
 - Deleting old alerts automatically
-- Redaction of sensitive data before it reaches the AI
 - Audit trail of who changed what outside incidents
 - Approving, modifying or rejecting AI recommendations
 - Compliance checks

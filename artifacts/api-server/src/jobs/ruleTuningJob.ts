@@ -1,7 +1,7 @@
 import { db } from "@workspace/db";
 import { alertsTable, ruleTuningRecommendationsTable } from "@workspace/db";
 import { eq, and, gte, sql } from "drizzle-orm";
-import OpenAI from "openai";
+import { getAI } from "../lib/ai";
 import { logger } from "../lib/logger";
 
 export interface RuleTuningRecommendation {
@@ -122,13 +122,11 @@ export async function runRuleTuningJob(
   let recommendations: RuleTuningRecommendation[];
   let aiModelUsed: string | null = null;
 
-  const openai = process.env.OPENAI_API_KEY
-    ? new OpenAI({ apiKey: process.env.OPENAI_API_KEY })
-    : null;
+  const ai = await getAI(orgId);
 
-  if (openai && enriched.length > 0) {
+  if (ai && enriched.length > 0) {
     try {
-      const systemPrompt = `You are a Wazuh SIEM rule tuning expert. Analyze alert aggregation metrics and return structured tuning recommendations as JSON.
+      const systemPrompt = ai.prompt`You are a Wazuh SIEM rule tuning expert. Analyze alert aggregation metrics and return structured tuning recommendations as JSON.
 
 For each rule, choose an action:
 - "suppress" — disable or severely limit (extremely noisy, near-zero true positive rate)
@@ -143,10 +141,10 @@ Thresholds to guide you:
 - alertsPerDay > 5 AND falsePositiveRatio > 0.25 → tune_frequency
 - avgResolutionHours < 0.2 for high volume → likely auto-resolved false positives`;
 
-      const userPrompt = `Analyze these Wazuh rule metrics from the past ${windowDays} days.
+      const userPrompt = ai.prompt`Analyze these Wazuh rule metrics from the past ${windowDays} days.
 
 Rule metrics:
-${JSON.stringify(enriched, null, 2)}
+${enriched}
 
 Return a JSON object with a "recommendations" array. Each element must have:
 - ruleId (string)
@@ -157,16 +155,10 @@ Return a JSON object with a "recommendations" array. Each element must have:
 - suggestedChange (specific actionable Wazuh config change)
 - metrics (object with totalAlerts, falsePositiveRatio, alertsPerDay, avgResolutionHours, uniqueSourceIps, uniqueAgents, resolvedCount)`;
 
-      const completion = await openai.chat.completions.create({
-        model: "gpt-4o-mini",
-        messages: [
-          { role: "system", content: systemPrompt },
-          { role: "user", content: userPrompt },
-        ],
-        response_format: { type: "json_object" },
-      });
-
-      const parsed = JSON.parse(completion.choices[0].message.content ?? "{}");
+      const parsed = await ai.askForJson("gpt-4o-mini", [
+        { role: "system", content: systemPrompt },
+        { role: "user", content: userPrompt },
+      ]);
       recommendations = Array.isArray(parsed) ? parsed : (parsed.recommendations ?? []);
       aiModelUsed = "gpt-4o-mini";
     } catch (aiErr) {
