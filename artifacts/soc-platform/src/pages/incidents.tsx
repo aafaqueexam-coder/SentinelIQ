@@ -1,5 +1,7 @@
 import { useState } from "react";
 import {
+  getListAlertsQueryKey,
+  useListAlerts,
   useListIncidents,
   useGetIncident,
   useGetIncidentAnalysis,
@@ -13,9 +15,11 @@ import { Separator } from "@/components/ui/separator";
 import { AiAnalysisPanel, AiList, AiBadge } from "@/components/ai-analysis-panel";
 import { CreateIncidentDialog } from "@/components/create-incident-dialog";
 import { format } from "date-fns";
+import { Link, useSearchParams } from "wouter";
+import { SeverityBadge } from "@/components/alert-badges";
 import {
   AlertTriangle, Clock, ShieldAlert, X,
-  CheckCircle2, Search
+  CheckCircle2, Plus, Search
 } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 
@@ -36,6 +40,29 @@ const RISK_COLORS: Record<string, string> = {
   medium:   "bg-yellow-500/10 text-yellow-400 border-yellow-500/30",
   low:      "bg-blue-500/10 text-blue-400 border-blue-500/30",
 };
+
+const LISTED_ALERTS = 50;
+
+function IncidentAlerts({ incidentId }: { incidentId: string }) {
+  const params = { incidentId, limit: LISTED_ALERTS };
+  const { data } = useListAlerts(params, { query: { queryKey: getListAlertsQueryKey(params) } });
+  if (!data?.items.length) return null;
+  return (
+    <div className="space-y-2">
+      <h3 className="text-sm font-medium">Alerts</h3>
+      <ul className="divide-y divide-border rounded-md border border-border">
+        {data.items.map((alert) => (
+          <li key={alert.id} className="flex items-center gap-3 px-3 py-2 text-sm">
+            <SeverityBadge severity={alert.severity} />
+            <Link href={`/alerts/${encodeURIComponent(alert.id)}`} className="min-w-0 flex-1 truncate hover:underline">{alert.description}</Link>
+            <span className="text-xs text-muted-foreground whitespace-nowrap">{format(new Date(alert.timestamp), "MMM d, HH:mm")}</span>
+          </li>
+        ))}
+      </ul>
+      {data.total > LISTED_ALERTS && <p className="text-xs text-muted-foreground">Showing the newest {LISTED_ALERTS} of {data.total}.</p>}
+    </div>
+  );
+}
 
 function IncidentDetail({ incidentId }: { incidentId: string }) {
   const { toast } = useToast();
@@ -90,6 +117,8 @@ function IncidentDetail({ incidentId }: { incidentId: string }) {
           )}
         </div>
       </div>
+
+      <IncidentAlerts incidentId={incidentId} />
 
       <Separator className="bg-border/50" />
 
@@ -146,7 +175,8 @@ function IncidentDetail({ incidentId }: { incidentId: string }) {
 }
 
 export default function Incidents() {
-  const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [searchParams] = useSearchParams();
+  const [selectedId, setSelectedId] = useState<string | null>(searchParams.get("id"));
   const { data: incidentList, isLoading } = useListIncidents({}, { query: { queryKey: ["incidents"] } });
   const incidents = incidentList?.items ?? [];
 
@@ -155,7 +185,9 @@ export default function Incidents() {
       <div className={`flex flex-col border-r border-border bg-card/30 transition-all ${selectedId ? "w-[420px] flex-shrink-0" : "flex-1"}`}>
         <div className="flex items-center justify-between px-6 py-4 border-b border-border">
           <h1 className="text-2xl font-bold tracking-tight">Incidents</h1>
-          <CreateIncidentDialog onCreated={setSelectedId} />
+          <CreateIncidentDialog onCreated={setSelectedId}>
+            <Button size="sm"><Plus className="h-4 w-4 mr-2" />Create</Button>
+          </CreateIncidentDialog>
         </div>
 
         <div className="flex-1 overflow-y-auto divide-y divide-border">

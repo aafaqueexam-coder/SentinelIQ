@@ -7,6 +7,12 @@
  */
 
 export interface AlertUpdate {
+  /** new, acknowledged or resolved */
   status?: string;
-  incidentId?: string;
+  /**
+   * null takes the alert out of its incident
+   * @nullable
+   */
+  incidentId?: string | null;
+  falsePositive?: boolean;
 }

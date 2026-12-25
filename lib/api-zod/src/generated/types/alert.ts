@@ -31,4 +31,5 @@ export interface Alert {
   rawLog?: string | null;
   /** @nullable */
   incidentId?: string | null;
+  falsePositive?: boolean;
 }

@@ -10,6 +10,7 @@ export type ListAlertsParams = {
 severity?: string;
 status?: string;
 agentId?: string;
+incidentId?: string;
 limit?: number;
 offset?: number;
 };

@@ -20,7 +20,7 @@ Instead of replacing security analysts, the platform gives them AI suggestions t
 
 ## Working now
 - **Dashboard:** alert, open incident and vulnerable machine counts
-- **Alerts:** list with severity and status filters, collected from the Wazuh indexer every few minutes. Tested on a small Wazuh 4.14.0 test server, not yet in daily use
+- **Alerts:** list with filters, and a page per alert to read the log, change its status, link it to an incident and request an analysis. Collected from the Wazuh indexer every few minutes. Tested on a small Wazuh 4.14.0 test server, not yet in daily use
 - **Incidents:** create, list and view details, with AI analysis on request
 - **Vulnerabilities:** list, statistics and AI remediation guidance
 - **Agents:** list and status, collected from Wazuh every few minutes. Tested on a small Wazuh 4.14.0 test server, not yet in daily use
@@ -33,10 +33,9 @@ AI features use OpenAI when a key is set. Without one, they return general,
 rule-based text.
 
 ## In the API, but not on the website yet
-- AI analysis of single alerts, with a confidence score and containment ideas
 - AI chat
 - Updating incidents, notes and timeline
-- Updating alerts and vulnerabilities
+- Updating vulnerabilities
 - Managing organizations
 
 ## Sample data or placeholders
@@ -186,7 +185,7 @@ See [docs/SETUP.md](docs/SETUP.md) for all settings and user roles.
 - Approving, modifying or rejecting AI recommendations
 - Real compliance scoring
 - Report contents and export
-- Pages for reports, AI chat and alert details
+- Pages for reports and AI chat
 - Slack, Microsoft Teams and email notifications
 - Threat intelligence, including VirusTotal and AbuseIPDB
 - Local LLM support

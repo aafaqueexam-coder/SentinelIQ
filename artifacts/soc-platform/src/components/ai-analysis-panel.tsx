@@ -10,7 +10,8 @@ interface AiAnalysisPanelProps {
   analysis: any;
   isLoading: boolean;
   error: boolean;
-  onGenerate: () => void;
+  /** Leave out for people who may only read. */
+  onGenerate?: () => void;
   isGenerating: boolean;
   children: (details: any) => React.ReactNode;
   label?: string;
@@ -43,7 +44,7 @@ export function AiAnalysisPanel({
               </Badge>
             )}
           </CardTitle>
-          <Button
+          {onGenerate && <Button
             size="sm"
             variant={analysis ? "outline" : "default"}
             onClick={onGenerate}
@@ -57,7 +58,7 @@ export function AiAnalysisPanel({
             ) : (
               <><Sparkles className="h-3 w-3 mr-1.5" />Generate</>
             )}
-          </Button>
+          </Button>}
         </div>
         {analysis && (
           <p className="text-xs text-muted-foreground mt-1 leading-relaxed">{analysis.summary}</p>
@@ -76,7 +77,7 @@ export function AiAnalysisPanel({
         <CardContent className="pt-0">
           <div className="flex items-center gap-2 text-xs text-muted-foreground py-2">
             <Bot className="h-4 w-4" />
-            <span>Click <strong>Generate</strong> to run AI analysis on this item.</span>
+            {onGenerate ? <span>Click <strong>Generate</strong> to run AI analysis on this item.</span> : <span>No analysis yet.</span>}
           </div>
         </CardContent>
       )}
