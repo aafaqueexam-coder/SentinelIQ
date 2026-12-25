@@ -2,13 +2,13 @@
 
 > **AI-Powered Security Operations Platform**
 
-Secure Insight Hub is a free and open-source AI-powered Security Operations Platform that helps SOC analysts investigate alerts faster using explainable AI, MITRE ATT&CK mapping, human-in-the-loop approval, incident management, and audit-ready workflows. Built with security, transparency, and community collaboration at its core.
+SentinelIQ is a free and open-source AI-powered Security Operations Platform that helps SOC analysts investigate alerts faster using explainable AI, MITRE ATT&CK mapping, human-in-the-loop approval, incident management, and audit-ready workflows. Built with security, transparency, and community collaboration at its core.
 
 ---
 
 ## 🎯 Mission
 
-Secure Insight Hub aims to make modern Security Operations accessible to everyone.
+SentinelIQ aims to make modern Security Operations accessible to everyone.
 
 Instead of replacing security analysts, the platform empowers them with explainable AI that assists in investigations while ensuring every critical decision remains under human control.
 
@@ -105,32 +105,19 @@ Audit Trail
 # 📁 Project Structure
 
 ```
-secure-insight-hub/
-
+SentinelIQ/
 ├── artifacts/
-│
-├── api-server/
-│   ├── routes/
-│   ├── middleware/
-│   ├── services/
-│   ├── ai/
-│   └── database/
-│
-├── soc-platform/
-│   ├── components/
-│   ├── pages/
-│   ├── layouts/
-│   ├── hooks/
-│   └── assets/
-│
+│   ├── api-server/        Backend API (routes, middlewares, jobs)
+│   └── soc-platform/      Website (pages, components, hooks)
 ├── lib/
-│   ├── db/
-│   ├── api-client/
-│   ├── api-spec/
-│   └── api-zod/
-│
+│   ├── db/                Database tables
+│   ├── api-spec/          API definition (OpenAPI)
+│   ├── api-zod/           Generated validation schemas
+│   └── api-client-react/  Generated API client
+├── scripts/
 ├── docs/
-│
+│   └── SETUP.md           Settings, roles and architecture
+├── LICENSE
 └── README.md
 ```
 
@@ -169,47 +156,45 @@ Shared modules:
 
 # 🚀 Getting Started
 
-## Clone Repository
-
 ```bash
-git clone https://github.com/<YOUR_USERNAME>/secure-insight-hub.git
-
-cd secure-insight-hub
+git clone https://github.com/aafaqueexam-coder/SentinelIQ.git
+cd SentinelIQ
 ```
 
-## Install Dependencies
+You need Node.js 22, pnpm 10 (`npm install -g pnpm@10`), Docker (or another
+PostgreSQL database) and a free [Clerk](https://clerk.com) account.
 
-```bash
-npm install
-```
+1. Start a local database:
 
-## Configure Environment
+   ```bash
+   docker run --name sentineliq-db -e POSTGRES_PASSWORD=devpassword -p 5432:5432 -d postgres:17
+   ```
 
-Create a `.env` file.
+2. Copy `.env.example` to `.env`. Fill in your two Clerk keys, and put your own
+   email in `PLATFORM_ADMIN_EMAILS` so you can sign in as the first admin.
 
-Example:
+3. Create `artifacts/soc-platform/.env.local` with your Clerk publishable key:
 
-```env
-DATABASE_URL=
+   ```env
+   VITE_CLERK_PUBLISHABLE_KEY=your_clerk_publishable_key
+   ```
 
-OPENAI_API_KEY=
+4. Install, create the database tables, then build and start the API:
 
-JWT_SECRET=
+   ```bash
+   pnpm install
+   node --env-file=.env lib/db/node_modules/drizzle-kit/bin.cjs push --config lib/db/drizzle.config.ts
+   pnpm --filter @workspace/api-server build
+   node --env-file=.env artifacts/api-server/dist/index.mjs
+   ```
 
-PORT=3000
+5. In a second terminal, start the website and open http://localhost:5173:
 
-WAZUH_URL=
+   ```bash
+   pnpm --filter sentineliq-platform dev
+   ```
 
-WAZUH_USERNAME=
-
-WAZUH_PASSWORD=
-```
-
-## Run Development Server
-
-```bash
-npm run dev
-```
+See [docs/SETUP.md](docs/SETUP.md) for all settings and user roles.
 
 ---
 
@@ -240,7 +225,7 @@ npm run dev
 
 # 🔒 Security Principles
 
-Secure Insight Hub follows security-by-design principles.
+SentinelIQ follows security-by-design principles.
 
 - Human approval before action
 - Explainable AI
@@ -297,7 +282,7 @@ Please open an issue before working on major changes.
 
 # ⭐ Support the Project
 
-If you find Secure Insight Hub useful:
+If you find SentinelIQ useful:
 
 ⭐ Star this repository
 
@@ -313,12 +298,12 @@ If you find Secure Insight Hub useful:
 
 # 📜 License
 
-Licensed under the **Apache License 2.0**.
+Licensed under the **Apache License 2.0**. See [LICENSE](LICENSE).
 
 ---
 
 # ❤️ Built for the Cybersecurity Community
 
-Secure Insight Hub is an open-source initiative dedicated to making AI-assisted Security Operations transparent, explainable, and accessible to everyone.
+SentinelIQ is an open-source initiative dedicated to making AI-assisted Security Operations transparent, explainable, and accessible to everyone.
 
 **Empowering Security Analysts with AI — Never Replacing Them.**

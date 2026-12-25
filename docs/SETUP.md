@@ -25,24 +25,38 @@ A full-stack Managed Detection and Response (MDR) platform built with:
 
 ## Quick Start
 
-```bash
-# Install dependencies
-pnpm install
+You need Node.js 22, pnpm 10 (`npm install -g pnpm@10`), Docker (or another
+PostgreSQL database) and a free [Clerk](https://clerk.com) account.
 
-# Set environment variables
-cp .env.example .env
-# Edit .env with DATABASE_URL, CLERK_SECRET_KEY, OPENAI_API_KEY, etc.
+1. Start a local database:
 
-# Push DB schema
-pnpm --filter @workspace/db run push
+   ```bash
+   docker run --name sentineliq-db -e POSTGRES_PASSWORD=devpassword -p 5432:5432 -d postgres:17
+   ```
 
-# Apply performance indexes
-psql $DATABASE_URL -f lib/db/migrations/001_performance_indexes.sql
+2. Copy `.env.example` to `.env`. Fill in your two Clerk keys, and put your own
+   email in `PLATFORM_ADMIN_EMAILS` so you can sign in as the first admin.
 
-# Start development servers
-pnpm --filter @workspace/api-server dev   # API on :3000
-pnpm --filter @workspace/soc-platform dev # UI  on :5173
-```
+3. Create `artifacts/soc-platform/.env.local` with your Clerk publishable key:
+
+   ```env
+   VITE_CLERK_PUBLISHABLE_KEY=your_clerk_publishable_key
+   ```
+
+4. Install, create the database tables, then build and start the API:
+
+   ```bash
+   pnpm install
+   node --env-file=.env lib/db/node_modules/drizzle-kit/bin.cjs push --config lib/db/drizzle.config.ts
+   pnpm --filter @workspace/api-server build
+   node --env-file=.env artifacts/api-server/dist/index.mjs
+   ```
+
+5. In a second terminal, start the website and open http://localhost:5173:
+
+   ```bash
+   pnpm --filter sentineliq-platform dev
+   ```
 
 ## Environment Variables
 
@@ -84,11 +98,11 @@ artifacts/
 └── soc-platform/   React SPA (Vite + Tailwind + shadcn/ui)
 
 lib/
-├── db/             Drizzle ORM schema + migrations
+├── db/             Drizzle ORM schema
 ├── api-zod/        OpenAPI-generated Zod schemas
 └── api-client-react/  Orval-generated React Query hooks
 ```
 
 ## License
 
-Proprietary — All rights reserved.
+Apache License 2.0. See [LICENSE](../LICENSE).
