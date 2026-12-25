@@ -361,6 +361,7 @@ export interface VulnerabilityList {
 
 export interface VulnerabilityStats {
   total: number;
+  /** Open ones only, as for the other severities */
   critical: number;
   high: number;
   medium: number;

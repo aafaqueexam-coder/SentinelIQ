@@ -156,7 +156,7 @@ router.post("/vulnerabilities/:id/analysis", async (req, res) => {
     const [{ affectedCount }] = await db.select({
       affectedCount: sql<number>`count(distinct agent_id)::int`,
     }).from(vulnerabilitiesTable).where(
-      and(eq(vulnerabilitiesTable.organizationId, orgId), eq(vulnerabilitiesTable.cveId, vuln.cveId)),
+      and(eq(vulnerabilitiesTable.organizationId, orgId), eq(vulnerabilitiesTable.cveId, vuln.cveId), eq(vulnerabilitiesTable.status, "open")),
     );
 
     const openai = getOpenAI();
@@ -186,10 +186,9 @@ Return JSON with: riskAssessment (string), exploitability ("public"|"private"|"t
     } else {
       const urgency = (vuln.cvssScore ?? 0) >= 9 ? "immediate" : (vuln.cvssScore ?? 0) >= 7 ? "7_days" : (vuln.cvssScore ?? 0) >= 4 ? "30_days" : "monitor";
       details = {
-        riskAssessment: `${vuln.cveId} (CVSS ${vuln.cvssScore}) affects ${affectedCount} machine(s) in your environment. ${vuln.severity.toUpperCase()} severity — ${vuln.fixedVersion ? `fix available in ${vuln.fixedVersion}` : "no fix available yet"}.`,
-        exploitability: (vuln.cvssScore ?? 0) >= 9 ? "public" : "private",
+        riskAssessment: `${vuln.cveId} (CVSS ${vuln.cvssScore}) affects ${affectedCount} machine(s) in your environment. ${vuln.severity.toUpperCase()} severity — ${vuln.fixedVersion ? `fix available in ${vuln.fixedVersion}` : "Wazuh lists no fixed version"}.`,
         patchPriority: urgency,
-        patchPriorityReason: `CVSS ${vuln.cvssScore} with ${affectedCount} affected system(s). ${(vuln.cvssScore ?? 0) >= 9 ? "Exploit code is likely publicly available." : "Risk is significant but manageable with timely patching."}`,
+        patchPriorityReason: `CVSS ${vuln.cvssScore} with ${affectedCount} affected system(s). This is based on the score only, not on whether attacks are known.`,
         remediationSteps: [
           vuln.fixedVersion ? `Upgrade ${vuln.packageName} from ${vuln.packageVersion} to ${vuln.fixedVersion}` : `Monitor for patch release for ${vuln.packageName} ${vuln.packageVersion}`,
           "Test the patch in a staging environment before production rollout",

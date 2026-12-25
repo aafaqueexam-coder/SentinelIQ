@@ -1,7 +1,9 @@
 import { alertsTable, db, wazuhConnectionsTable, type WazuhConnection } from "@workspace/db";
 import { eq } from "drizzle-orm";
-import { WazuhError, type WazuhServer } from "../lib/wazuhHttp";
+import type { WazuhServer } from "../lib/wazuhHttp";
 import { readAlerts, type WazuhAlertHit } from "../lib/wazuhIndexer";
+import { cleanText } from "../lib/wazuhText";
+import { lockIndexerConnection } from "./lockConnection";
 
 const FIRST_SYNC_MS = 7 * 24 * 60 * 60 * 1000;
 /** Alerts can reach the indexer late, so the most recent period is read again every time. */
@@ -23,40 +25,34 @@ function toSeverity(level: number): string {
   return "low";
 }
 
-/** PostgreSQL text cannot hold NUL characters, which do appear in raw logs. */
-function clean(value: unknown): string | null {
-  if (value === undefined || value === null) return null;
-  return String(value).replaceAll("\0", "") || null;
-}
-
 /** Some fields hold one value or a list of them. */
 function first(value: unknown): string | null {
-  return clean(Array.isArray(value) ? value[0] : value);
+  return cleanText(Array.isArray(value) ? value[0] : value);
 }
 
 function toRow(connection: WazuhConnection, { _id, _source: alert }: WazuhAlertHit) {
   const level = Number(alert.rule?.level) || 0;
-  const description = clean(alert.rule?.description) ?? "No description";
+  const description = cleanText(alert.rule?.description) ?? "No description";
   const sourceIp = first(alert.data?.srcip) ?? first(alert.data?.win?.eventdata?.ipAddress) ?? first(alert.data?.aws?.sourceIPAddress);
   return {
     // Does not depend on the connection, so adding a removed connection again creates no duplicates
     id: `${connection.organizationId}:${_id}`,
     organizationId: connection.organizationId,
     connectionId: connection.id,
-    ruleId: clean(alert.rule?.id) ?? "unknown",
+    ruleId: cleanText(alert.rule?.id) ?? "unknown",
     ruleName: description,
     ruleLevel: level,
     severity: toSeverity(level),
     description,
-    agentId: `${connection.id}:${clean(alert.agent?.id) ?? "unknown"}`,
-    agentName: clean(alert.agent?.name) ?? "Unknown",
-    agentIp: clean(alert.agent?.ip),
+    agentId: `${connection.id}:${cleanText(alert.agent?.id) ?? "unknown"}`,
+    agentName: cleanText(alert.agent?.name) ?? "Unknown",
+    agentIp: cleanText(alert.agent?.ip),
     // Windows writes "-" when there is no address
     sourceIp: sourceIp === "-" ? null : sourceIp,
     mitreTactic: first(alert.rule?.mitre?.tactic),
     mitreTechnique: first(alert.rule?.mitre?.technique),
     mitreTechniqueId: first(alert.rule?.mitre?.id),
-    rawLog: clean(alert.full_log)?.slice(0, MAX_LOG_LENGTH) ?? null,
+    rawLog: cleanText(alert.full_log)?.slice(0, MAX_LOG_LENGTH) ?? null,
     timestamp: new Date(alert.timestamp ?? NaN),
   };
 }
@@ -68,15 +64,7 @@ async function savePage(connection: WazuhConnection, hits: WazuhAlertHit[], sett
   if (!newest) return 0;
 
   return db.transaction(async (tx) => {
-    // Locks the connection, and stops if it was removed or pointed at another server meanwhile
-    const [current] = await tx
-      .select({ indexerUrl: wazuhConnectionsTable.indexerUrl })
-      .from(wazuhConnectionsTable)
-      .where(eq(wazuhConnectionsTable.id, connection.id))
-      .for("update");
-    if (!current || current.indexerUrl !== connection.indexerUrl) {
-      throw new WazuhError("The connection was changed during the sync. Try again.");
-    }
+    await lockIndexerConnection(tx, connection);
     // Known alerts are left alone, which keeps their status and incident
     const added = await tx.insert(alertsTable).values(rows).onConflictDoNothing().returning({ id: alertsTable.id });
     await tx

@@ -1,13 +1,13 @@
 import { Router } from "express";
 import { db } from "@workspace/db";
 import { getOrgId, requireRole } from "../middlewares/currentUser";
-import { wazuhAgentsTable, wazuhConnectionsTable, type WazuhConnection } from "@workspace/db";
+import { vulnerabilitiesTable, wazuhAgentsTable, wazuhConnectionsTable, type WazuhConnection } from "@workspace/db";
 import { eq, and } from "drizzle-orm";
 import { encryptCredential, EncryptionKeyMissingError } from "../lib/credentials";
 import { checkWazuhAccess } from "../lib/wazuhClient";
 import { parseCertificate, WazuhError } from "../lib/wazuhHttp";
-import { checkIndexerAccess } from "../lib/wazuhIndexer";
-import { describeWazuhError, getApiServer, getIndexerServer, syncConnection } from "../jobs/wazuhSync";
+import { checkAlertAccess, checkVulnerabilityAccess } from "../lib/wazuhIndexer";
+import { describeProblems, describeWazuhError, getApiServer, getIndexerServer, syncConnection, type SyncProblem } from "../jobs/wazuhSync";
 
 const router = Router();
 function fmt(c: any) { return { ...c, encryptedPassword: undefined, encryptedIndexerPassword: undefined, lastSyncAt: c.lastSyncAt?.toISOString() ?? null, createdAt: c.createdAt.toISOString() }; }
@@ -26,7 +26,7 @@ function parseOptionalCertificate(value: unknown): string | null | undefined {
   return typeof value === "string" && value.trim() ? parseCertificate(value.trim()) : null;
 }
 
-/** The columns to change for the indexer. An empty address turns alert collection off. */
+/** The columns to change for the indexer. An empty address turns off collecting alerts and vulnerabilities. */
 function parseIndexerSettings(body: any, current: WazuhConnection | null): Partial<WazuhConnection> {
   const changes: Partial<WazuhConnection> = {};
   if (body.alertMinLevel !== undefined) {
@@ -36,7 +36,7 @@ function parseIndexerSettings(body: any, current: WazuhConnection | null): Parti
     changes.alertMinLevel = body.alertMinLevel;
   }
   if (body.indexerUrl === "" || body.indexerUrl === null) {
-    return { ...changes, indexerUrl: null, indexerUsername: null, encryptedIndexerPassword: null, indexerCaCertificate: null, alertsReadUntil: null };
+    return { ...changes, indexerUrl: null, indexerUsername: null, encryptedIndexerPassword: null, indexerCaCertificate: null, alertsReadUntil: null, vulnerabilitiesReadAt: null };
   }
   const indexerUrl = body.indexerUrl === undefined ? current?.indexerUrl : parseApiUrl(body.indexerUrl);
   if (!indexerUrl) return changes;
@@ -57,7 +57,7 @@ function parseIndexerSettings(body: any, current: WazuhConnection | null): Parti
     indexerUsername: username,
     ...(indexerPassword && { encryptedIndexerPassword: encryptCredential(indexerPassword) }),
     ...(caCertificate !== undefined && { indexerCaCertificate: caCertificate }),
-    ...(isNewAddress && { alertsReadUntil: null }),
+    ...(isNewAddress && { alertsReadUntil: null, vulnerabilitiesReadAt: null }),
   };
 }
 
@@ -128,7 +128,12 @@ router.patch("/wazuh-connections/:id", requireRole("admin"), async (req, res) =>
       updates.encryptedPassword = encryptCredential(password);
     }
     if (syncInterval) updates.syncInterval = syncInterval;
-    const [updated] = await db.update(wazuhConnectionsTable).set(updates).where(and(eq(wazuhConnectionsTable.id, req.params.id), eq(wazuhConnectionsTable.organizationId, getOrgId(req)))).returning();
+    const updated = await db.transaction(async (tx) => {
+      const [connection] = await tx.update(wazuhConnectionsTable).set(updates).where(and(eq(wazuhConnectionsTable.id, current.id), eq(wazuhConnectionsTable.organizationId, getOrgId(req)))).returning();
+      // Without an indexer they would never be updated again, and stay open forever
+      if (connection && !connection.indexerUrl) await tx.delete(vulnerabilitiesTable).where(eq(vulnerabilitiesTable.connectionId, connection.id));
+      return connection;
+    });
     if (!updated) { res.status(404).json({ error: "Connection not found" }); return; }
     res.json(fmt(updated));
   } catch (err) {
@@ -148,6 +153,7 @@ router.delete("/wazuh-connections/:id", requireRole("admin"), async (req, res) =
     await db.transaction(async (tx) => {
       await tx.delete(wazuhConnectionsTable).where(and(eq(wazuhConnectionsTable.id, req.params.id), eq(wazuhConnectionsTable.organizationId, orgId)));
       await tx.delete(wazuhAgentsTable).where(and(eq(wazuhAgentsTable.connectionId, req.params.id), eq(wazuhAgentsTable.organizationId, orgId)));
+      await tx.delete(vulnerabilitiesTable).where(and(eq(vulnerabilitiesTable.connectionId, req.params.id), eq(vulnerabilitiesTable.organizationId, orgId)));
     });
     res.status(204).send();
   } catch (err) {
@@ -161,23 +167,25 @@ router.post("/wazuh-connections/:id/test", requireRole("admin"), async (req, res
     const [conn] = await db.select().from(wazuhConnectionsTable).where(and(eq(wazuhConnectionsTable.id, req.params.id), eq(wazuhConnectionsTable.organizationId, getOrgId(req))));
     if (!conn) { res.status(404).json({ error: "Connection not found" }); return; }
     const start = Date.now();
-    const problems: string[] = [];
-    const check = async (part: string, run: () => Promise<void>) => {
+    const problems: SyncProblem[] = [];
+    const check = async (part: SyncProblem["part"], run: () => Promise<void>) => {
       try {
         await run();
       } catch (err) {
-        problems.push(`${part}: ${describeWazuhError(err)}`);
+        problems.push({ part, reason: describeWazuhError(err) });
         if (!(err instanceof WazuhError)) req.log.error(err);
       }
     };
     await check("Agents", () => checkWazuhAccess(getApiServer(conn)));
-    await check("Alerts", async () => {
+    const checkIndexer = (part: SyncProblem["part"], checkAccess: typeof checkAlertAccess) => check(part, async () => {
       const indexer = getIndexerServer(conn);
-      if (indexer) await checkIndexerAccess(indexer);
+      if (indexer) await checkAccess(indexer);
     });
-    const error = problems.join(" ") || null;
+    await checkIndexer("Alerts", checkAlertAccess);
+    await checkIndexer("Vulnerabilities", checkVulnerabilityAccess);
+    const error = describeProblems(problems) || null;
     await db.update(wazuhConnectionsTable).set({ status: error ? "error" : "connected", lastSyncError: error }).where(eq(wazuhConnectionsTable.id, conn.id));
-    res.json({ success: !error, message: error ?? (conn.indexerUrl ? "Signed in and able to read agents and alerts." : "Signed in and able to read agents."), latencyMs: error ? null : Date.now() - start });
+    res.json({ success: !error, message: error ?? (conn.indexerUrl ? "Signed in and able to read agents, alerts and vulnerabilities." : "Signed in and able to read agents."), latencyMs: error ? null : Date.now() - start });
   } catch (err) {
     req.log.error(err);
     res.status(500).json({ error: "Failed to test connection" });
@@ -188,8 +196,7 @@ router.post("/wazuh-connections/:id/sync", requireRole("admin"), async (req, res
   try {
     const [conn] = await db.select().from(wazuhConnectionsTable).where(and(eq(wazuhConnectionsTable.id, req.params.id), eq(wazuhConnectionsTable.organizationId, getOrgId(req))));
     if (!conn) { res.status(404).json({ error: "Connection not found" }); return; }
-    const result = await syncConnection(conn);
-    res.json({ ...result, vulnerabilitiesSynced: 0 });
+    res.json(await syncConnection(conn, { isManual: true }));
   } catch (err) {
     req.log.error(err);
     res.status(500).json({ error: "Failed to sync" });

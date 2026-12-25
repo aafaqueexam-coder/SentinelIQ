@@ -11,14 +11,14 @@ router.get("/vulnerabilities", async (req, res) => {
   try {
     const orgId = getOrgId(req);
     const { severity, status, agentId } = req.query as Record<string, string>;
-    const limit = parseInt(req.query.limit as string) || 50;
-    const offset = parseInt(req.query.offset as string) || 0;
+    const limit = Math.min(Math.max(parseInt(req.query.limit as string) || 50, 1), 200);
+    const offset = Math.max(parseInt(req.query.offset as string) || 0, 0);
     const conditions = [eq(vulnerabilitiesTable.organizationId, orgId)];
     if (severity) conditions.push(eq(vulnerabilitiesTable.severity, severity));
     if (status) conditions.push(eq(vulnerabilitiesTable.status, status));
     if (agentId) conditions.push(eq(vulnerabilitiesTable.agentId, agentId));
     const [items, [{ total }]] = await Promise.all([
-      db.select().from(vulnerabilitiesTable).where(and(...conditions)).orderBy(desc(vulnerabilitiesTable.cvssScore)).limit(limit).offset(offset),
+      db.select().from(vulnerabilitiesTable).where(and(...conditions)).orderBy(desc(vulnerabilitiesTable.cvssScore), desc(vulnerabilitiesTable.id)).limit(limit).offset(offset),
       db.select({ total: sql<number>`count(*)::int` }).from(vulnerabilitiesTable).where(and(...conditions)),
     ]);
     res.json({ items: items.map(fmt), total, offset, limit });
@@ -33,13 +33,14 @@ router.get("/vulnerabilities/stats", async (req, res) => {
     const orgId = getOrgId(req);
     const [row] = await db.select({
       total: sql<number>`count(*)::int`,
-      critical: sql<number>`count(*) filter (where severity='critical')::int`,
-      high: sql<number>`count(*) filter (where severity='high')::int`,
-      medium: sql<number>`count(*) filter (where severity='medium')::int`,
-      low: sql<number>`count(*) filter (where severity='low')::int`,
+      critical: sql<number>`count(*) filter (where status='open' and severity='critical')::int`,
+      high: sql<number>`count(*) filter (where status='open' and severity='high')::int`,
+      medium: sql<number>`count(*) filter (where status='open' and severity='medium')::int`,
+      low: sql<number>`count(*) filter (where status='open' and severity='low')::int`,
       open: sql<number>`count(*) filter (where status='open')::int`,
       fixed: sql<number>`count(*) filter (where status='fixed')::int`,
-      avgCvss: sql<number>`coalesce(avg(cvss_score), 0)::float`,
+      // Unrated vulnerabilities have no score yet
+      avgCvss: sql<number>`coalesce(avg(cvss_score) filter (where status='open' and cvss_score > 0), 0)::float`,
     }).from(vulnerabilitiesTable).where(eq(vulnerabilitiesTable.organizationId, orgId));
     res.json({ total: row?.total ?? 0, critical: row?.critical ?? 0, high: row?.high ?? 0, medium: row?.medium ?? 0, low: row?.low ?? 0, open: row?.open ?? 0, fixed: row?.fixed ?? 0, avgCvssScore: Math.round((row?.avgCvss ?? 0) * 10) / 10 });
   } catch (err) {
@@ -59,7 +60,7 @@ router.get("/vulnerabilities/by-asset", async (req, res) => {
       high: sql<number>`count(*) filter (where severity='high')::int`,
       medium: sql<number>`count(*) filter (where severity='medium')::int`,
       low: sql<number>`count(*) filter (where severity='low')::int`,
-    }).from(vulnerabilitiesTable).where(eq(vulnerabilitiesTable.organizationId, orgId))
+    }).from(vulnerabilitiesTable).where(and(eq(vulnerabilitiesTable.organizationId, orgId), eq(vulnerabilitiesTable.status, "open")))
       .groupBy(vulnerabilitiesTable.agentId, vulnerabilitiesTable.agentName)
       .orderBy(desc(sql`count(*)`)).limit(20);
     res.json(rows);
@@ -84,7 +85,11 @@ router.patch("/vulnerabilities/:id", async (req, res) => {
   try {
     const { status, remediationNote } = req.body;
     const updates: any = {};
-    if (status) { updates.status = status; if (status === "fixed") updates.patchedAt = new Date(); }
+    if (status !== undefined) {
+      if (status !== "open" && status !== "fixed") { res.status(400).json({ error: "Status must be open or fixed" }); return; }
+      updates.status = status;
+      updates.patchedAt = status === "fixed" ? new Date() : null;
+    }
     if (remediationNote) updates.remediationNote = remediationNote;
     const [updated] = await db.update(vulnerabilitiesTable).set(updates).where(and(eq(vulnerabilitiesTable.id, req.params.id), eq(vulnerabilitiesTable.organizationId, getOrgId(req)))).returning();
     if (!updated) { res.status(404).json({ error: "Vulnerability not found" }); return; }

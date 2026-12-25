@@ -1,4 +1,4 @@
-import { pgTable, text, timestamp, real } from "drizzle-orm/pg-core";
+import { pgTable, text, timestamp, real, index } from "drizzle-orm/pg-core";
 import { createInsertSchema } from "drizzle-zod";
 import { z } from "zod/v4";
 
@@ -22,7 +22,10 @@ export const vulnerabilitiesTable = pgTable("vulnerabilities", {
   patchedAt: timestamp("patched_at", { withTimezone: true }),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow().$onUpdate(() => new Date()),
-});
+}, (table) => [
+  index("vulnerabilities_organization_score_idx").on(table.organizationId, table.cvssScore),
+  index("vulnerabilities_connection_idx").on(table.connectionId),
+]);
 
 export const insertVulnerabilitySchema = createInsertSchema(vulnerabilitiesTable).omit({ id: true, createdAt: true, updatedAt: true });
 export type InsertVulnerability = z.infer<typeof insertVulnerabilitySchema>;
