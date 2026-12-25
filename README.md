@@ -20,8 +20,8 @@ Instead of replacing security analysts, the platform gives them AI suggestions t
 
 ## Working now
 - **Dashboard:** alert, open incident and vulnerable machine counts
-- **Alerts:** list with a status filter
-- **Incidents:** list and details, with AI analysis on request
+- **Alerts:** list with severity and status filters
+- **Incidents:** create, list and view details, with AI analysis on request
 - **Vulnerabilities:** list, statistics and AI remediation guidance
 - **Agents:** list and status
 - **MITRE ATT&CK:** heatmap and AI analysis per technique
@@ -35,7 +35,7 @@ rule-based text.
 ## In the API, but not on the website yet
 - AI analysis of single alerts, with a confidence score and containment ideas
 - AI chat
-- Creating and updating incidents, notes and timeline
+- Updating incidents, notes and timeline
 - Updating alerts and vulnerabilities
 - Managing users, organizations and Wazuh connections
 
