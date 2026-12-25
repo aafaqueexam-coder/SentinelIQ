@@ -12,5 +12,10 @@ export interface WazuhConnectionUpdate {
   username?: string;
   password?: string;
   caCertificate?: string;
+  indexerUrl?: string;
+  indexerUsername?: string;
+  indexerPassword?: string;
+  indexerCaCertificate?: string;
+  alertMinLevel?: number;
   syncInterval?: number;
 }

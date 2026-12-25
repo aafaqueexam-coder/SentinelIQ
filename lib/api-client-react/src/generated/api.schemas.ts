@@ -90,6 +90,13 @@ export interface WazuhConnection {
   /** @nullable */
   caCertificate?: string | null;
   /** @nullable */
+  indexerUrl?: string | null;
+  /** @nullable */
+  indexerUsername?: string | null;
+  /** @nullable */
+  indexerCaCertificate?: string | null;
+  alertMinLevel?: number;
+  /** @nullable */
   agentCount?: number | null;
   createdAt: string;
 }
@@ -100,6 +107,11 @@ export interface WazuhConnectionInput {
   username: string;
   password: string;
   caCertificate?: string;
+  indexerUrl?: string;
+  indexerUsername?: string;
+  indexerPassword?: string;
+  indexerCaCertificate?: string;
+  alertMinLevel?: number;
   syncInterval?: number;
 }
 
@@ -109,6 +121,11 @@ export interface WazuhConnectionUpdate {
   username?: string;
   password?: string;
   caCertificate?: string;
+  indexerUrl?: string;
+  indexerUsername?: string;
+  indexerPassword?: string;
+  indexerCaCertificate?: string;
+  alertMinLevel?: number;
   syncInterval?: number;
 }
 

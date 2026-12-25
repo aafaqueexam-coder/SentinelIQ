@@ -1,5 +1,5 @@
 import {
-  getListAgentsQueryKey, getListWazuhConnectionsQueryKey, useDeleteWazuhConnection, useListWazuhConnections,
+  getListAgentsQueryKey, getListAlertsQueryKey, getListWazuhConnectionsQueryKey, useDeleteWazuhConnection, useListWazuhConnections,
   useSyncWazuhConnection, useTestWazuhConnection,
 } from "@workspace/api-client-react";
 import { useQueryClient } from "@tanstack/react-query";
@@ -31,6 +31,7 @@ export function ConnectionSettings() {
   const refresh = () => Promise.all([
     queryClient.invalidateQueries({ queryKey: getListWazuhConnectionsQueryKey() }),
     queryClient.invalidateQueries({ queryKey: getListAgentsQueryKey() }),
+    queryClient.invalidateQueries({ queryKey: getListAlertsQueryKey() }),
   ]);
 
   const handleTest = async (id: string) => {
@@ -77,7 +78,7 @@ export function ConnectionSettings() {
         <div className="space-y-1.5">
           <CardTitle className="text-lg">Wazuh connections</CardTitle>
           <CardDescription>
-            Agents are updated automatically every few minutes. Alerts and vulnerabilities are not collected yet.
+            Agents and alerts are updated automatically every few minutes. Vulnerabilities are not collected yet.
           </CardDescription>
         </div>
         <ConnectionDialog><Button size="sm"><Plus className="h-4 w-4 mr-2" />Add connection</Button></ConnectionDialog>
@@ -113,6 +114,7 @@ export function ConnectionSettings() {
                 <TableCell className="text-sm text-muted-foreground">
                   {connection.lastSyncAt ? formatDistanceToNow(new Date(connection.lastSyncAt), { addSuffix: true }) : "Never"}
                   {connection.agentCount != null && <div className="text-xs">{connection.agentCount} {connection.agentCount === 1 ? "agent" : "agents"}</div>}
+                  {!connection.indexerUrl && <div className="text-xs">Alerts not set up</div>}
                 </TableCell>
                 <TableCell>
                   <div className="flex items-center justify-end gap-1">
@@ -128,7 +130,7 @@ export function ConnectionSettings() {
                     <ConfirmDelete
                       label={`Remove ${connection.name}`}
                       title={`Remove ${connection.name}?`}
-                      description="The saved address and password are deleted, and so are the agents collected from it."
+                      description="The saved addresses and passwords are deleted, and so are the agents collected from it. Alerts are kept."
                       onConfirm={() => handleDelete(connection.id)}
                     />
                   </div>

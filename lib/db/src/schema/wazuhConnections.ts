@@ -12,6 +12,15 @@ export const wazuhConnectionsTable = pgTable("wazuh_connections", {
   encryptedPassword: text("password_hash").notNull(),
   // PEM certificate trusted for this server, for self-signed setups
   caCertificate: text("ca_certificate"),
+  // The Wazuh indexer holds the alerts. It is a separate server with its own user.
+  indexerUrl: text("indexer_url"),
+  indexerUsername: text("indexer_username"),
+  encryptedIndexerPassword: text("encrypted_indexer_password"),
+  indexerCaCertificate: text("indexer_ca_certificate"),
+  // Alerts below this Wazuh rule level (0-15) are not collected
+  alertMinLevel: integer("alert_min_level").notNull().default(7),
+  // The next sync reads alerts from this time on
+  alertsReadUntil: timestamp("alerts_read_until", { withTimezone: true }),
   status: text("status").notNull().default("pending"),
   syncInterval: integer("sync_interval").notNull().default(300),
   // Last attempt, successful or not

@@ -2,20 +2,22 @@ import { db, wazuhAgentsTable, wazuhConnectionsTable, type WazuhConnection } fro
 import { and, eq, isNull, lt, or, sql } from "drizzle-orm";
 import { decryptCredential, EncryptionKeyMissingError } from "../lib/credentials";
 import { logger } from "../lib/logger";
-import { fetchWazuhAgents, WazuhError, type WazuhApiAgent, type WazuhCredentials } from "../lib/wazuhClient";
+import { fetchWazuhAgents, type WazuhApiAgent } from "../lib/wazuhClient";
+import { WazuhError, type WazuhServer } from "../lib/wazuhHttp";
+import { syncAlerts } from "./wazuhAlertSync";
 
 const INSERT_BATCH = 500;
 
-export interface AgentSyncResult {
+export interface SyncResult {
   success: boolean;
   agentsSynced: number;
+  alertsSynced: number;
   message: string;
 }
 
-export function getCredentials(connection: WazuhConnection): WazuhCredentials {
-  let password: string;
+function decryptPassword(encrypted: string): string {
   try {
-    password = decryptCredential(connection.encryptedPassword);
+    return decryptCredential(encrypted);
   } catch (error) {
     throw new WazuhError(
       error instanceof EncryptionKeyMissingError
@@ -23,7 +25,26 @@ export function getCredentials(connection: WazuhConnection): WazuhCredentials {
         : "The saved password cannot be read. Edit the connection and enter it again.",
     );
   }
-  return { apiUrl: connection.apiUrl, username: connection.username, password, caCertificate: connection.caCertificate };
+}
+
+export function getApiServer(connection: WazuhConnection): WazuhServer {
+  return {
+    url: connection.apiUrl,
+    username: connection.username,
+    password: decryptPassword(connection.encryptedPassword),
+    caCertificate: connection.caCertificate,
+  };
+}
+
+/** null when no indexer is set up, which means alerts are not collected. */
+export function getIndexerServer(connection: WazuhConnection): WazuhServer | null {
+  if (!connection.indexerUrl || !connection.indexerUsername || !connection.encryptedIndexerPassword) return null;
+  return {
+    url: connection.indexerUrl,
+    username: connection.indexerUsername,
+    password: decryptPassword(connection.encryptedIndexerPassword),
+    caCertificate: connection.indexerCaCertificate,
+  };
 }
 
 export function describeWazuhError(error: unknown): string {
@@ -83,34 +104,65 @@ async function saveAgents(connection: WazuhConnection, agents: WazuhApiAgent[], 
       .where(and(eq(wazuhAgentsTable.connectionId, connection.id), lt(wazuhAgentsTable.updatedAt, syncedAt)));
     await tx
       .update(wazuhConnectionsTable)
-      .set({ status: "connected", lastSyncAt: syncedAt, lastSyncStatus: "success", lastSyncError: null, agentCount: rows.length })
+      .set({ agentCount: rows.length })
       .where(eq(wazuhConnectionsTable.id, connection.id));
   });
 }
 
-async function runSync(connection: WazuhConnection): Promise<AgentSyncResult> {
-  const startedAt = new Date();
-  try {
-    const agents = await fetchWazuhAgents(getCredentials(connection));
-    await saveAgents(connection, agents, startedAt);
-    return { success: true, agentsSynced: agents.length, message: `${agents.length} ${agents.length === 1 ? "agent" : "agents"} updated.` };
-  } catch (error) {
-    const message = describeWazuhError(error);
-    if (error instanceof WazuhError) logger.warn({ connectionId: connection.id, reason: message }, "Wazuh sync failed");
-    else logger.error({ err: error, connectionId: connection.id }, "Wazuh sync failed");
-    // Agents from the last good sync are kept
-    await db
-      .update(wazuhConnectionsTable)
-      .set({ status: "error", lastSyncAt: startedAt, lastSyncStatus: "failed", lastSyncError: message })
-      .where(eq(wazuhConnectionsTable.id, connection.id));
-    return { success: false, agentsSynced: 0, message };
-  }
+function count(amount: number, noun: string): string {
+  return `${amount} ${amount === 1 ? noun : `${noun}s`}`;
 }
 
-const running = new Map<string, Promise<AgentSyncResult>>();
+async function runSync(connection: WazuhConnection): Promise<SyncResult> {
+  const startedAt = new Date();
+  const done: string[] = [];
+  const problems: string[] = [];
+  let agentsSynced = 0;
+  let alertsSynced = 0;
+  const reportFailure = (error: unknown, part: "Agents" | "Alerts") => {
+    const reason = describeWazuhError(error);
+    problems.push(`${part}: ${reason}`);
+    if (error instanceof WazuhError) logger.warn({ connectionId: connection.id, part, reason }, "Wazuh sync failed");
+    else logger.error({ err: error, connectionId: connection.id, part }, "Wazuh sync failed");
+  };
+
+  // Independent of each other: a problem with one does not stop the other. What was collected before is kept.
+  try {
+    const agents = await fetchWazuhAgents(getApiServer(connection));
+    await saveAgents(connection, agents, startedAt);
+    agentsSynced = agents.length;
+    done.push(`${count(agentsSynced, "agent")} updated.`);
+  } catch (error) {
+    reportFailure(error, "Agents");
+  }
+  try {
+    const indexer = getIndexerServer(connection);
+    if (indexer) {
+      const { added, hasMore } = await syncAlerts(connection, indexer);
+      alertsSynced = added;
+      done.push(`${count(added, "new alert")}.${hasMore ? " More will follow in the next sync." : ""}`);
+    }
+  } catch (error) {
+    reportFailure(error, "Alerts");
+  }
+
+  const success = problems.length === 0;
+  await db
+    .update(wazuhConnectionsTable)
+    .set({
+      status: success ? "connected" : "error",
+      lastSyncAt: startedAt,
+      lastSyncStatus: success ? "success" : "failed",
+      lastSyncError: success ? null : problems.join(" "),
+    })
+    .where(eq(wazuhConnectionsTable.id, connection.id));
+  return { success, agentsSynced, alertsSynced, message: [...problems, ...done].join(" ") };
+}
+
+const running = new Map<string, Promise<SyncResult>>();
 
 /** Syncs one connection. A second call while it runs waits for the same result. */
-export function syncConnection(connection: WazuhConnection): Promise<AgentSyncResult> {
+export function syncConnection(connection: WazuhConnection): Promise<SyncResult> {
   const existing = running.get(connection.id);
   if (existing) return existing;
   const sync = runSync(connection).finally(() => running.delete(connection.id));

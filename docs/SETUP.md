@@ -82,6 +82,20 @@ Wazuh creates its own certificate by default. Copy the contents of
 trusts that exact certificate. It is valid for one year; update it here when it
 is replaced.
 
+### Alerts
+
+Wazuh stores alerts in the Wazuh indexer, a separate server (usually port 9200)
+with its own users. Add its address and a user that can read `wazuh-alerts-*`
+to the same connection. Use a read-only user, not `admin`.
+
+The indexer has its own certificate, usually a `.pem` file in
+`/etc/wazuh-indexer/certs`. Copy the indexer's certificate into the connection,
+never a file with "key" in its name.
+
+The first sync covers the last 7 days. Only alerts of Wazuh level 7 (medium) and
+above are collected unless you change that. Alerts that reach the indexer more
+than 15 minutes late can be missed.
+
 After updating SentinelIQ, run the database step from Quick Start again. It adds
 any new columns.
 
