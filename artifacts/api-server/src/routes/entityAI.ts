@@ -211,123 +211,6 @@ Return JSON with: riskAssessment (string), exploitability ("public"|"private"|"t
   } catch (err) { req.log.error(err); res.status(500).json({ error: "Failed to generate analysis" }); }
 });
 
-// ─── Compliance Gap Analysis ──────────────────────────────────────────────────
-
-const COMPLIANCE_GAPS: Record<string, any[]> = {
-  "iso27001": [
-    { controlId: "GAP-01", controlName: "Patch Management", category: "Vulnerability Management", priority: "high" },
-    { controlId: "GAP-02", controlName: "Security Awareness Training", category: "People Controls", priority: "medium" },
-    { controlId: "GAP-03", controlName: "Incident Response Plan", category: "Incident Management", priority: "high" },
-    { controlId: "GAP-04", controlName: "Data Encryption at Rest", category: "Data Protection", priority: "critical" },
-    { controlId: "GAP-05", controlName: "MFA Enforcement", category: "Access Control", priority: "critical" },
-  ],
-  "pci-dss": [
-    { controlId: "GAP-01", controlName: "Patch Management", category: "Vulnerability Management", priority: "high" },
-    { controlId: "GAP-02", controlName: "Security Awareness Training", category: "People Controls", priority: "medium" },
-    { controlId: "GAP-03", controlName: "Incident Response Plan", category: "Incident Management", priority: "high" },
-    { controlId: "GAP-04", controlName: "Data Encryption at Rest", category: "Data Protection", priority: "critical" },
-    { controlId: "GAP-05", controlName: "MFA Enforcement", category: "Access Control", priority: "critical" },
-  ],
-  "soc2": [
-    { controlId: "GAP-01", controlName: "Patch Management", category: "Availability", priority: "medium" },
-    { controlId: "GAP-02", controlName: "Security Awareness Training", category: "People", priority: "low" },
-    { controlId: "GAP-03", controlName: "Vendor Risk Management", category: "Risk", priority: "medium" },
-  ],
-  "nist": [
-    { controlId: "GAP-01", controlName: "Asset Inventory", category: "Identify", priority: "high" },
-    { controlId: "GAP-02", controlName: "Patch Management", category: "Protect", priority: "high" },
-    { controlId: "GAP-03", controlName: "Anomaly Detection", category: "Detect", priority: "medium" },
-    { controlId: "GAP-04", controlName: "Recovery Planning", category: "Recover", priority: "medium" },
-  ],
-  "cis": [
-    { controlId: "GAP-01", controlName: "Inventory of Enterprise Assets", category: "Basic", priority: "high" },
-    { controlId: "GAP-02", controlName: "Data Protection", category: "Basic", priority: "critical" },
-    { controlId: "GAP-03", controlName: "Secure Configuration", category: "Basic", priority: "high" },
-    { controlId: "GAP-04", controlName: "Account Management", category: "Basic", priority: "medium" },
-  ],
-};
-
-router.get("/compliance/:framework/gaps/:controlId/analysis", async (req, res) => {
-  try {
-    const entityId = `${req.params.framework}:${req.params.controlId}`;
-    const result = await getAnalysis(getOrgId(req), "compliance_gap", entityId);
-    if (!result) { res.status(404).json({ error: "No analysis found. POST to generate." }); return; }
-    res.json(result);
-  } catch (err) { req.log.error(err); res.status(500).json({ error: "Failed to get analysis" }); }
-});
-
-router.post("/compliance/:framework/gaps/:controlId/analysis", async (req, res) => {
-  try {
-    const orgId = getOrgId(req);
-    const { framework, controlId } = req.params;
-    const entityId = `${framework}:${controlId}`;
-
-    const gaps = COMPLIANCE_GAPS[framework] ?? COMPLIANCE_GAPS["iso27001"];
-    const gap = gaps.find(g => g.controlId === controlId) ?? gaps[0];
-
-    const openai = getOpenAI();
-    let details: any;
-    let model: string | null = null;
-
-    if (openai) {
-      const prompt = `You are a compliance and security architecture expert. Analyze this control gap and provide remediation guidance as JSON.
-
-Framework: ${framework.toUpperCase()}
-Control ID: ${gap.controlId}
-Control Name: ${gap.controlName}
-Category: ${gap.category}
-Priority: ${gap.priority}
-
-Return JSON with: gapAnalysis (string — why this gap exists and its compliance/risk implications), regulatoryRisk ("high"|"medium"|"low"), implementationSteps (string[]), toolingRecommendations (string[] — specific tools or platforms), effort ("hours"|"days"|"weeks"|"months"), costEstimate ("low"|"medium"|"high"), quickWin (string — fastest improvement possible), auditEvidence (string — what evidence to collect to demonstrate compliance).`;
-
-      const completion = await openai.chat.completions.create({
-        model: "gpt-4o-mini",
-        messages: [{ role: "user", content: prompt }],
-        response_format: { type: "json_object" },
-      });
-      details = JSON.parse(completion.choices[0].message.content ?? "{}");
-      model = "gpt-4o-mini";
-    } else {
-      const fallbacks: Record<string, any> = {
-        "Patch Management": {
-          gapAnalysis: `Missing automated patch management violates ${framework.toUpperCase()} requirements for systematic vulnerability remediation. Unpatched systems represent the highest-probability attack vector.`,
-          regulatoryRisk: "high",
-          implementationSteps: ["Deploy patch management platform (Ansible, WSUS, or Jamf)", "Define SLA: critical patches within 24h, high within 7 days", "Create asset groups by criticality for staged rollout", "Implement automated compliance reporting"],
-          toolingRecommendations: ["Ansible Automation Platform", "Microsoft WSUS / SCCM", "Jamf Pro (macOS/iOS)", "Tenable.io for patch verification"],
-          effort: "weeks",
-          costEstimate: "medium",
-          quickWin: "Enable automatic OS updates on all workstations today — takes 30 minutes and shows immediate progress to auditors.",
-          auditEvidence: "Patch management policy document, automated scan reports showing patch compliance %, change management tickets for patches",
-        },
-        "MFA Enforcement": {
-          gapAnalysis: `MFA absence is the single highest-risk gap — 80%+ of breaches involve compromised credentials. ${framework.toUpperCase()} explicitly requires strong authentication for privileged access.`,
-          regulatoryRisk: "high",
-          implementationSteps: ["Enroll all admin accounts in MFA immediately (TOTP or hardware key)", "Enable conditional access policies in identity provider", "Enforce MFA for all VPN and remote access", "Roll out to all users within 30 days"],
-          toolingRecommendations: ["Okta", "Microsoft Entra ID (Azure AD)", "Duo Security", "YubiKey for privileged users"],
-          effort: "days",
-          costEstimate: "low",
-          quickWin: "Enable MFA on all admin accounts today using your existing identity provider — most support TOTP at no additional cost.",
-          auditEvidence: "Screenshot of MFA policy configuration, list of accounts with MFA enabled vs total, sign-in logs showing MFA prompts",
-        },
-      };
-      details = fallbacks[gap.controlName] ?? {
-        gapAnalysis: `${gap.controlName} gap in ${framework.toUpperCase()} represents a ${gap.priority} risk. Immediate remediation recommended to avoid audit findings.`,
-        regulatoryRisk: gap.priority === "critical" ? "high" : gap.priority,
-        implementationSteps: ["Assess current state and document baseline", "Define target state and success criteria", "Implement controls in stages", "Validate with internal audit or pen test"],
-        toolingRecommendations: ["Review current security stack for existing capabilities", "Evaluate purpose-built tools for this control category"],
-        effort: "weeks",
-        costEstimate: "medium",
-        quickWin: "Document current compensating controls immediately — this demonstrates awareness and intent to auditors.",
-        auditEvidence: "Policy document, implementation evidence, testing records, user acceptance sign-off",
-      };
-    }
-
-    const summary = details.gapAnalysis ?? `${gap.controlName} gap in ${framework.toUpperCase()}`;
-    const result = await saveAnalysis(orgId, "compliance_gap", entityId, summary, details, model);
-    res.json(result);
-  } catch (err) { req.log.error(err); res.status(500).json({ error: "Failed to generate analysis" }); }
-});
-
 // ─── MITRE Technique Analysis ─────────────────────────────────────────────────
 
 router.get("/mitre/technique/:techniqueId/analysis", async (req, res) => {
@@ -343,7 +226,6 @@ router.post("/mitre/technique/:techniqueId/analysis", async (req, res) => {
     const orgId = getOrgId(req);
     const { techniqueId } = req.params;
 
-    const since30d = new Date(Date.now() - 30 * 24 * 60 * 60 * 1000);
     const [row] = await db.select({
       techniqueId: alertsTable.mitreTechniqueId,
       techniqueName: alertsTable.mitreTechnique,
@@ -377,7 +259,7 @@ Detections in environment: ${alertCount} total alerts
 Affected assets: ${uniqueAgents} unique agents
 Critical severity alerts: ${row?.criticalCount ?? 0}
 
-Return JSON with: narrative (2-3 sentences describing what attackers do with this technique and why it's dangerous), industryContext (string comparing this detection volume to typical environments), attackerMotivation (string), detectionConfidence ("high"|"medium"|"low"), mitigations (string[] — top 4 practical mitigations), huntingQueries (string[] — 3 detection/hunting ideas for a SOC analyst), relatedTechniques (string[] — 3 related MITRE technique IDs and names).`;
+Return JSON with: narrative (2-3 sentences describing what attackers do with this technique and why it's dangerous), attackerMotivation (string), mitigations (string[] — top 4 practical mitigations), huntingQueries (string[] — 3 detection/hunting ideas for a SOC analyst), relatedTechniques (string[] — 3 related MITRE technique IDs and names).`;
 
       const completion = await openai.chat.completions.create({
         model: "gpt-4o-mini",
@@ -390,27 +272,21 @@ Return JSON with: narrative (2-3 sentences describing what attackers do with thi
       const TECHNIQUE_FALLBACKS: Record<string, any> = {
         "T1110": {
           narrative: "Brute Force attacks systematically try credential combinations to gain unauthorized access. Attackers use automated tools against exposed services like SSH, RDP, and web applications. High-volume brute force often precedes lateral movement using compromised credentials.",
-          industryContext: `${alertCount} detections is ${alertCount > 30 ? "above" : "at"} typical levels for this environment size. Sustained brute force campaigns often indicate a persistent threat actor.`,
           attackerMotivation: "Credential theft for initial access or privilege escalation without exploiting vulnerabilities.",
-          detectionConfidence: "high",
           mitigations: ["Implement account lockout after 5 failed attempts", "Deploy IP-based rate limiting on all authentication endpoints", "Enforce MFA on all externally-facing services", "Use a CAPTCHA or progressive delay on login forms"],
           huntingQueries: ["Alert on >10 failed logins from same IP within 60 seconds", "Correlate successful login immediately following multiple failures from same source", "Flag logins from IPs with failed attempts across multiple accounts"],
           relatedTechniques: ["T1078 - Valid Accounts", "T1556 - Modify Authentication Process", "T1003 - OS Credential Dumping"],
         },
         "T1078": {
           narrative: "Valid Accounts abuse uses legitimate credentials to blend in with normal user activity, making detection extremely difficult. Attackers obtain credentials through phishing, brute force, or data breaches. This technique bypasses many signature-based controls.",
-          industryContext: `${alertCount} alerts on valid account abuse warrants immediate investigation — even 1-2 detections may represent actual compromise.`,
           attackerMotivation: "Persistence and lateral movement while avoiding detection by appearing as legitimate users.",
-          detectionConfidence: "medium",
           mitigations: ["Enforce MFA across all accounts", "Implement impossible travel detection", "Monitor for off-hours logins and unusual access patterns", "Deploy privileged access workstations (PAWs) for admin accounts"],
           huntingQueries: ["Flag logins from new geographies or unusual hours", "Alert on admin accounts used from non-admin workstations", "Detect password spraying: same password tried across multiple accounts"],
           relatedTechniques: ["T1110 - Brute Force", "T1134 - Access Token Manipulation", "T1021 - Remote Services"],
         },
         "T1190": {
           narrative: "Exploit Public-Facing Application targets internet-accessible services using known vulnerabilities. Attackers scan for unpatched systems and use public exploit code. This is the most common initial access vector in enterprise environments.",
-          industryContext: `${alertCount} detections suggests active exploitation attempts against your perimeter. Prioritize patching and WAF rules immediately.`,
           attackerMotivation: "Initial access — once inside, attackers pivot to higher-value internal systems.",
-          detectionConfidence: "high",
           mitigations: ["Patch public-facing systems within 24h of critical CVE disclosure", "Deploy WAF with virtual patching capabilities", "Minimize attack surface by disabling unused services", "Implement network segmentation between DMZ and internal networks"],
           huntingQueries: ["Alert on known exploit signatures in web traffic logs", "Monitor for unusual process spawning from web server processes (e.g., cmd.exe from IIS)", "Detect base64-encoded payloads in HTTP POST bodies"],
           relatedTechniques: ["T1133 - External Remote Services", "T1059 - Command and Scripting Interpreter", "T1505 - Server Software Component"],
@@ -419,9 +295,7 @@ Return JSON with: narrative (2-3 sentences describing what attackers do with thi
 
       details = TECHNIQUE_FALLBACKS[techniqueId] ?? {
         narrative: `${techniqueId} (${techniqueName}) detected ${alertCount} times across ${uniqueAgents} asset(s) in your environment. This ${tacticName} technique requires investigation and targeted mitigations.`,
-        industryContext: `${alertCount} detections indicates ${alertCount > 20 ? "elevated" : "moderate"} activity. Correlate with threat intelligence feeds for actor attribution.`,
         attackerMotivation: `This technique is used during the ${tacticName} phase to advance attacker objectives.`,
-        detectionConfidence: alertCount > 10 ? "high" : "medium",
         mitigations: ["Review and harden configurations for affected systems", "Enable enhanced logging for this technique's indicators", "Verify detection coverage in your EDR/SIEM", "Implement network-level controls to reduce attack surface"],
         huntingQueries: [`Search logs for ${techniqueId} indicators of compromise`, "Correlate with lateral movement patterns across affected hosts", "Review parent-child process relationships on affected endpoints"],
         relatedTechniques: [],

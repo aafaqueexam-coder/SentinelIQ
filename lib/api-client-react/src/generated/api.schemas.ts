@@ -10,6 +10,7 @@ export interface HealthStatus {
 }
 
 export interface DashboardMetrics {
+  /** Unresolved ones only, as for the other alert counts */
   totalAlerts: number;
   criticalAlerts: number;
   highAlerts: number;
@@ -19,9 +20,6 @@ export interface DashboardMetrics {
   vulnerableAssets: number;
   offlineAgents: number;
   totalAgents: number;
-  securityScore: number;
-  alertsChangePercent?: number;
-  incidentsChangePercent?: number;
 }
 
 export interface ThreatTrendPoint {
@@ -381,20 +379,6 @@ export interface AssetVulnerabilityGroup {
   low: number;
 }
 
-export interface TacticCoverage {
-  tactic: string;
-  total: number;
-  covered: number;
-  alertCount: number;
-}
-
-export interface MitreCoverage {
-  totalTechniques: number;
-  coveredTechniques: number;
-  coveragePercent: number;
-  tacticBreakdown: TacticCoverage[];
-}
-
 export interface MitreHeatmapCell {
   tacticId: string;
   tacticName: string;
@@ -423,65 +407,24 @@ export interface MitreTimelineEntry {
   severity: string;
 }
 
-export interface ComplianceFramework {
-  id: string;
-  name: string;
-  score: number;
-  status: string;
-  controlsTotal: number;
-  controlsPassed: number;
-  controlsFailed: number;
-  /** @nullable */
-  lastAssessedAt?: string | null;
-}
-
-export interface ComplianceControl {
-  id: string;
-  name: string;
-  /** @nullable */
-  description?: string | null;
-  status: string;
-  category: string;
-  /** @nullable */
-  evidence?: string | null;
-}
-
-export interface ComplianceFrameworkDetail {
-  id: string;
-  name: string;
-  score: number;
-  status: string;
-  controls: ComplianceControl[];
-}
-
-export interface ComplianceGap {
-  controlId: string;
-  controlName: string;
-  category: string;
-  recommendation: string;
-  priority: string;
+export interface SecurityScoreFactor {
+  label: string;
+  computers: number;
+  maxPoints: number;
+  pointsLost: number;
 }
 
 export interface SecurityScore {
-  score: number;
-  grade: string;
-  trend: string;
-  trendValue?: number;
-  recommendations: string[];
-}
-
-export interface SecurityScorePoint {
-  date: string;
-  score: number;
-}
-
-export interface SecurityScoreCategory {
-  name: string;
-  score: number;
-  weight: number;
-  status: string;
-  /** @nullable */
-  description?: string | null;
+  /**
+   * null when some of the data it needs was never collected
+   * @nullable
+   */
+  score: number | null;
+  missing: string[];
+  /** The last sync failed, so the data may be old */
+  isOutdated: boolean;
+  totalComputers: number;
+  factors: SecurityScoreFactor[];
 }
 
 export interface Report {
@@ -685,10 +628,6 @@ offset?: number;
 };
 
 export type GetMitreTimelineParams = {
-days?: number;
-};
-
-export type GetSecurityScoreHistoryParams = {
 days?: number;
 };
 

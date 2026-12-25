@@ -6,7 +6,9 @@
  * OpenAPI spec version: 0.1.0
  */
 
-export interface SecurityScorePoint {
-  date: string;
-  score: number;
+export interface SecurityScoreFactor {
+  label: string;
+  computers: number;
+  maxPoints: number;
+  pointsLost: number;
 }

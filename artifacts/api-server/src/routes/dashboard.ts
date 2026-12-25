@@ -2,7 +2,7 @@ import { Router } from "express";
 import { db } from "@workspace/db";
 import { getOrgId } from "../middlewares/currentUser";
 import { alertsTable, incidentsTable, wazuhAgentsTable, vulnerabilitiesTable, alertAnalysesTable } from "@workspace/db";
-import { sql, eq, and, gte, desc } from "drizzle-orm";
+import { sql, eq, ne, and, gte, desc } from "drizzle-orm";
 
 const router = Router();
 
@@ -18,9 +18,9 @@ router.get("/dashboard", async (req, res) => {
         high: sql<number>`count(*) filter (where severity = 'high')::int`,
         medium: sql<number>`count(*) filter (where severity = 'medium')::int`,
         low: sql<number>`count(*) filter (where severity = 'low')::int`,
-      }).from(alertsTable).where(eq(alertsTable.organizationId, orgId)),
+      }).from(alertsTable).where(and(eq(alertsTable.organizationId, orgId), ne(alertsTable.status, "resolved"), eq(alertsTable.falsePositive, false))),
       db.select({ count: sql<number>`count(*)::int` }).from(incidentsTable)
-        .where(and(eq(incidentsTable.organizationId, orgId), eq(incidentsTable.status, "open"))),
+        .where(and(eq(incidentsTable.organizationId, orgId), ne(incidentsTable.status, "resolved"))),
       db.select({
         total: sql<number>`count(*)::int`,
         offline: sql<number>`count(*) filter (where status = 'disconnected')::int`,
@@ -40,9 +40,6 @@ router.get("/dashboard", async (req, res) => {
       vulnerableAssets: vulnCount[0]?.count ?? 0,
       offlineAgents: agentCounts[0]?.offline ?? 0,
       totalAgents: agentCounts[0]?.total ?? 0,
-      securityScore: 72,
-      alertsChangePercent: 12.5,
-      incidentsChangePercent: -8.3,
     });
   } catch (err) {
     req.log.error(err);

@@ -28,10 +28,7 @@ export const GetDashboardResponse = zod.object({
   "activeIncidents": zod.number(),
   "vulnerableAssets": zod.number(),
   "offlineAgents": zod.number(),
-  "totalAgents": zod.number(),
-  "securityScore": zod.number(),
-  "alertsChangePercent": zod.number().optional(),
-  "incidentsChangePercent": zod.number().optional()
+  "totalAgents": zod.number()
 })
 
 
@@ -749,22 +746,6 @@ export const UpdateVulnerabilityResponse = zod.object({
 
 
 /**
- * @summary MITRE ATT&CK coverage statistics
- */
-export const GetMitreCoverageResponse = zod.object({
-  "totalTechniques": zod.number(),
-  "coveredTechniques": zod.number(),
-  "coveragePercent": zod.number(),
-  "tacticBreakdown": zod.array(zod.object({
-  "tactic": zod.string(),
-  "total": zod.number(),
-  "covered": zod.number(),
-  "alertCount": zod.number()
-}))
-})
-
-
-/**
  * @summary Heatmap data for ATT&CK matrix
  */
 export const GetMitreHeatmapResponseItem = zod.object({
@@ -813,94 +794,20 @@ export const GetMitreTimelineResponse = zod.array(GetMitreTimelineResponseItem)
 
 
 /**
- * @summary List compliance framework statuses
- */
-export const ListComplianceFrameworksResponseItem = zod.object({
-  "id": zod.string(),
-  "name": zod.string(),
-  "score": zod.number(),
-  "status": zod.string(),
-  "controlsTotal": zod.number(),
-  "controlsPassed": zod.number(),
-  "controlsFailed": zod.number(),
-  "lastAssessedAt": zod.string().nullish()
-})
-export const ListComplianceFrameworksResponse = zod.array(ListComplianceFrameworksResponseItem)
-
-
-export const GetComplianceFrameworkParams = zod.object({
-  "framework": zod.coerce.string()
-})
-
-export const GetComplianceFrameworkResponse = zod.object({
-  "id": zod.string(),
-  "name": zod.string(),
-  "score": zod.number(),
-  "status": zod.string(),
-  "controls": zod.array(zod.object({
-  "id": zod.string(),
-  "name": zod.string(),
-  "description": zod.string().nullish(),
-  "status": zod.string(),
-  "category": zod.string(),
-  "evidence": zod.string().nullish()
-}))
-})
-
-
-export const GetComplianceGapsParams = zod.object({
-  "framework": zod.coerce.string()
-})
-
-export const GetComplianceGapsResponseItem = zod.object({
-  "controlId": zod.string(),
-  "controlName": zod.string(),
-  "category": zod.string(),
-  "recommendation": zod.string(),
-  "priority": zod.string()
-})
-export const GetComplianceGapsResponse = zod.array(GetComplianceGapsResponseItem)
-
-
-/**
  * @summary Current security posture score
  */
 export const GetSecurityScoreResponse = zod.object({
-  "score": zod.number(),
-  "grade": zod.string(),
-  "trend": zod.string(),
-  "trendValue": zod.number().optional(),
-  "recommendations": zod.array(zod.string())
+  "score": zod.number().nullable(),
+  "missing": zod.array(zod.string()),
+  "isOutdated": zod.boolean(),
+  "totalComputers": zod.number(),
+  "factors": zod.array(zod.object({
+  "label": zod.string(),
+  "computers": zod.number(),
+  "maxPoints": zod.number(),
+  "pointsLost": zod.number()
+}))
 })
-
-
-/**
- * @summary Score trend over time
- */
-export const getSecurityScoreHistoryQueryDaysDefault = 30;
-
-export const GetSecurityScoreHistoryQueryParams = zod.object({
-  "days": zod.coerce.number().default(getSecurityScoreHistoryQueryDaysDefault)
-})
-
-export const GetSecurityScoreHistoryResponseItem = zod.object({
-  "date": zod.string(),
-  "score": zod.number()
-})
-export const GetSecurityScoreHistoryResponse = zod.array(GetSecurityScoreHistoryResponseItem)
-
-
-/**
- * @summary Score breakdown by category
- */
-export const GetSecurityScoreBreakdownResponseItem = zod.object({
-  "name": zod.string(),
-  "score": zod.number(),
-  "weight": zod.number(),
-  "status": zod.string(),
-  "description": zod.string().nullish()
-})
-export const GetSecurityScoreBreakdownResponse = zod.array(GetSecurityScoreBreakdownResponseItem)
 
 
 /**
@@ -1133,46 +1040,6 @@ export const GenerateVulnerabilityAnalysisParams = zod.object({
 })
 
 export const GenerateVulnerabilityAnalysisResponse = zod.object({
-  "id": zod.string(),
-  "organizationId": zod.string(),
-  "entityType": zod.string(),
-  "entityId": zod.string(),
-  "summary": zod.string(),
-  "details": zod.object({
-
-}).passthrough(),
-  "aiModelUsed": zod.string().nullish(),
-  "generatedAt": zod.string(),
-  "createdAt": zod.string()
-})
-
-
-export const GetComplianceGapAnalysisParams = zod.object({
-  "framework": zod.coerce.string(),
-  "controlId": zod.coerce.string()
-})
-
-export const GetComplianceGapAnalysisResponse = zod.object({
-  "id": zod.string(),
-  "organizationId": zod.string(),
-  "entityType": zod.string(),
-  "entityId": zod.string(),
-  "summary": zod.string(),
-  "details": zod.object({
-
-}).passthrough(),
-  "aiModelUsed": zod.string().nullish(),
-  "generatedAt": zod.string(),
-  "createdAt": zod.string()
-})
-
-
-export const GenerateComplianceGapAnalysisParams = zod.object({
-  "framework": zod.coerce.string(),
-  "controlId": zod.coerce.string()
-})
-
-export const GenerateComplianceGapAnalysisResponse = zod.object({
   "id": zod.string(),
   "organizationId": zod.string(),
   "entityType": zod.string(),

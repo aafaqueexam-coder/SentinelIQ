@@ -75,6 +75,14 @@ async function savePage(connection: WazuhConnection, hits: WazuhAlertHit[], sett
   });
 }
 
+/** Remembers that there was nothing to read. */
+async function markAsRead(connection: WazuhConnection, until: Date): Promise<void> {
+  await db.transaction(async (tx) => {
+    await lockIndexerConnection(tx, connection);
+    await tx.update(wazuhConnectionsTable).set({ alertsReadUntil: until }).where(eq(wazuhConnectionsTable.id, connection.id));
+  });
+}
+
 /** Copies new alerts from the Wazuh indexer. Progress is kept after every page. */
 export async function syncAlerts(connection: WazuhConnection, server: WazuhServer): Promise<AlertSyncResult> {
   const startedAt = Date.now();
@@ -87,5 +95,6 @@ export async function syncAlerts(connection: WazuhConnection, server: WazuhServe
     added += await savePage(connection, hits, settledBefore);
     pages++;
   }
+  if (pages === 0) await markAsRead(connection, settledBefore);
   return { added, hasMore: false };
 }

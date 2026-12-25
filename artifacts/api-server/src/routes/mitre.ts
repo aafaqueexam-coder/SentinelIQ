@@ -21,36 +21,6 @@ const MITRE_TACTICS = [
   { id: "TA0040", name: "Impact" },
 ];
 
-router.get("/mitre/coverage", async (req, res) => {
-  try {
-    const orgId = getOrgId(req);
-    const tacticRows = await db.select({
-      tactic: alertsTable.mitreTactic,
-      count: sql<number>`count(*)::int`,
-    }).from(alertsTable)
-      .where(and(eq(alertsTable.organizationId, orgId), isNotNull(alertsTable.mitreTactic)))
-      .groupBy(alertsTable.mitreTactic);
-
-    const tacticMap = new Map(tacticRows.map(r => [r.tactic, r.count]));
-    const covered = tacticRows.length;
-
-    res.json({
-      totalTechniques: 200,
-      coveredTechniques: covered * 3,
-      coveragePercent: Math.min(100, Math.round((covered / MITRE_TACTICS.length) * 100)),
-      tacticBreakdown: MITRE_TACTICS.map(t => ({
-        tactic: t.name,
-        total: 15,
-        covered: tacticMap.has(t.name) ? 8 : 0,
-        alertCount: tacticMap.get(t.name) ?? 0,
-      })),
-    });
-  } catch (err) {
-    req.log.error(err);
-    res.status(500).json({ error: "Failed to get MITRE coverage" });
-  }
-});
-
 router.get("/mitre/heatmap", async (req, res) => {
   try {
     const orgId = getOrgId(req);

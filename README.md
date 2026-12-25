@@ -4,7 +4,7 @@
 
 SentinelIQ is a free and open-source Security Operations Platform, in early development. It aims to help SOC analysts investigate alerts faster with explainable AI, MITRE ATT&CK mapping and incident management.
 
-> **Early version:** some figures are samples, and it is not yet tested in daily use. See [Features](#-features) before relying on it.
+> **Early version:** it is not yet tested in daily use, and some features are unfinished. See [Features](#-features) before relying on it.
 
 ---
 
@@ -19,12 +19,12 @@ Instead of replacing security analysts, the platform gives them AI suggestions t
 # ✨ Features
 
 ## Working now
-- **Dashboard:** alert, open incident and vulnerable machine counts
+- **Dashboard:** unresolved alert, active incident and vulnerable machine counts, and a security score that shows how it was worked out
 - **Alerts:** list with filters, and a page per alert to read the log, change its status, link it to an incident and request an analysis. Collected from the Wazuh indexer every few minutes. Tested on a small Wazuh 4.14.0 test server, not yet in daily use
 - **Incidents:** create, assign, prioritize, resolve and reopen, with notes, a history of changes and AI analysis on request
 - **Vulnerabilities:** list with filters, statistics and AI remediation guidance. Collected from the Wazuh indexer every hour, and marked as fixed when Wazuh no longer reports them. Tested on a small Wazuh 4.14.0 test server, not yet in daily use
 - **Agents:** list and status, collected from Wazuh every few minutes. Tested on a small Wazuh 4.14.0 test server, not yet in daily use
-- **MITRE ATT&CK:** heatmap and AI analysis per technique
+- **MITRE ATT&CK:** heatmap of the techniques seen in your alerts, and AI analysis per technique
 - **Rule tuning:** recommendations on demand and daily at 02:00 for the default organization
 - **Access:** Clerk login, invites, four roles and separate organizations
 - **Settings (admins):** invite people, change roles, and save Wazuh connections with encrypted passwords
@@ -38,11 +38,10 @@ rule-based text.
 - Adding remediation notes to vulnerabilities
 - Managing organizations
 
-## Sample data or placeholders
-**Do not use these as real security or compliance results.**
-- Compliance scores, controls and gaps are fixed examples
-- The security score on the dashboard is always 72, and score trends, history and breakdown are made up
-- MITRE coverage figures are rough placeholders, not measured coverage
+## Limits
+- The security score is a rough guide, not a recognized standard. It needs agents, alerts and vulnerabilities from Wazuh
+- Compliance is not measured
+- The MITRE heatmap shows what was seen, not which techniques Wazuh could detect
 - Collected alerts are never deleted automatically, so the database keeps growing
 - Reports are only status records with no content
 - Notification channels can be saved, but nothing is sent. Their settings, such as webhook links, are not encrypted
@@ -57,7 +56,7 @@ sent to OpenAI as they are:
 - **Alerts:** rule, severity, description, computer name, its IP address, source IP address, MITRE details and time
 - **Incidents:** title, description, priority, status and related MITRE techniques
 - **Vulnerabilities:** CVE, the start of its description, score, package versions and number of affected machines
-- **MITRE and compliance analysis:** technique or control details, and detection counts
+- **MITRE analysis:** technique details and detection counts
 - **Rule tuning:** rule names and alert statistics, **including automatically every day at 02:00**
 - **AI chat:** your messages, and counts of open alerts, incidents and vulnerabilities
 
@@ -102,7 +101,6 @@ Frontend application that contains:
 - Incidents
 - MITRE ATT&CK
 - Rule Tuning
-- Compliance (sample data)
 
 ### `lib`
 Shared modules:
@@ -181,7 +179,7 @@ See [docs/SETUP.md](docs/SETUP.md) for all settings and user roles.
 - Redaction of sensitive data before it reaches the AI
 - Audit trail of who changed what outside incidents
 - Approving, modifying or rejecting AI recommendations
-- Real compliance scoring
+- Compliance checks
 - Report contents and export
 - Pages for reports and AI chat
 - Slack, Microsoft Teams and email notifications
