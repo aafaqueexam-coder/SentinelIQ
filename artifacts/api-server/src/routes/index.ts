@@ -16,10 +16,16 @@ import notificationsRouter from "./notifications";
 import aiRouter from "./ai";
 import ruleTuningRouter from "./ruleTuning";
 import entityAIRouter from "./entityAI";
+import { requireAuth } from "../middlewares/requireAuth";
 
 const router: IRouter = Router();
 
+// Public: used by uptime checks
 router.use(healthRouter);
+
+// Everything below requires a signed-in user
+router.use(requireAuth);
+
 router.use(dashboardRouter);
 router.use(alertsRouter);
 router.use(agentsRouter);

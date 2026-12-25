@@ -1,4 +1,5 @@
 import { Router } from "express";
+import { getAuth } from "@clerk/express";
 import { db } from "@workspace/db";
 import { usersTable } from "@workspace/db";
 import { eq } from "drizzle-orm";
@@ -11,11 +12,8 @@ function formatUser(u: any) {
 
 router.get("/users/me", async (req, res) => {
   try {
-    const userId = (req as any).auth?.userId;
-    if (!userId) {
-      res.json({ id: "demo-user", email: "analyst@demo.com", name: "Demo Analyst", role: "analyst", organizationId: "demo-org", avatarUrl: null, lastActiveAt: null, createdAt: new Date().toISOString() });
-      return;
-    }
+    // requireAuth guarantees a signed-in user
+    const userId = getAuth(req).userId!;
     const [user] = await db.select().from(usersTable).where(eq(usersTable.id, userId));
     if (!user) {
       res.json({ id: userId, email: "user@example.com", name: null, role: "analyst", organizationId: getOrgId(req), avatarUrl: null, lastActiveAt: null, createdAt: new Date().toISOString() });
