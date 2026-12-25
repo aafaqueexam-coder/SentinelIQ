@@ -1,11 +1,24 @@
 import { Router } from "express";
 import { db } from "@workspace/db";
 import { getOrgId } from "../middlewares/currentUser";
-import { alertsTable, alertAnalysesTable, incidentsTable } from "@workspace/db";
+import { alertsTable, alertAnalysesTable, incidentsTable, type AlertAnalysis } from "@workspace/db";
 import { eq, and, desc, sql } from "drizzle-orm";
 import OpenAI from "openai";
+import { moveAlerts } from "../lib/incidentAlerts";
 
 const router = Router();
+const ALERT_STATUSES = ["new", "acknowledged", "resolved"];
+const AI_MODEL = "gpt-4o-mini";
+
+/** Text written without AI is stored with a confidence of 0, because nothing assessed the alert. */
+function formatAnalysis(analysis: AlertAnalysis) {
+  return {
+    ...analysis,
+    aiModelUsed: analysis.confidenceScore > 0 ? AI_MODEL : null,
+    generatedAt: analysis.generatedAt.toISOString(),
+  };
+}
+
 function getOpenAI() {
   return process.env.OPENAI_API_KEY ? new OpenAI({ apiKey: process.env.OPENAI_API_KEY }) : null;
 }
@@ -13,13 +26,14 @@ function getOpenAI() {
 router.get("/alerts", async (req, res) => {
   try {
     const orgId = getOrgId(req);
-    const { severity, status, agentId } = req.query as Record<string, string>;
+    const { severity, status, agentId, incidentId } = req.query as Record<string, string>;
     const limit = Math.min(Math.max(parseInt(req.query.limit as string) || 50, 1), 200);
     const offset = Math.max(parseInt(req.query.offset as string) || 0, 0);
     const conditions = [eq(alertsTable.organizationId, orgId)];
     if (severity) conditions.push(eq(alertsTable.severity, severity));
     if (status) conditions.push(eq(alertsTable.status, status));
     if (agentId) conditions.push(eq(alertsTable.agentId, agentId));
+    if (incidentId) conditions.push(eq(alertsTable.incidentId, incidentId));
     const [items, [{ total }]] = await Promise.all([
       db.select().from(alertsTable).where(and(...conditions)).orderBy(desc(alertsTable.timestamp), desc(alertsTable.id)).limit(limit).offset(offset),
       db.select({ total: sql<number>`count(*)::int` }).from(alertsTable).where(and(...conditions)),
@@ -64,19 +78,30 @@ router.get("/alerts/:id", async (req, res) => {
 
 router.patch("/alerts/:id", async (req, res) => {
   try {
-    const { status, incidentId, falsePositive } = req.body;
+    const orgId = getOrgId(req);
+    const { status, falsePositive } = req.body;
+    // An empty incident takes the alert out of its incident
+    const incidentId: unknown = req.body.incidentId === "" ? null : req.body.incidentId;
+    if (status !== undefined && !ALERT_STATUSES.includes(status)) {
+      res.status(400).json({ error: `Status must be one of: ${ALERT_STATUSES.join(", ")}` });
+      return;
+    }
+    if (falsePositive !== undefined && typeof falsePositive !== "boolean") {
+      res.status(400).json({ error: "falsePositive must be true or false" });
+      return;
+    }
     if (incidentId) {
-      const [incident] = await db.select({ id: incidentsTable.id }).from(incidentsTable)
-        .where(and(eq(incidentsTable.id, incidentId), eq(incidentsTable.organizationId, getOrgId(req))));
+      const [incident] = typeof incidentId !== "string" ? [] : await db.select({ id: incidentsTable.id }).from(incidentsTable)
+        .where(and(eq(incidentsTable.id, incidentId), eq(incidentsTable.organizationId, orgId)));
       if (!incident) { res.status(400).json({ error: "Incident not found" }); return; }
     }
-    const patch: Record<string, unknown> = {};
-    if (status !== undefined) patch.status = status;
-    if (incidentId !== undefined) patch.incidentId = incidentId;
-    if (falsePositive !== undefined) patch.falsePositive = falsePositive;
-    const [updated] = await db.update(alertsTable)
-      .set(patch)
-      .where(and(eq(alertsTable.id, req.params.id), eq(alertsTable.organizationId, getOrgId(req)))).returning();
+    const isThisAlert = and(eq(alertsTable.id, req.params.id), eq(alertsTable.organizationId, orgId));
+    const updated = await db.transaction(async (tx) => {
+      if (incidentId !== undefined) await moveAlerts(tx, orgId, [req.params.id], incidentId as string | null);
+      if (status !== undefined || falsePositive !== undefined) await tx.update(alertsTable).set({ status, falsePositive }).where(isThisAlert);
+      const [alert] = await tx.select().from(alertsTable).where(isThisAlert);
+      return alert;
+    });
     if (!updated) { res.status(404).json({ error: "Alert not found" }); return; }
     res.json(updated);
   } catch (err) {
@@ -89,7 +114,7 @@ router.get("/alerts/:id/analysis", async (req, res) => {
   try {
     const [analysis] = await db.select().from(alertAnalysesTable).where(and(eq(alertAnalysesTable.alertId, req.params.id), eq(alertAnalysesTable.organizationId, getOrgId(req))));
     if (!analysis) { res.status(404).json({ error: "No analysis found. POST to generate one." }); return; }
-    res.json({ ...analysis, generatedAt: analysis.generatedAt.toISOString() });
+    res.json(formatAnalysis(analysis));
   } catch (err) {
     req.log.error(err);
     res.status(500).json({ error: "Failed to get analysis" });
@@ -120,7 +145,7 @@ Alert Details:
 Respond with a JSON object containing: summary, threatDescription, businessImpact, investigationSteps (array), remediationPlan (array), recommendedActions (array), containmentActions (array), affectedAssets (array), analystNotes, executiveSummary, confidenceScore (0-1), severity.`;
 
       const completion = await openai.chat.completions.create({
-        model: "gpt-4o-mini",
+        model: AI_MODEL,
         messages: [{ role: "user", content: prompt }],
         response_format: { type: "json_object" },
       });
@@ -137,7 +162,7 @@ Respond with a JSON object containing: summary, threatDescription, businessImpac
         affectedAssets: [alert.agentName],
         analystNotes: `Rule level ${alert.ruleLevel}. MITRE: ${alert.mitreTechniqueId ?? "N/A"}`,
         executiveSummary: `A ${alert.severity} security alert on ${alert.agentName} requires investigation.`,
-        confidenceScore: 0.75,
+        confidenceScore: 0,
         severity: alert.severity,
       };
     }
@@ -160,7 +185,7 @@ Respond with a JSON object containing: summary, threatDescription, businessImpac
       severity: analysis.severity ?? alert.severity,
       generatedAt: new Date(),
     }).returning();
-    res.json({ ...saved, generatedAt: saved.generatedAt.toISOString() });
+    res.json(formatAnalysis(saved));
   } catch (err) {
     req.log.error(err);
     res.status(500).json({ error: "Failed to generate analysis" });

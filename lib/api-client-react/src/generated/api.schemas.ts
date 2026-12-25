@@ -169,11 +169,18 @@ export interface Alert {
   rawLog?: string | null;
   /** @nullable */
   incidentId?: string | null;
+  falsePositive?: boolean;
 }
 
 export interface AlertUpdate {
+  /** new, acknowledged or resolved */
   status?: string;
-  incidentId?: string;
+  /**
+   * null takes the alert out of its incident
+   * @nullable
+   */
+  incidentId?: string | null;
+  falsePositive?: boolean;
 }
 
 export interface AlertList {
@@ -206,7 +213,10 @@ export interface AlertAnalysis {
   affectedAssets: string[];
   analystNotes: string;
   executiveSummary: string;
+  /** 0 when no AI was used */
   confidenceScore: number;
+  /** @nullable */
+  aiModelUsed?: string | null;
   severity: string;
   generatedAt: string;
 }
@@ -644,6 +654,7 @@ export type ListAlertsParams = {
 severity?: string;
 status?: string;
 agentId?: string;
+incidentId?: string;
 limit?: number;
 offset?: number;
 };

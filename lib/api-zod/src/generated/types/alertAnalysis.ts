@@ -18,7 +18,10 @@ export interface AlertAnalysis {
   affectedAssets: string[];
   analystNotes: string;
   executiveSummary: string;
+  /** 0 when no AI was used */
   confidenceScore: number;
+  /** @nullable */
+  aiModelUsed?: string | null;
   severity: string;
   generatedAt: string;
 }

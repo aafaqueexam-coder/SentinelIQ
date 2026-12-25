@@ -294,6 +294,7 @@ export const ListAlertsQueryParams = zod.object({
   "severity": zod.coerce.string().optional(),
   "status": zod.coerce.string().optional(),
   "agentId": zod.coerce.string().optional(),
+  "incidentId": zod.coerce.string().optional(),
   "limit": zod.coerce.number().default(listAlertsQueryLimitDefault),
   "offset": zod.coerce.number().default(listAlertsQueryOffsetDefault)
 })
@@ -316,7 +317,8 @@ export const ListAlertsResponse = zod.object({
   "mitreTechnique": zod.string().nullish(),
   "mitreTechniqueId": zod.string().nullish(),
   "rawLog": zod.string().nullish(),
-  "incidentId": zod.string().nullish()
+  "incidentId": zod.string().nullish(),
+  "falsePositive": zod.boolean().optional()
 })),
   "total": zod.number(),
   "offset": zod.number(),
@@ -360,7 +362,8 @@ export const GetAlertResponse = zod.object({
   "mitreTechnique": zod.string().nullish(),
   "mitreTechniqueId": zod.string().nullish(),
   "rawLog": zod.string().nullish(),
-  "incidentId": zod.string().nullish()
+  "incidentId": zod.string().nullish(),
+  "falsePositive": zod.boolean().optional()
 })
 
 
@@ -370,7 +373,8 @@ export const UpdateAlertParams = zod.object({
 
 export const UpdateAlertBody = zod.object({
   "status": zod.string().optional(),
-  "incidentId": zod.string().optional()
+  "incidentId": zod.string().nullish(),
+  "falsePositive": zod.boolean().optional()
 })
 
 export const UpdateAlertResponse = zod.object({
@@ -390,7 +394,8 @@ export const UpdateAlertResponse = zod.object({
   "mitreTechnique": zod.string().nullish(),
   "mitreTechniqueId": zod.string().nullish(),
   "rawLog": zod.string().nullish(),
-  "incidentId": zod.string().nullish()
+  "incidentId": zod.string().nullish(),
+  "falsePositive": zod.boolean().optional()
 })
 
 
@@ -414,6 +419,7 @@ export const GetAlertAnalysisResponse = zod.object({
   "analystNotes": zod.string(),
   "executiveSummary": zod.string(),
   "confidenceScore": zod.number(),
+  "aiModelUsed": zod.string().nullish(),
   "severity": zod.string(),
   "generatedAt": zod.string()
 })
@@ -439,6 +445,7 @@ export const GenerateAlertAnalysisResponse = zod.object({
   "analystNotes": zod.string(),
   "executiveSummary": zod.string(),
   "confidenceScore": zod.number(),
+  "aiModelUsed": zod.string().nullish(),
   "severity": zod.string(),
   "generatedAt": zod.string()
 })

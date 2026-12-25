@@ -1,7 +1,6 @@
-import { useState, type FormEvent } from "react";
-import { useCreateIncident } from "@workspace/api-client-react";
+import { useState, type FormEvent, type ReactNode } from "react";
+import { useCreateIncident, type Alert } from "@workspace/api-client-react";
 import { useQueryClient } from "@tanstack/react-query";
-import { Plus } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
@@ -10,7 +9,12 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Textarea } from "@/components/ui/textarea";
 import { useToast } from "@/hooks/use-toast";
 
-export function CreateIncidentDialog({ onCreated }: { onCreated: (id: string) => void }) {
+/** Creates an incident. With an alert, the form is filled in from it and the alert is added. */
+export function CreateIncidentDialog({ alert, onCreated, children }: {
+  alert?: Alert;
+  onCreated: (id: string) => void;
+  children: ReactNode;
+}) {
   const { toast } = useToast();
   const queryClient = useQueryClient();
   const { mutateAsync: createIncident, isPending } = useCreateIncident();
@@ -19,11 +23,20 @@ export function CreateIncidentDialog({ onCreated }: { onCreated: (id: string) =>
   const [description, setDescription] = useState("");
   const [priority, setPriority] = useState("medium");
 
+  const handleOpenChange = (nextOpen: boolean) => {
+    if (nextOpen && alert) {
+      setTitle(`${alert.description} (${alert.agentName})`);
+      setDescription([`Created from Wazuh rule ${alert.ruleId}.`, alert.sourceIp && `Source IP address: ${alert.sourceIp}.`].filter(Boolean).join(" "));
+      setPriority(alert.severity);
+    }
+    setOpen(nextOpen);
+  };
+
   const handleSubmit = async (event: FormEvent) => {
     event.preventDefault();
     try {
       const incident = await createIncident({
-        data: { title: title.trim(), description: description.trim() || undefined, priority },
+        data: { title: title.trim(), description: description.trim() || undefined, priority, ...(alert && { alertIds: [alert.id] }) },
       });
       setOpen(false);
       setTitle("");
@@ -43,15 +56,13 @@ export function CreateIncidentDialog({ onCreated }: { onCreated: (id: string) =>
   };
 
   return (
-    <Dialog open={open} onOpenChange={setOpen}>
-      <DialogTrigger asChild>
-        <Button size="sm"><Plus className="h-4 w-4 mr-2" />Create</Button>
-      </DialogTrigger>
+    <Dialog open={open} onOpenChange={handleOpenChange}>
+      <DialogTrigger asChild>{children}</DialogTrigger>
       <DialogContent>
         <form onSubmit={handleSubmit} className="space-y-4">
           <DialogHeader>
             <DialogTitle>Create incident</DialogTitle>
-            <DialogDescription>It will be added to your organization as open.</DialogDescription>
+            <DialogDescription>{alert ? "This alert will be added to it." : "It will be added to your organization as open."}</DialogDescription>
           </DialogHeader>
           <div className="space-y-2">
             <Label htmlFor="incident-title">Title</Label>

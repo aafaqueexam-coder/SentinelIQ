@@ -1,7 +1,8 @@
 import { Router } from "express";
 import { db } from "@workspace/db";
 import { getCurrentUser, getOrgId } from "../middlewares/currentUser";
-import { incidentsTable, incidentNotesTable, alertsTable } from "@workspace/db";
+import { moveAlerts } from "../lib/incidentAlerts";
+import { incidentsTable, incidentNotesTable } from "@workspace/db";
 import { eq, and, sql, desc } from "drizzle-orm";
 
 const router = Router();
@@ -45,14 +46,19 @@ router.get("/incidents/stats", async (req, res) => {
 router.post("/incidents", async (req, res) => {
   try {
     const orgId = getOrgId(req);
-    const { title, description, priority, assigneeId, alertIds } = req.body;
-    const [incident] = await db.insert(incidentsTable).values({
-      organizationId: orgId, title, description, priority: priority ?? "medium", assigneeId, alertCount: alertIds?.length ?? 0,
-    }).returning();
-    if (alertIds?.length) {
-      await db.update(alertsTable).set({ incidentId: incident.id })
-        .where(and(eq(alertsTable.organizationId, orgId), sql`id = any(${alertIds})`));
+    const { title, description, priority, assigneeId } = req.body;
+    const alertIds: unknown = req.body.alertIds ?? [];
+    if (!Array.isArray(alertIds) || !alertIds.every((id) => typeof id === "string")) {
+      res.status(400).json({ error: "alertIds must be a list of alert ids" });
+      return;
     }
+    const incident = await db.transaction(async (tx) => {
+      const [created] = await tx.insert(incidentsTable).values({
+        organizationId: orgId, title, description, priority: priority ?? "medium", assigneeId,
+      }).returning();
+      if (!alertIds.length) return created;
+      return { ...created, alertCount: await moveAlerts(tx, orgId, alertIds, created.id) };
+    });
     res.status(201).json({ ...incident, createdAt: incident.createdAt.toISOString(), updatedAt: incident.updatedAt.toISOString(), resolvedAt: null });
   } catch (err) {
     req.log.error(err);

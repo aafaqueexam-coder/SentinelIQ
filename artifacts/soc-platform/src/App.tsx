@@ -13,6 +13,7 @@ import NotFound from "@/pages/not-found";
 import Layout from "@/components/layout";
 import Dashboard from "@/pages/dashboard";
 import Alerts from "@/pages/alerts";
+import AlertDetails from "@/pages/alert-details";
 import Incidents from "@/pages/incidents";
 import Vulnerabilities from "@/pages/vulnerabilities";
 import Agents from "@/pages/agents";
@@ -173,6 +174,7 @@ function ClerkProviderWithRoutes() {
           
           <Route path="/dashboard" component={() => <ProtectedRoute component={Dashboard} />} />
           <Route path="/alerts" component={() => <ProtectedRoute component={Alerts} />} />
+          <Route path="/alerts/:id"><ProtectedRoute component={AlertDetails} /></Route>
           <Route path="/incidents" component={() => <ProtectedRoute component={Incidents} />} />
           <Route path="/vulnerabilities" component={() => <ProtectedRoute component={Vulnerabilities} />} />
           <Route path="/agents" component={() => <ProtectedRoute component={Agents} />} />

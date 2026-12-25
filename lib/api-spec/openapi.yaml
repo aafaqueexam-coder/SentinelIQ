@@ -285,6 +285,7 @@ paths:
         - { name: severity, in: query, schema: { type: string } }
         - { name: status, in: query, schema: { type: string } }
         - { name: agentId, in: query, schema: { type: string } }
+        - { name: incidentId, in: query, schema: { type: string } }
         - { name: limit, in: query, schema: { type: integer, default: 50 } }
         - { name: offset, in: query, schema: { type: integer, default: 0 } }
       responses:
@@ -1370,12 +1371,14 @@ components:
         mitreTechniqueId: { type: ["string", "null"] }
         rawLog: { type: ["string", "null"] }
         incidentId: { type: ["string", "null"] }
+        falsePositive: { type: boolean }
 
     AlertUpdate:
       type: object
       properties:
-        status: { type: string }
-        incidentId: { type: string }
+        status: { type: string, description: "new, acknowledged or resolved" }
+        incidentId: { type: ["string", "null"], description: "null takes the alert out of its incident" }
+        falsePositive: { type: boolean }
 
     AlertList:
       type: object
@@ -1427,7 +1430,8 @@ components:
           items: { type: string }
         analystNotes: { type: string }
         executiveSummary: { type: string }
-        confidenceScore: { type: number }
+        confidenceScore: { type: number, description: "0 when no AI was used" }
+        aiModelUsed: { type: ["string", "null"] }
         severity: { type: string }
         generatedAt: { type: string }
 
