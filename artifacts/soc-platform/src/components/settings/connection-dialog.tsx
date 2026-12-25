@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { Textarea } from "@/components/ui/textarea";
 import { useToast } from "@/hooks/use-toast";
 import { apiErrorMessage } from "@/lib/api-error";
 
@@ -21,12 +22,14 @@ export function ConnectionDialog({ connection, children }: { connection?: WazuhC
   const [apiUrl, setApiUrl] = useState("");
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
+  const [caCertificate, setCaCertificate] = useState("");
 
   const handleOpenChange = (nextOpen: boolean) => {
     if (nextOpen) {
       setName(connection?.name ?? "");
       setApiUrl(connection?.apiUrl ?? "");
       setUsername(connection?.username ?? "");
+      setCaCertificate(connection?.caCertificate ?? "");
     }
     setPassword("");
     setOpen(nextOpen);
@@ -34,7 +37,7 @@ export function ConnectionDialog({ connection, children }: { connection?: WazuhC
 
   const handleSubmit = async (event: FormEvent) => {
     event.preventDefault();
-    const details = { name: name.trim(), apiUrl: apiUrl.trim().replace(/\/+$/, ""), username: username.trim() };
+    const details = { name: name.trim(), apiUrl: apiUrl.trim(), username: username.trim(), caCertificate: caCertificate.trim() };
     try {
       if (connection) {
         await update.mutateAsync({ id: connection.id, data: { ...details, ...(password && { password }) } });
@@ -82,6 +85,17 @@ export function ConnectionDialog({ connection, children }: { connection?: WazuhC
               placeholder={connection ? "Leave empty to keep the current one" : undefined}
               value={password} onChange={(e) => setPassword(e.target.value)}
             />
+          </div>
+          <div className="space-y-2">
+            <Label htmlFor="connection-certificate">Server certificate (optional)</Label>
+            <Textarea
+              id="connection-certificate" rows={3} className="font-mono text-xs" aria-describedby="connection-certificate-help"
+              placeholder="-----BEGIN CERTIFICATE-----" value={caCertificate} onChange={(e) => setCaCertificate(e.target.value)}
+            />
+            <p id="connection-certificate-help" className="text-xs text-muted-foreground">
+              Needed when Wazuh uses its own certificate, which is the default. On the Wazuh server, copy the contents
+              of <code className="break-all">/var/ossec/api/configuration/ssl/server.crt</code>. Never paste a .key file.
+            </p>
           </div>
           <DialogFooter>
             <Button type="button" variant="outline" onClick={() => handleOpenChange(false)}>Cancel</Button>

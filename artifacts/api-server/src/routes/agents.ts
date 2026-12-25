@@ -13,7 +13,7 @@ router.get("/agents", async (req, res) => {
     const conditions = [eq(wazuhAgentsTable.organizationId, orgId)];
     if (status) conditions.push(eq(wazuhAgentsTable.status, status));
     const agents = await db.select().from(wazuhAgentsTable).where(and(...conditions));
-    res.json(agents.map(a => ({ ...a, lastKeepAlive: a.lastKeepAlive.toISOString() })));
+    res.json(agents.map(a => ({ ...a, lastKeepAlive: a.lastKeepAlive?.toISOString() ?? null })));
   } catch (err) {
     req.log.error(err);
     res.status(500).json({ error: "Failed to list agents" });
@@ -47,7 +47,7 @@ router.get("/agents/:id", async (req, res) => {
   try {
     const [agent] = await db.select().from(wazuhAgentsTable).where(and(eq(wazuhAgentsTable.id, req.params.id), eq(wazuhAgentsTable.organizationId, getOrgId(req))));
     if (!agent) { res.status(404).json({ error: "Agent not found" }); return; }
-    res.json({ ...agent, lastKeepAlive: agent.lastKeepAlive.toISOString() });
+    res.json({ ...agent, lastKeepAlive: agent.lastKeepAlive?.toISOString() ?? null });
   } catch (err) {
     req.log.error(err);
     res.status(500).json({ error: "Failed to get agent" });

@@ -11,5 +11,6 @@ export interface WazuhConnectionInput {
   apiUrl: string;
   username: string;
   password: string;
+  caCertificate?: string;
   syncInterval?: number;
 }

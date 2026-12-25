@@ -86,6 +86,10 @@ export interface WazuhConnection {
   /** @nullable */
   lastSyncStatus?: string | null;
   /** @nullable */
+  lastSyncError?: string | null;
+  /** @nullable */
+  caCertificate?: string | null;
+  /** @nullable */
   agentCount?: number | null;
   createdAt: string;
 }
@@ -95,6 +99,7 @@ export interface WazuhConnectionInput {
   apiUrl: string;
   username: string;
   password: string;
+  caCertificate?: string;
   syncInterval?: number;
 }
 
@@ -103,6 +108,7 @@ export interface WazuhConnectionUpdate {
   apiUrl?: string;
   username?: string;
   password?: string;
+  caCertificate?: string;
   syncInterval?: number;
 }
 
@@ -195,7 +201,8 @@ export interface WazuhAgent {
   os: string;
   ip: string;
   version: string;
-  lastKeepAlive: string;
+  /** @nullable */
+  lastKeepAlive: string | null;
   groups?: string[];
   /** @nullable */
   vulnerabilityCount?: number | null;
