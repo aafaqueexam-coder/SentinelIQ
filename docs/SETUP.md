@@ -1,27 +1,13 @@
 # SentinelIQ — MDR Platform
 
-A full-stack Managed Detection and Response (MDR) platform built with:
+Built with:
 
 - **Backend**: Node.js · Express · Drizzle ORM · PostgreSQL · OpenAI
 - **Frontend**: React · Vite · Tailwind CSS · shadcn/ui
-- **Integrations**: Wazuh SIEM · Clerk Auth · Web Push · SMTP
+- **Login**: Clerk
 
-## Features
-
-| Domain | Capabilities |
-|--------|-------------|
-| Alert Management | Advanced filtering, bulk actions, AI investigation pipeline, pagination |
-| AI Pipeline | Prompt versioning, token tracking, response caching, retry logic |
-| Incident Management | Full workflow (Open → Assigned → Investigating → Resolved), timeline, evidence |
-| Threat Intelligence | IP/domain/hash enrichment, GeoIP, ASN, threat feeds, IOC database |
-| Compliance | PCI DSS · ISO 27001 · CIS Controls · NIST CSF · HIPAA — live scoring |
-| Rule Optimization | AI-driven tuning suggestions, risk scoring, approve/reject workflow |
-| Wazuh Integration | Agents, live alerts, rules, MITRE mapping, FIM, vulnerabilities, active response |
-| Notifications | Slack · Teams · Email · Browser Push · Daily Digest |
-| RBAC | 4 roles: auditor, analyst, manager, admin (see Access) |
-| Audit Logs | Immutable event log across all platform actions |
-| Reports | 7 report types, PDF / CSV / Excel export |
-| Dashboards | Executive KPI + Analyst queue views |
+See the [README](../README.md#-features) for what works today and what is sent
+to OpenAI.
 
 ## Quick Start
 
@@ -68,11 +54,7 @@ PostgreSQL database) and a free [Clerk](https://clerk.com) account.
 | `VITE_CLERK_PUBLISHABLE_KEY` | ✓ | Clerk frontend key |
 | `PLATFORM_ADMIN_EMAILS` | ✓ | Comma-separated emails of the first admins |
 | `CREDENTIALS_ENCRYPTION_KEY` | For Wazuh | Encrypts Wazuh passwords; create with `openssl rand -hex 32` and back it up |
-| `OPENAI_API_KEY` | — | GPT-4o-mini for AI pipeline (falls back to rule-based) |
-| `REDIS_URL` | — | Redis for caching + queue dedup (optional) |
-| `VAPID_PUBLIC_KEY` | — | Web Push public key |
-| `VAPID_PRIVATE_KEY` | — | Web Push private key |
-| `VAPID_SUBJECT` | — | Web Push contact (mailto:) |
+| `OPENAI_API_KEY` | — | Turns on OpenAI. Security data is sent to OpenAI unredacted |
 
 ## Access
 
