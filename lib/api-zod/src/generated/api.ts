@@ -901,9 +901,9 @@ export const ListReportsResponse = zod.array(ListReportsResponseItem)
 
 
 export const GenerateReportBody = zod.object({
-  "type": zod.string(),
-  "period": zod.string(),
-  "organizationId": zod.string().optional()
+  "type": zod.enum(['daily', 'weekly', 'monthly']),
+  "period": zod.string().describe('Any date in the day, week or month, such as 2026-01-31'),
+  "timeZone": zod.string().optional().describe('UTC if left out')
 })
 
 
@@ -914,11 +914,73 @@ export const GetReportParams = zod.object({
 export const GetReportResponse = zod.object({
   "id": zod.string(),
   "type": zod.string(),
-  "period": zod.string(),
+  "period": zod.string().describe('First date'),
   "status": zod.string(),
-  "downloadUrl": zod.string().nullish(),
   "createdAt": zod.string(),
-  "generatedAt": zod.string().nullish()
+  "content": zod.union([zod.object({
+  "from": zod.string(),
+  "to": zod.string(),
+  "timeZone": zod.string(),
+  "isFinished": zod.boolean().describe('False when the report was made before the period ended'),
+  "gaps": zod.array(zod.string()).describe('Reasons why alerts may be missing'),
+  "alerts": zod.object({
+  "total": zod.number(),
+  "critical": zod.number(),
+  "high": zod.number(),
+  "medium": zod.number(),
+  "low": zod.number(),
+  "falsePositives": zod.number(),
+  "unresolved": zod.number(),
+  "previousTotal": zod.number().nullable().describe('Empty when the periods cannot be compared fairly'),
+  "perDay": zod.array(zod.object({
+  "date": zod.string(),
+  "critical": zod.number(),
+  "high": zod.number(),
+  "medium": zod.number(),
+  "low": zod.number()
+})),
+  "topRules": zod.array(zod.object({
+  "name": zod.string(),
+  "count": zod.number()
+})),
+  "topComputers": zod.array(zod.object({
+  "name": zod.string(),
+  "count": zod.number()
+})),
+  "topSourceIps": zod.array(zod.object({
+  "name": zod.string(),
+  "count": zod.number()
+}))
+}),
+  "incidents": zod.object({
+  "opened": zod.number(),
+  "resolved": zod.number(),
+  "activeNow": zod.number(),
+  "list": zod.array(zod.object({
+  "title": zod.string(),
+  "priority": zod.string(),
+  "status": zod.string(),
+  "assigneeName": zod.string().nullable(),
+  "createdAt": zod.string()
+}))
+}),
+  "vulnerabilities": zod.object({
+  "detected": zod.number(),
+  "fixed": zod.number(),
+  "openNow": zod.object({
+  "critical": zod.number(),
+  "high": zod.number(),
+  "medium": zod.number(),
+  "low": zod.number()
+}),
+  "worstOpen": zod.array(zod.object({
+  "cveId": zod.string(),
+  "cvssScore": zod.number(),
+  "computers": zod.number()
+}))
+}),
+  "securityScore": zod.number().nullable()
+}),zod.null()]).describe('Empty for reports from before they had any content')
 })
 
 

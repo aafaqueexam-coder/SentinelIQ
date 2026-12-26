@@ -5,7 +5,8 @@ import { readAlerts, type WazuhAlertHit } from "../lib/wazuhIndexer";
 import { cleanText } from "../lib/wazuhText";
 import { lockIndexerConnection } from "./lockConnection";
 
-const FIRST_SYNC_MS = 7 * 24 * 60 * 60 * 1000;
+/** How far back the first sync looks. */
+export const FIRST_SYNC_MS = 7 * 24 * 60 * 60 * 1000;
 /** Alerts can reach the indexer late, so the most recent period is read again every time. */
 const OVERLAP_MS = 15 * 60 * 1000;
 /** Keeps one sync short. The next one continues where this one stopped. */

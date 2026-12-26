@@ -5,9 +5,12 @@
  * SOC Platform API
  * OpenAPI spec version: 0.1.0
  */
+import type { ReportInputType } from './reportInputType';
 
 export interface ReportInput {
-  type: string;
+  type: ReportInputType;
+  /** Any date in the day, week or month, such as 2026-01-31 */
   period: string;
-  organizationId?: string;
+  /** UTC if left out */
+  timeZone?: string;
 }

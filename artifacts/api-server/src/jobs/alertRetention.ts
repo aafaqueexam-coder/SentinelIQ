@@ -1,5 +1,5 @@
 import { alertAnalysesTable, alertRetentionTable, alertsTable, db, type AlertRetention } from "@workspace/db";
-import { and, eq, inArray, isNotNull, isNull, lt, lte } from "drizzle-orm";
+import { and, eq, inArray, isNotNull, isNull, lt, lte, sql } from "drizzle-orm";
 import { recordAutomaticChange } from "../lib/auditLog";
 import { logger } from "../lib/logger";
 
@@ -27,12 +27,12 @@ async function deleteBatch(organizationId: string, days: number): Promise<number
       .select({ alertDays: alertRetentionTable.alertDays })
       .from(alertRetentionTable)
       .where(eq(alertRetentionTable.organizationId, organizationId))
-      .for("share");
+      .for("update");
     if (current?.alertDays !== days) return null;
 
     // Skips alerts that someone is changing right now, for example to link them to an incident
     const expired = await tx
-      .select({ id: alertsTable.id })
+      .select({ id: alertsTable.id, timestamp: alertsTable.timestamp })
       .from(alertsTable)
       .where(expiredAlerts(organizationId, days))
       .limit(BATCH_SIZE)
@@ -41,6 +41,11 @@ async function deleteBatch(organizationId: string, days: number): Promise<number
     const ids = expired.map(({ id }) => id);
     await tx.delete(alertAnalysesTable).where(inArray(alertAnalysesTable.alertId, ids));
     await tx.delete(alertsTable).where(inArray(alertsTable.id, ids));
+    // Lets reports say that alerts are missing
+    const newest = new Date(Math.max(...expired.map(({ timestamp }) => timestamp.getTime())));
+    await tx.update(alertRetentionTable)
+      .set({ alertsDeletedUntil: sql`greatest(${alertRetentionTable.alertsDeletedUntil}, ${newest.toISOString()}::timestamptz)` })
+      .where(eq(alertRetentionTable.organizationId, organizationId));
     return ids.length;
   });
 }

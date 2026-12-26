@@ -20,6 +20,7 @@ import Agents from "@/pages/agents";
 import Mitre from "@/pages/mitre";
 import Compliance from "@/pages/compliance";
 import Reports from "@/pages/reports";
+import ReportDetails from "@/pages/report-details";
 import AiAssistant from "@/pages/ai-assistant";
 import RuleTuning from "@/pages/rule-tuning";
 import ActivityLog from "@/pages/activity-log";
@@ -182,6 +183,7 @@ function ClerkProviderWithRoutes() {
           <Route path="/mitre" component={() => <ProtectedRoute component={Mitre} />} />
           <Route path="/compliance" component={() => <ProtectedRoute component={Compliance} />} />
           <Route path="/reports" component={() => <ProtectedRoute component={Reports} />} />
+          <Route path="/reports/:id" component={() => <ProtectedRoute component={ReportDetails} />} />
           <Route path="/ai-assistant/:id?" component={() => <ProtectedRoute component={AiAssistant} />} />
           <Route path="/rule-tuning" component={() => <ProtectedRoute component={RuleTuning} />} />
           <Route path="/activity-log" component={() => <ProtectedRoute component={ActivityLog} />} />

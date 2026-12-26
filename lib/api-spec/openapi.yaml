@@ -789,7 +789,7 @@ paths:
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/Report"
+                $ref: "#/components/schemas/ReportDetails"
     delete:
       operationId: deleteReport
       tags: [reports]
@@ -1695,13 +1695,120 @@ components:
         createdAt: { type: string }
         generatedAt: { type: ["string", "null"] }
 
+    ReportDetails:
+      type: object
+      required: [id, type, period, status, createdAt, content]
+      properties:
+        id: { type: string }
+        type: { type: string }
+        period: { type: string, description: First date }
+        status: { type: string }
+        createdAt: { type: string }
+        content:
+          description: Empty for reports from before they had any content
+          oneOf:
+            - $ref: "#/components/schemas/ReportContent"
+            - type: "null"
+
+    ReportCount:
+      type: object
+      required: [name, count]
+      properties:
+        name: { type: string }
+        count: { type: integer }
+
+    ReportContent:
+      type: object
+      required: [from, to, timeZone, isFinished, gaps, alerts, incidents, vulnerabilities, securityScore]
+      properties:
+        from: { type: string }
+        to: { type: string }
+        timeZone: { type: string }
+        isFinished: { type: boolean, description: False when the report was made before the period ended }
+        gaps: { type: array, description: Reasons why alerts may be missing, items: { type: string } }
+        alerts: { $ref: "#/components/schemas/ReportAlerts" }
+        incidents: { $ref: "#/components/schemas/ReportIncidents" }
+        vulnerabilities: { $ref: "#/components/schemas/ReportVulnerabilities" }
+        securityScore: { type: ["number", "null"] }
+
+    ReportAlerts:
+      type: object
+      required: [total, critical, high, medium, low, falsePositives, unresolved, previousTotal, perDay, topRules, topComputers, topSourceIps]
+      properties:
+        total: { type: integer }
+        critical: { type: integer }
+        high: { type: integer }
+        medium: { type: integer }
+        low: { type: integer }
+        falsePositives: { type: integer }
+        unresolved: { type: integer }
+        previousTotal: { type: ["number", "null"], description: Empty when the periods cannot be compared fairly }
+        perDay:
+          type: array
+          items:
+            $ref: "#/components/schemas/ThreatTrendPoint"
+        topRules: { type: array, items: { $ref: "#/components/schemas/ReportCount" } }
+        topComputers: { type: array, items: { $ref: "#/components/schemas/ReportCount" } }
+        topSourceIps: { type: array, items: { $ref: "#/components/schemas/ReportCount" } }
+
+    ReportIncidents:
+      type: object
+      required: [opened, resolved, activeNow, list]
+      properties:
+        opened: { type: integer }
+        resolved: { type: integer }
+        activeNow: { type: integer }
+        list:
+          type: array
+          items:
+            $ref: "#/components/schemas/ReportIncident"
+
+    ReportIncident:
+      type: object
+      required: [title, priority, status, assigneeName, createdAt]
+      properties:
+        title: { type: string }
+        priority: { type: string }
+        status: { type: string }
+        assigneeName: { type: ["string", "null"] }
+        createdAt: { type: string }
+
+    ReportVulnerabilities:
+      type: object
+      required: [detected, fixed, openNow, worstOpen]
+      properties:
+        detected: { type: integer }
+        fixed: { type: integer }
+        openNow: { $ref: "#/components/schemas/ReportSeverityCounts" }
+        worstOpen:
+          type: array
+          items:
+            $ref: "#/components/schemas/ReportVulnerability"
+
+    ReportSeverityCounts:
+      type: object
+      required: [critical, high, medium, low]
+      properties:
+        critical: { type: integer }
+        high: { type: integer }
+        medium: { type: integer }
+        low: { type: integer }
+
+    ReportVulnerability:
+      type: object
+      required: [cveId, cvssScore, computers]
+      properties:
+        cveId: { type: string }
+        cvssScore: { type: number }
+        computers: { type: integer }
+
     ReportInput:
       type: object
       required: [type, period]
       properties:
-        type: { type: string }
-        period: { type: string }
-        organizationId: { type: string }
+        type: { type: string, enum: [daily, weekly, monthly] }
+        period: { type: string, description: "Any date in the day, week or month, such as 2026-01-31" }
+        timeZone: { type: string, description: UTC if left out }
 
     # ─── Users ──────────────────────────────────────────────────────────────
     User:

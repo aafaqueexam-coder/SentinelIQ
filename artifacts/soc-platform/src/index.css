@@ -166,6 +166,21 @@
   --sidebar-ring: 190 90% 50%;
 }
 
+/* Dark pages would waste ink, and light text would not be readable on paper */
+@media print {
+  :root,
+  .dark {
+    --background: 0 0% 100%;
+    --foreground: 220 20% 10%;
+    --border: 220 10% 80%;
+    --card: 0 0% 100%;
+    --card-foreground: 220 20% 10%;
+    --muted: 220 10% 95%;
+    --muted-foreground: 220 10% 35%;
+    --primary: 190 90% 25%;
+  }
+}
+
 @layer base {
   * {
     @apply border-border;

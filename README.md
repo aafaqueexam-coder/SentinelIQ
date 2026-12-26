@@ -26,6 +26,7 @@ Instead of replacing security analysts, the platform gives them AI suggestions t
 - **Agents:** list and status, collected from Wazuh every few minutes. Tested on a small Wazuh 4.14.0 test server, not yet in daily use
 - **MITRE ATT&CK:** heatmap of the techniques seen in your alerts, and AI analysis per technique
 - **AI Assistant:** private chat for security questions. It only knows how many alerts, incidents and vulnerabilities are open, not their details. Without an OpenAI key it cannot answer questions
+- **Reports:** daily, weekly and monthly summaries of alerts, incidents and vulnerabilities, to read, print or save as a PDF. They say when data is missing
 - **Rule tuning:** recommendations on demand and daily at 02:00 for the default organization
 - **Access:** Clerk login, invites, four roles and separate organizations
 - **Activity log (admins and auditors):** who changed what in SentinelIQ, and when
@@ -45,7 +46,7 @@ rule-based text.
 - The activity log records changes, not who only looked at something, asked the AI, or tested or synced a connection. Someone with access to the database itself can still alter it
 - The MITRE heatmap shows what was seen, not which techniques Wazuh could detect
 - Collected alerts are kept forever until an admin turns on automatic deletion in Settings. Vulnerabilities, AI answers and incidents are never deleted automatically
-- Reports are only status records with no content
+- Reports are made on request, not on a schedule
 - Notification channels can be saved, but nothing is sent. Their settings, such as webhook links, are not encrypted
 
 ---
@@ -192,8 +193,7 @@ See [docs/SETUP.md](docs/SETUP.md) for all settings and user roles.
 
 - Approving, modifying or rejecting AI recommendations
 - Compliance checks
-- Report contents and export
-- Page for reports
+- Reports on a schedule and by email
 - Letting the AI Assistant look up alerts and incidents
 - Slack, Microsoft Teams and email notifications
 - Threat intelligence, including VirusTotal and AbuseIPDB
