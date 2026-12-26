@@ -631,6 +631,11 @@ export interface AiMessage {
   conversationId: string;
   role: string;
   content: string;
+  /**
+   * Empty for questions and for answers written without AI
+   * @nullable
+   */
+  aiModelUsed?: string | null;
   createdAt: string;
 }
 

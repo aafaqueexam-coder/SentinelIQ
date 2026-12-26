@@ -9,10 +9,11 @@ interface ConfirmDeleteProps {
   label: string;
   title: string;
   description: string;
+  action?: string;
   onConfirm: () => void;
 }
 
-export function ConfirmDelete({ label, title, description, onConfirm }: ConfirmDeleteProps) {
+export function ConfirmDelete({ label, title, description, action = "Remove", onConfirm }: ConfirmDeleteProps) {
   return (
     <AlertDialog>
       <AlertDialogTrigger asChild>
@@ -25,7 +26,7 @@ export function ConfirmDelete({ label, title, description, onConfirm }: ConfirmD
         </AlertDialogHeader>
         <AlertDialogFooter>
           <AlertDialogCancel>Cancel</AlertDialogCancel>
-          <AlertDialogAction onClick={onConfirm}>Remove</AlertDialogAction>
+          <AlertDialogAction onClick={onConfirm}>{action}</AlertDialogAction>
         </AlertDialogFooter>
       </AlertDialogContent>
     </AlertDialog>

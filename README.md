@@ -25,6 +25,7 @@ Instead of replacing security analysts, the platform gives them AI suggestions t
 - **Vulnerabilities:** list with filters, statistics and AI remediation guidance. Collected from the Wazuh indexer every hour, and marked as fixed when Wazuh no longer reports them. Tested on a small Wazuh 4.14.0 test server, not yet in daily use
 - **Agents:** list and status, collected from Wazuh every few minutes. Tested on a small Wazuh 4.14.0 test server, not yet in daily use
 - **MITRE ATT&CK:** heatmap of the techniques seen in your alerts, and AI analysis per technique
+- **AI Assistant:** private chat for security questions. It only knows how many alerts, incidents and vulnerabilities are open, not their details. Without an OpenAI key it cannot answer questions
 - **Rule tuning:** recommendations on demand and daily at 02:00 for the default organization
 - **Access:** Clerk login, invites, four roles and separate organizations
 - **Activity log (admins and auditors):** who changed what in SentinelIQ, and when
@@ -34,7 +35,6 @@ AI features use OpenAI when a key is set. Without one, they return general,
 rule-based text.
 
 ## In the API, but not on the website yet
-- AI chat
 - Editing an incident's title and description
 - Adding remediation notes to vulnerabilities
 - Managing organizations
@@ -73,7 +73,7 @@ such as "Anna's laptop". Those are sent as they are.
 - **Vulnerabilities:** CVE, the start of its description, score, package name and versions, and number of affected machines
 - **MITRE analysis:** technique details and detection counts
 - **Rule tuning:** rule names and alert statistics, **including automatically every day at 02:00**
-- **AI chat:** the latest messages, and counts of open alerts, incidents and vulnerabilities
+- **AI Assistant:** the latest messages of the conversation, and counts of open alerts, incidents and vulnerabilities
 
 Leave `OPENAI_API_KEY` empty to send nothing.
 
@@ -193,7 +193,8 @@ See [docs/SETUP.md](docs/SETUP.md) for all settings and user roles.
 - Approving, modifying or rejecting AI recommendations
 - Compliance checks
 - Report contents and export
-- Pages for reports and AI chat
+- Page for reports
+- Letting the AI Assistant look up alerts and incidents
 - Slack, Microsoft Teams and email notifications
 - Threat intelligence, including VirusTotal and AbuseIPDB
 - Local LLM support

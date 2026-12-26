@@ -1300,6 +1300,7 @@ export const SendAiMessageResponse = zod.object({
   "conversationId": zod.string(),
   "role": zod.string(),
   "content": zod.string(),
+  "aiModelUsed": zod.string().nullish().describe('Empty for questions and for answers written without AI'),
   "createdAt": zod.string()
 })
 
@@ -1314,6 +1315,11 @@ export const ListAiConversationsResponseItem = zod.object({
 export const ListAiConversationsResponse = zod.array(ListAiConversationsResponseItem)
 
 
+export const DeleteAiConversationParams = zod.object({
+  "id": zod.coerce.string()
+})
+
+
 export const GetAiConversationMessagesParams = zod.object({
   "id": zod.coerce.string()
 })
@@ -1323,6 +1329,7 @@ export const GetAiConversationMessagesResponseItem = zod.object({
   "conversationId": zod.string(),
   "role": zod.string(),
   "content": zod.string(),
+  "aiModelUsed": zod.string().nullish().describe('Empty for questions and for answers written without AI'),
   "createdAt": zod.string()
 })
 export const GetAiConversationMessagesResponse = zod.array(GetAiConversationMessagesResponseItem)
