@@ -663,6 +663,52 @@ paths:
                 items:
                   $ref: "#/components/schemas/MitreTimelineEntry"
 
+  # ─── Alert Retention ──────────────────────────────────────────────────────
+  /alert-retention:
+    get:
+      operationId: getAlertRetention
+      tags: [alerts]
+      summary: How long alerts are kept
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AlertRetention"
+    put:
+      operationId: updateAlertRetention
+      tags: [alerts]
+      summary: Change how long alerts are kept
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AlertRetentionUpdate"
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AlertRetention"
+
+  /alert-retention/preview:
+    get:
+      operationId: getAlertRetentionPreview
+      tags: [alerts]
+      summary: What would be deleted
+      parameters:
+        - { name: days, in: query, required: true, schema: { type: integer, minimum: 30, maximum: 3650 } }
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AlertRetentionPreview"
+
   # ─── Security Score ───────────────────────────────────────────────────────
   /security-score:
     get:
@@ -1158,6 +1204,30 @@ components:
       properties:
         name: { type: string }
         plan: { type: string }
+
+    # ─── Alert Retention ────────────────────────────────────────────────────
+    AlertRetention:
+      type: object
+      required: [alertDays, nextRunAt, lastRunAt, lastDeletedCount]
+      properties:
+        alertDays: { type: ["integer", "null"], description: Null keeps alerts forever }
+        nextRunAt: { type: ["string", "null"] }
+        lastRunAt: { type: ["string", "null"] }
+        lastDeletedCount: { type: ["integer", "null"] }
+
+    AlertRetentionUpdate:
+      type: object
+      required: [alertDays]
+      properties:
+        alertDays: { type: ["integer", "null"], minimum: 30, maximum: 3650, description: Null keeps alerts forever }
+
+    AlertRetentionPreview:
+      type: object
+      required: [deleted, unresolvedSerious, keptForIncidents]
+      properties:
+        deleted: { type: integer }
+        unresolvedSerious: { type: integer, description: Deleted alerts that are critical or high and not resolved }
+        keptForIncidents: { type: integer }
 
     # ─── Wazuh Connections ──────────────────────────────────────────────────
     WazuhConnection:

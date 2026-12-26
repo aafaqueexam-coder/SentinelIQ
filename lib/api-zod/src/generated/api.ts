@@ -796,6 +796,52 @@ export const GetMitreTimelineResponse = zod.array(GetMitreTimelineResponseItem)
 
 
 /**
+ * @summary How long alerts are kept
+ */
+export const GetAlertRetentionResponse = zod.object({
+  "alertDays": zod.number().nullable().describe('Null keeps alerts forever'),
+  "nextRunAt": zod.string().nullable(),
+  "lastRunAt": zod.string().nullable(),
+  "lastDeletedCount": zod.number().nullable()
+})
+
+
+/**
+ * @summary Change how long alerts are kept
+ */
+export const updateAlertRetentionBodyAlertDaysMin = 30;
+export const updateAlertRetentionBodyAlertDaysMax = 3650;
+
+export const UpdateAlertRetentionBody = zod.object({
+  "alertDays": zod.number().min(updateAlertRetentionBodyAlertDaysMin).max(updateAlertRetentionBodyAlertDaysMax).nullable().describe('Null keeps alerts forever')
+})
+
+export const UpdateAlertRetentionResponse = zod.object({
+  "alertDays": zod.number().nullable().describe('Null keeps alerts forever'),
+  "nextRunAt": zod.string().nullable(),
+  "lastRunAt": zod.string().nullable(),
+  "lastDeletedCount": zod.number().nullable()
+})
+
+
+/**
+ * @summary What would be deleted
+ */
+export const getAlertRetentionPreviewQueryDaysMin = 30;
+export const getAlertRetentionPreviewQueryDaysMax = 3650;
+
+export const GetAlertRetentionPreviewQueryParams = zod.object({
+  "days": zod.coerce.number().min(getAlertRetentionPreviewQueryDaysMin).max(getAlertRetentionPreviewQueryDaysMax)
+})
+
+export const GetAlertRetentionPreviewResponse = zod.object({
+  "deleted": zod.number(),
+  "unresolvedSerious": zod.number().describe('Deleted alerts that are critical or high and not resolved'),
+  "keptForIncidents": zod.number()
+})
+
+
+/**
  * @summary Current security posture score
  */
 export const GetSecurityScoreResponse = zod.object({
