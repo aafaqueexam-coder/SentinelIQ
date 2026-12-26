@@ -1,8 +1,9 @@
 import { Router } from "express";
 import { db } from "@workspace/db";
-import { getOrgId } from "../middlewares/currentUser";
+import { getCurrentUser, getOrgId } from "../middlewares/currentUser";
 import { alertsTable, alertAnalysesTable, incidentsTable, type AlertAnalysis } from "@workspace/db";
 import { eq, and, desc, sql } from "drizzle-orm";
+import { describeChange, quote, recordChange } from "../lib/auditLog";
 import { getAI } from "../lib/ai";
 import { moveAlerts } from "../lib/incidentAlerts";
 
@@ -86,16 +87,26 @@ router.patch("/alerts/:id", async (req, res) => {
       res.status(400).json({ error: "falsePositive must be true or false" });
       return;
     }
+    let incidentTitle = "";
     if (incidentId) {
-      const [incident] = typeof incidentId !== "string" ? [] : await db.select({ id: incidentsTable.id }).from(incidentsTable)
+      const [incident] = typeof incidentId !== "string" ? [] : await db.select({ title: incidentsTable.title }).from(incidentsTable)
         .where(and(eq(incidentsTable.id, incidentId), eq(incidentsTable.organizationId, orgId)));
       if (!incident) { res.status(400).json({ error: "Incident not found" }); return; }
+      incidentTitle = incident.title;
     }
     const isThisAlert = and(eq(alertsTable.id, req.params.id), eq(alertsTable.organizationId, orgId));
     const updated = await db.transaction(async (tx) => {
+      const [before] = await tx.select().from(alertsTable).where(isThisAlert).for("update");
+      if (!before) return undefined;
       if (incidentId !== undefined) await moveAlerts(tx, orgId, [req.params.id], incidentId as string | null);
       if (status !== undefined || falsePositive !== undefined) await tx.update(alertsTable).set({ status, falsePositive }).where(isThisAlert);
       const [alert] = await tx.select().from(alertsTable).where(isThisAlert);
+      const changes = [
+        ...describeChange("the status", before.status, alert.status),
+        ...describeChange("false positive", before.falsePositive ? "yes" : "no", alert.falsePositive ? "yes" : "no"),
+        ...(alert.incidentId === before.incidentId ? [] : [alert.incidentId ? `now part of incident ${quote(incidentTitle)}` : "taken out of its incident"]),
+      ];
+      if (changes.length) await recordChange(tx, getCurrentUser(req), { category: "alerts", message: `changed the alert ${quote(alert.ruleName)} on ${alert.agentName}: ${changes.join(", ")}`, targetId: alert.id });
       return alert;
     });
     if (!updated) { res.status(404).json({ error: "Alert not found" }); return; }

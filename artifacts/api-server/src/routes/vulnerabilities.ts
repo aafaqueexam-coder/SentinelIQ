@@ -1,8 +1,9 @@
 import { Router } from "express";
 import { db } from "@workspace/db";
-import { getOrgId } from "../middlewares/currentUser";
+import { getCurrentUser, getOrgId } from "../middlewares/currentUser";
 import { vulnerabilitiesTable } from "@workspace/db";
 import { eq, and, sql, desc } from "drizzle-orm";
+import { describeChange, describeHiddenChange, recordChange } from "../lib/auditLog";
 
 const router = Router();
 function fmt(v: any) { return { ...v, detectedAt: v.detectedAt.toISOString(), patchedAt: v.patchedAt?.toISOString() ?? null }; }
@@ -91,7 +92,18 @@ router.patch("/vulnerabilities/:id", async (req, res) => {
       updates.patchedAt = status === "fixed" ? new Date() : null;
     }
     if (remediationNote) updates.remediationNote = remediationNote;
-    const [updated] = await db.update(vulnerabilitiesTable).set(updates).where(and(eq(vulnerabilitiesTable.id, req.params.id), eq(vulnerabilitiesTable.organizationId, getOrgId(req)))).returning();
+    const isThisVulnerability = and(eq(vulnerabilitiesTable.id, req.params.id), eq(vulnerabilitiesTable.organizationId, getOrgId(req)));
+    const updated = await db.transaction(async (tx) => {
+      const [before] = await tx.select().from(vulnerabilitiesTable).where(isThisVulnerability).for("update");
+      if (!before) return undefined;
+      const [after] = await tx.update(vulnerabilitiesTable).set(updates).where(isThisVulnerability).returning();
+      const changes = [
+        ...describeChange("the status", before.status, after.status),
+        ...describeHiddenChange("the remediation note", before.remediationNote, after.remediationNote),
+      ];
+      if (changes.length) await recordChange(tx, getCurrentUser(req), { category: "vulnerabilities", message: `changed ${after.cveId} on ${after.agentName}: ${changes.join(", ")}`, targetId: after.id });
+      return after;
+    });
     if (!updated) { res.status(404).json({ error: "Vulnerability not found" }); return; }
     res.json(fmt(updated));
   } catch (err) {

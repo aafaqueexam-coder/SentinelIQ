@@ -1,8 +1,9 @@
 import { Router } from "express";
 import { db } from "@workspace/db";
-import { getOrgId, requireRole } from "../middlewares/currentUser";
+import { getCurrentUser, getOrgId, requireRole } from "../middlewares/currentUser";
 import { reportsTable } from "@workspace/db";
 import { eq, and, desc } from "drizzle-orm";
+import { recordChange } from "../lib/auditLog";
 
 const router = Router();
 function fmt(r: any) { return { ...r, createdAt: r.createdAt.toISOString(), generatedAt: r.generatedAt?.toISOString() ?? null }; }
@@ -22,9 +23,13 @@ router.post("/reports", async (req, res) => {
   try {
     const orgId = getOrgId(req);
     const { type, period } = req.body;
-    const [report] = await db.insert(reportsTable).values({
-      organizationId: orgId, type: type ?? "daily", period: period ?? new Date().toISOString().split("T")[0], status: "generating",
-    }).returning();
+    const report = await db.transaction(async (tx) => {
+      const [created] = await tx.insert(reportsTable).values({
+        organizationId: orgId, type: type ?? "daily", period: period ?? new Date().toISOString().split("T")[0], status: "generating",
+      }).returning();
+      await recordChange(tx, getCurrentUser(req), { category: "reports", message: `created the ${created.type} report for ${created.period}`, targetId: created.id });
+      return created;
+    });
     setTimeout(async () => {
       await db.update(reportsTable).set({ status: "ready", generatedAt: new Date() }).where(eq(reportsTable.id, report.id));
     }, 3000);
@@ -48,7 +53,10 @@ router.get("/reports/:id", async (req, res) => {
 
 router.delete("/reports/:id", requireRole("manager"), async (req, res) => {
   try {
-    await db.delete(reportsTable).where(and(eq(reportsTable.id, req.params.id), eq(reportsTable.organizationId, getOrgId(req))));
+    await db.transaction(async (tx) => {
+      const [removed] = await tx.delete(reportsTable).where(and(eq(reportsTable.id, req.params.id), eq(reportsTable.organizationId, getOrgId(req)))).returning();
+      if (removed) await recordChange(tx, getCurrentUser(req), { category: "reports", message: `deleted the ${removed.type} report for ${removed.period}`, targetId: removed.id });
+    });
     res.status(204).send();
   } catch (err) {
     req.log.error(err);

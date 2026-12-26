@@ -72,6 +72,28 @@ export interface OrganizationUpdate {
   plan?: string;
 }
 
+export interface AuditLogEntry {
+  id: string;
+  /**
+   * Null when SentinelIQ did it by itself
+   * @nullable
+   */
+  userId: string | null;
+  userName: string;
+  /** @nullable */
+  userEmail: string | null;
+  category: string;
+  message: string;
+  /** @nullable */
+  targetId: string | null;
+  createdAt: string;
+}
+
+export interface AuditLog {
+  items: AuditLogEntry[];
+  total: number;
+}
+
 export interface AlertRetention {
   /**
    * Null keeps alerts forever
@@ -633,6 +655,27 @@ export type GetAlertRetentionPreviewParams = {
  */
 days: number;
 };
+
+export type GetAuditLogParams = {
+category?: GetAuditLogCategory;
+limit?: number;
+offset?: number;
+};
+
+export type GetAuditLogCategory = typeof GetAuditLogCategory[keyof typeof GetAuditLogCategory];
+
+
+export const GetAuditLogCategory = {
+  alerts: 'alerts',
+  incidents: 'incidents',
+  vulnerabilities: 'vulnerabilities',
+  people: 'people',
+  connections: 'connections',
+  settings: 'settings',
+  notifications: 'notifications',
+  reports: 'reports',
+  'rule-tuning': 'rule-tuning',
+} as const;
 
 export type GetThreatTrendsParams = {
 days?: number;

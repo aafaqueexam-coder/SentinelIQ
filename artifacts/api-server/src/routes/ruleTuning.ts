@@ -1,9 +1,10 @@
 import { Router } from "express";
 import { db } from "@workspace/db";
-import { getOrgId, requireRole } from "../middlewares/currentUser";
+import { getOrgId, getCurrentUser, requireRole } from "../middlewares/currentUser";
 import { ruleTuningRecommendationsTable } from "@workspace/db";
 import { eq, desc } from "drizzle-orm";
 import { runRuleTuningJob } from "../jobs/ruleTuningJob";
+import { recordChange } from "../lib/auditLog";
 
 const router = Router();
 
@@ -64,6 +65,7 @@ router.post("/rule-tuning/run", requireRole("manager"), async (req, res) => {
     const orgId = getOrgId(req);
     req.log.info({ orgId }, "Manual rule tuning job triggered");
 
+    await db.transaction((tx) => recordChange(tx, getCurrentUser(req), { category: "rule-tuning", message: "started rule tuning" }));
     const result = await runRuleTuningJob(orgId, "manual");
 
     res.json({

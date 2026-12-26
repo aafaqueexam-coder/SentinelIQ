@@ -2,6 +2,7 @@ import { alertRetentionTable, alertsTable, db, type AlertRetention } from "@work
 import { and, eq, isNotNull, lt, sql } from "drizzle-orm";
 import { Router } from "express";
 import { expiredAlerts, nextRun } from "../jobs/alertRetention";
+import { describeChange, recordChange } from "../lib/auditLog";
 import { getCurrentUser, getOrgId, requireRole } from "../middlewares/currentUser";
 
 const router = Router();
@@ -12,6 +13,8 @@ const DAYS_ERROR = `Days must be a whole number from ${MIN_DAYS} to ${MAX_DAYS}`
 
 const isValid = (days: unknown): days is number =>
   typeof days === "number" && Number.isInteger(days) && days >= MIN_DAYS && days <= MAX_DAYS;
+
+const formatDays = (days?: number | null) => (days ? `${days} days` : "forever");
 
 const format = (settings?: AlertRetention) => ({
   alertDays: settings?.alertDays ?? null,
@@ -36,10 +39,15 @@ router.put("/alert-retention", requireRole("admin"), async (req, res) => {
     if (alertDays !== null && !isValid(alertDays)) { res.status(400).json({ error: DAYS_ERROR }); return; }
     const organizationId = getOrgId(req);
     const changes = { alertDays, nextRunAt: alertDays === null ? null : nextRun() };
-    const [saved] = await db.insert(alertRetentionTable).values({ organizationId, ...changes })
-      .onConflictDoUpdate({ target: alertRetentionTable.organizationId, set: { ...changes, updatedAt: new Date() } })
-      .returning();
-    req.log.info({ organizationId, alertDays, userId: getCurrentUser(req).id }, "Alert retention changed");
+    const saved = await db.transaction(async (tx) => {
+      const [before] = await tx.select().from(alertRetentionTable).where(eq(alertRetentionTable.organizationId, organizationId)).for("update");
+      const [after] = await tx.insert(alertRetentionTable).values({ organizationId, ...changes })
+        .onConflictDoUpdate({ target: alertRetentionTable.organizationId, set: { ...changes, updatedAt: new Date() } })
+        .returning();
+      const change = describeChange("how long alerts are kept", formatDays(before?.alertDays), formatDays(alertDays));
+      if (change.length) await recordChange(tx, getCurrentUser(req), { category: "settings", message: `changed ${change[0]}` });
+      return after;
+    });
     res.json(format(saved));
   } catch (err) {
     req.log.error(err);

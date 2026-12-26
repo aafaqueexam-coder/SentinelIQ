@@ -1,8 +1,9 @@
 import { Router } from "express";
 import { db } from "@workspace/db";
-import { getOrgId, requireRole } from "../middlewares/currentUser";
+import { getCurrentUser, getOrgId, requireRole } from "../middlewares/currentUser";
 import { vulnerabilitiesTable, wazuhAgentsTable, wazuhConnectionsTable, type WazuhConnection } from "@workspace/db";
 import { eq, and } from "drizzle-orm";
+import { describeChange, describeHiddenChange, quote, recordChange } from "../lib/auditLog";
 import { encryptCredential, EncryptionKeyMissingError } from "../lib/credentials";
 import { checkWazuhAccess } from "../lib/wazuhClient";
 import { parseCertificate, WazuhError } from "../lib/wazuhHttp";
@@ -61,6 +62,22 @@ function parseIndexerSettings(body: any, current: WazuhConnection | null): Parti
   };
 }
 
+function describeConnectionChanges(before: WazuhConnection, after: WazuhConnection): string[] {
+  return [
+    ...describeChange("the name", before.name, after.name),
+    ...describeChange("the address", before.apiUrl, after.apiUrl),
+    ...describeChange("the username", before.username, after.username),
+    ...describeHiddenChange("the password", before.encryptedPassword, after.encryptedPassword),
+    ...describeHiddenChange("the certificate", before.caCertificate, after.caCertificate),
+    ...describeChange("the indexer address", before.indexerUrl, after.indexerUrl),
+    ...describeChange("the indexer username", before.indexerUsername, after.indexerUsername),
+    ...describeHiddenChange("the indexer password", before.encryptedIndexerPassword, after.encryptedIndexerPassword),
+    ...describeHiddenChange("the indexer certificate", before.indexerCaCertificate, after.indexerCaCertificate),
+    ...describeChange("the lowest alert level", before.alertMinLevel, after.alertMinLevel),
+    ...describeChange("the seconds between syncs", before.syncInterval, after.syncInterval),
+  ];
+}
+
 router.get("/wazuh-connections", requireRole("admin"), async (req, res) => {
   try {
     const orgId = getOrgId(req);
@@ -77,11 +94,16 @@ router.post("/wazuh-connections", requireRole("admin"), async (req, res) => {
     const orgId = getOrgId(req);
     const { name, apiUrl, username, password, syncInterval } = req.body;
     if (typeof password !== "string" || !password) { res.status(400).json({ error: "A password is required" }); return; }
-    const [conn] = await db.insert(wazuhConnectionsTable).values({
+    const values = {
       organizationId: orgId, name, apiUrl: parseApiUrl(apiUrl), username, encryptedPassword: encryptCredential(password),
       caCertificate: parseOptionalCertificate(req.body.caCertificate) ?? null, syncInterval: syncInterval ?? 300, status: "pending",
       ...parseIndexerSettings(req.body, null),
-    }).returning();
+    };
+    const conn = await db.transaction(async (tx) => {
+      const [created] = await tx.insert(wazuhConnectionsTable).values(values).returning();
+      await recordChange(tx, getCurrentUser(req), { category: "connections", message: `added the Wazuh connection ${quote(created.name)} to ${created.apiUrl}`, targetId: created.id });
+      return created;
+    });
     res.status(201).json(fmt(conn));
   } catch (err) {
     if (err instanceof WazuhError) { res.status(400).json({ error: err.message }); return; }
@@ -130,8 +152,11 @@ router.patch("/wazuh-connections/:id", requireRole("admin"), async (req, res) =>
     if (syncInterval) updates.syncInterval = syncInterval;
     const updated = await db.transaction(async (tx) => {
       const [connection] = await tx.update(wazuhConnectionsTable).set(updates).where(and(eq(wazuhConnectionsTable.id, current.id), eq(wazuhConnectionsTable.organizationId, getOrgId(req)))).returning();
+      if (!connection) return undefined;
+      const changes = describeConnectionChanges(current, connection);
+      if (changes.length) await recordChange(tx, getCurrentUser(req), { category: "connections", message: `changed the Wazuh connection ${quote(current.name)}: ${changes.join(", ")}`, targetId: current.id });
       // Without an indexer they would never be updated again, and stay open forever
-      if (connection && !connection.indexerUrl) await tx.delete(vulnerabilitiesTable).where(eq(vulnerabilitiesTable.connectionId, connection.id));
+      if (!connection.indexerUrl) await tx.delete(vulnerabilitiesTable).where(eq(vulnerabilitiesTable.connectionId, connection.id));
       return connection;
     });
     if (!updated) { res.status(404).json({ error: "Connection not found" }); return; }
@@ -151,7 +176,8 @@ router.delete("/wazuh-connections/:id", requireRole("admin"), async (req, res) =
   try {
     const orgId = getOrgId(req);
     await db.transaction(async (tx) => {
-      await tx.delete(wazuhConnectionsTable).where(and(eq(wazuhConnectionsTable.id, req.params.id), eq(wazuhConnectionsTable.organizationId, orgId)));
+      const [removed] = await tx.delete(wazuhConnectionsTable).where(and(eq(wazuhConnectionsTable.id, req.params.id), eq(wazuhConnectionsTable.organizationId, orgId))).returning();
+      if (removed) await recordChange(tx, getCurrentUser(req), { category: "connections", message: `removed the Wazuh connection ${quote(removed.name)} to ${removed.apiUrl}`, targetId: removed.id });
       await tx.delete(wazuhAgentsTable).where(and(eq(wazuhAgentsTable.connectionId, req.params.id), eq(wazuhAgentsTable.organizationId, orgId)));
       await tx.delete(vulnerabilitiesTable).where(and(eq(vulnerabilitiesTable.connectionId, req.params.id), eq(vulnerabilitiesTable.organizationId, orgId)));
     });
