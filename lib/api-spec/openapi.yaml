@@ -1840,30 +1840,38 @@ components:
     # ─── Notification Channels ───────────────────────────────────────────────
     NotificationChannel:
       type: object
-      required: [id, name, type, enabled, createdAt]
+      required: [id, name, type, enabled, hasUrl, alertMinSeverity, sendsIncidents, lastSentAt, lastError, createdAt]
       properties:
         id: { type: string }
         name: { type: string }
         type: { type: string }
         enabled: { type: boolean }
-        config: { type: object }
+        hasUrl: { type: boolean, description: "The link itself is never returned" }
+        alertMinSeverity: { type: ["string", "null"], enum: [critical, high, null], description: The least serious alerts to send. Empty means none }
+        sendsIncidents: { type: boolean }
+        lastSentAt: { type: ["string", "null"] }
+        lastError: { type: ["string", "null"] }
         createdAt: { type: string }
 
     NotificationChannelInput:
       type: object
-      required: [name, type, config]
+      required: [name, type, url]
       properties:
         name: { type: string }
-        type: { type: string }
-        config: { type: object }
+        type: { type: string, enum: [slack, teams] }
+        url: { type: string, description: Webhook link }
         enabled: { type: boolean }
+        alertMinSeverity: { type: ["string", "null"], enum: [critical, high, null], description: The least serious alerts to send. Empty means none }
+        sendsIncidents: { type: boolean }
 
     NotificationChannelUpdate:
       type: object
       properties:
         name: { type: string }
+        url: { type: string, description: Webhook link }
         enabled: { type: boolean }
-        config: { type: object }
+        alertMinSeverity: { type: ["string", "null"], enum: [critical, high, null], description: The least serious alerts to send. Empty means none }
+        sendsIncidents: { type: boolean }
 
     # ─── Entity AI Analysis ──────────────────────────────────────────────────
     EntityAIAnalysis:

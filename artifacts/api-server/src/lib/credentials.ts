@@ -50,7 +50,7 @@ export function decryptCredential(stored: string): string {
 /** Encrypts Wazuh passwords saved in plain text by earlier versions. Safe to run repeatedly. */
 export async function encryptLegacyCredentials(): Promise<void> {
   if (!key) {
-    logger.warn("CREDENTIALS_ENCRYPTION_KEY is not set: Wazuh passwords cannot be saved");
+    logger.warn("CREDENTIALS_ENCRYPTION_KEY is not set: Wazuh passwords and webhook links cannot be saved");
     return;
   }
   const rows = await db

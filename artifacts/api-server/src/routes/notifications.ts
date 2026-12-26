@@ -1,84 +1,161 @@
-import { Router } from "express";
-import { db } from "@workspace/db";
-import { getCurrentUser, getOrgId, requireRole } from "../middlewares/currentUser";
-import { notificationChannelsTable } from "@workspace/db";
-import { eq, and } from "drizzle-orm";
+import { ALERT_MIN_SEVERITIES, db, notificationChannelsTable, notificationQueueTable, type NotificationChannel } from "@workspace/db";
+import { and, eq } from "drizzle-orm";
+import { Router, type Request, type Response } from "express";
+import { sendToChannel } from "../jobs/notifications";
 import { describeChange, describeHiddenChange, quote, recordChange } from "../lib/auditLog";
+import { encryptCredential, EncryptionKeyMissingError } from "../lib/credentials";
+import { TEST_NOTIFICATION } from "../lib/notificationMessage";
+import { isChannelType, parseWebhookUrl, WebhookError } from "../lib/webhook";
+import { getCurrentUser, getOrgId, requireRole } from "../middlewares/currentUser";
 
 const router = Router();
-function fmt(c: any) { return { ...c, createdAt: c.createdAt.toISOString() }; }
+const MAX_NAME_LENGTH = 100;
+
+class InvalidRequestError extends Error {}
+
+/** The link works like a password, so it never leaves the server. */
+const format = (channel: NotificationChannel) => ({
+  id: channel.id,
+  name: channel.name,
+  type: channel.type,
+  enabled: channel.enabled,
+  hasUrl: channel.encryptedUrl !== null,
+  alertMinSeverity: channel.alertMinSeverity,
+  sendsIncidents: channel.sendsIncidents,
+  lastSentAt: channel.lastSentAt?.toISOString() ?? null,
+  lastError: channel.lastError,
+  createdAt: channel.createdAt.toISOString(),
+});
+
+const isThisChannel = (req: Request<{ id: string }>) =>
+  and(eq(notificationChannelsTable.id, req.params.id), eq(notificationChannelsTable.organizationId, getOrgId(req)));
+
+function readName(value: unknown): string {
+  const name = typeof value === "string" ? value.trim() : "";
+  if (!name || name.length > MAX_NAME_LENGTH) throw new InvalidRequestError(`A name needs between 1 and ${MAX_NAME_LENGTH} characters`);
+  return name;
+}
+
+/** Checks the settings that can be left out. */
+function readOptions(body: Record<string, unknown>) {
+  const { enabled, sendsIncidents, alertMinSeverity } = body;
+  for (const [field, value] of Object.entries({ enabled, sendsIncidents })) {
+    if (value !== undefined && typeof value !== "boolean") throw new InvalidRequestError(`${field} must be true or false`);
+  }
+  if (alertMinSeverity !== undefined && alertMinSeverity !== null && !(ALERT_MIN_SEVERITIES as readonly unknown[]).includes(alertMinSeverity)) {
+    throw new InvalidRequestError(`alertMinSeverity must be empty or one of: ${ALERT_MIN_SEVERITIES.join(", ")}`);
+  }
+  return { enabled, sendsIncidents, alertMinSeverity } as Partial<Pick<NotificationChannel, "enabled" | "sendsIncidents" | "alertMinSeverity">>;
+}
+
+function handleError(err: unknown, req: Request<any>, res: Response, message: string): void {
+  if (err instanceof InvalidRequestError || err instanceof WebhookError) { res.status(400).json({ error: err.message }); return; }
+  if (err instanceof EncryptionKeyMissingError) {
+    res.status(503).json({ error: "Set CREDENTIALS_ENCRYPTION_KEY on the server before saving webhook links" });
+    return;
+  }
+  req.log.error(err);
+  res.status(500).json({ error: message });
+}
 
 router.get("/notification-channels", requireRole("manager"), async (req, res) => {
   try {
-    const orgId = getOrgId(req);
-    const channels = await db.select().from(notificationChannelsTable).where(eq(notificationChannelsTable.organizationId, orgId));
-    res.json(channels.map(fmt));
+    const channels = await db.select().from(notificationChannelsTable)
+      .where(eq(notificationChannelsTable.organizationId, getOrgId(req))).orderBy(notificationChannelsTable.createdAt);
+    res.json(channels.map(format));
   } catch (err) {
-    req.log.error(err);
-    res.status(500).json({ error: "Failed to list channels" });
+    handleError(err, req, res, "Failed to list channels");
   }
 });
 
 router.post("/notification-channels", requireRole("manager"), async (req, res) => {
   try {
-    const orgId = getOrgId(req);
-    const { name, type, config, enabled } = req.body;
+    const body = req.body ?? {};
+    const { type } = body;
+    if (!isChannelType(type)) throw new InvalidRequestError("Type must be slack or teams");
+    const values = {
+      organizationId: getOrgId(req), type, name: readName(body.name), ...readOptions(body),
+      encryptedUrl: encryptCredential(parseWebhookUrl(type, body.url)),
+    };
     const channel = await db.transaction(async (tx) => {
-      const [created] = await tx.insert(notificationChannelsTable).values({ organizationId: orgId, name, type, config: config ?? {}, enabled: enabled ?? true }).returning();
+      const [created] = await tx.insert(notificationChannelsTable).values(values).returning();
       await recordChange(tx, getCurrentUser(req), { category: "notifications", message: `added the ${created.type} channel ${quote(created.name)}`, targetId: created.id });
       return created;
     });
-    res.status(201).json(fmt(channel));
+    res.status(201).json(format(channel));
   } catch (err) {
-    req.log.error(err);
-    res.status(500).json({ error: "Failed to create channel" });
+    handleError(err, req, res, "Failed to create channel");
   }
 });
 
-router.patch("/notification-channels/:id", requireRole("manager"), async (req, res) => {
+const yesOrNo = (value: boolean) => (value ? "yes" : "no");
+const describeSeverity = (severity: NotificationChannel["alertMinSeverity"]) => ({ critical: "critical", high: "critical and high", none: "none" })[severity ?? "none"];
+
+router.patch("/notification-channels/:id", requireRole("manager"), async (req: Request<{ id: string }>, res) => {
   try {
-    const { name, enabled, config } = req.body;
-    const updates: any = {};
-    if (name !== undefined) updates.name = name;
-    if (enabled !== undefined) updates.enabled = enabled;
-    if (config !== undefined) updates.config = config;
-    const isThisChannel = and(eq(notificationChannelsTable.id, req.params.id), eq(notificationChannelsTable.organizationId, getOrgId(req)));
+    const body = req.body ?? {};
+    const updates = { ...readOptions(body), ...(body.name !== undefined && { name: readName(body.name) }) };
     const updated = await db.transaction(async (tx) => {
-      const [before] = await tx.select().from(notificationChannelsTable).where(isThisChannel).for("update");
+      const [before] = await tx.select().from(notificationChannelsTable).where(isThisChannel(req)).for("update");
       if (!before) return undefined;
-      const [after] = await tx.update(notificationChannelsTable).set(updates).where(isThisChannel).returning();
+      if (body.url !== undefined && !isChannelType(before.type)) throw new InvalidRequestError("SentinelIQ cannot send to this kind of channel");
+      const newLink = body.url !== undefined && isChannelType(before.type)
+        ? { encryptedUrl: encryptCredential(parseWebhookUrl(before.type, body.url)), config: {}, lastError: null, nextAttemptAt: null }
+        : {};
+      const [after] = await tx.update(notificationChannelsTable).set({ ...updates, ...newLink, updatedAt: new Date() }).where(isThisChannel(req)).returning();
+      // Otherwise turning it on again would send old news
+      if (!after.enabled) await tx.delete(notificationQueueTable).where(eq(notificationQueueTable.channelId, after.id));
       const changes = [
         ...describeChange("the name", before.name, after.name),
-        ...describeChange("enabled", before.enabled ? "yes" : "no", after.enabled ? "yes" : "no"),
-        // These can hold webhook links, which work like passwords
-        ...describeHiddenChange("the settings", JSON.stringify(before.config), JSON.stringify(after.config)),
+        ...describeChange("enabled", yesOrNo(before.enabled), yesOrNo(after.enabled)),
+        ...describeChange("alerts", describeSeverity(before.alertMinSeverity), describeSeverity(after.alertMinSeverity)),
+        ...describeChange("incidents", yesOrNo(before.sendsIncidents), yesOrNo(after.sendsIncidents)),
+        ...describeHiddenChange("the link", before.encryptedUrl, after.encryptedUrl),
       ];
       if (changes.length) await recordChange(tx, getCurrentUser(req), { category: "notifications", message: `changed the channel ${quote(before.name)}: ${changes.join(", ")}`, targetId: before.id });
       return after;
     });
     if (!updated) { res.status(404).json({ error: "Channel not found" }); return; }
-    res.json(fmt(updated));
+    res.json(format(updated));
   } catch (err) {
-    req.log.error(err);
-    res.status(500).json({ error: "Failed to update channel" });
+    handleError(err, req, res, "Failed to update channel");
   }
 });
 
-router.delete("/notification-channels/:id", requireRole("manager"), async (req, res) => {
+router.delete("/notification-channels/:id", requireRole("manager"), async (req: Request<{ id: string }>, res) => {
   try {
     await db.transaction(async (tx) => {
-      const [removed] = await tx.delete(notificationChannelsTable).where(and(eq(notificationChannelsTable.id, req.params.id), eq(notificationChannelsTable.organizationId, getOrgId(req)))).returning();
-      if (removed) await recordChange(tx, getCurrentUser(req), { category: "notifications", message: `removed the ${removed.type} channel ${quote(removed.name)}`, targetId: removed.id });
+      const [removed] = await tx.delete(notificationChannelsTable).where(isThisChannel(req)).returning();
+      if (!removed) return;
+      await tx.delete(notificationQueueTable).where(eq(notificationQueueTable.channelId, removed.id));
+      await recordChange(tx, getCurrentUser(req), { category: "notifications", message: `removed the ${removed.type} channel ${quote(removed.name)}`, targetId: removed.id });
     });
     res.status(204).send();
   } catch (err) {
-    req.log.error(err);
-    res.status(500).json({ error: "Failed to delete channel" });
+    handleError(err, req, res, "Failed to delete channel");
   }
 });
 
-router.post("/notification-channels/:id/test", requireRole("manager"), async (_req, res) => {
-  res.json({ success: true, message: "Test notification sent successfully", latencyMs: 145 });
+router.post("/notification-channels/:id/test", requireRole("manager"), async (req: Request<{ id: string }>, res) => {
+  try {
+    const [channel] = await db.select().from(notificationChannelsTable).where(isThisChannel(req));
+    if (!channel) { res.status(404).json({ error: "Channel not found" }); return; }
+    if (!channel.encryptedUrl) { res.json({ success: false, message: "Enter a webhook link first." }); return; }
+    const startedAt = Date.now();
+    try {
+      await sendToChannel(channel, TEST_NOTIFICATION);
+    } catch (err) {
+      if (!(err instanceof WebhookError)) throw err;
+      res.json({ success: false, message: err.message });
+      return;
+    }
+    // It works again, so waiting messages can go out right away
+    await db.update(notificationChannelsTable).set({ lastError: null, nextAttemptAt: null }).where(isThisChannel(req));
+    // Teams accepts a message before it knows whether it can post it
+    res.json({ success: true, message: "Sent. Check that the message arrived in your channel.", latencyMs: Date.now() - startedAt });
+  } catch (err) {
+    handleError(err, req, res, "Failed to test the channel");
+  }
 });
 
 export default router;

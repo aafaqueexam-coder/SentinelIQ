@@ -15,7 +15,7 @@ import {
   Settings,
   SlidersHorizontal
 } from "lucide-react";
-import { canSeeActivityLog } from "@/lib/permissions";
+import { canOpenSettings, canSeeActivityLog } from "@/lib/permissions";
 
 export default function Layout({ children }: { children: React.ReactNode }) {
   const [location] = useLocation();
@@ -55,7 +55,7 @@ export default function Layout({ children }: { children: React.ReactNode }) {
             );
           })}
         </div>
-        {me?.role === "admin" && (
+        {canOpenSettings(me?.role) && (
           <div className="p-4 border-t border-border">
             <Link href="/settings" className={`flex items-center gap-3 px-3 py-2 rounded-md transition-colors ${location.startsWith("/settings") ? "bg-primary/10 text-primary font-medium" : "text-muted-foreground hover:bg-accent hover:text-foreground"}`}>
               <Settings className="h-4 w-4" />

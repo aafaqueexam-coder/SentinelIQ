@@ -53,7 +53,7 @@ PostgreSQL database) and a free [Clerk](https://clerk.com) account.
 | `CLERK_PUBLISHABLE_KEY` | ✓ | Same key as below, read by the API |
 | `VITE_CLERK_PUBLISHABLE_KEY` | ✓ | Clerk frontend key |
 | `PLATFORM_ADMIN_EMAILS` | ✓ | Comma-separated emails of the first admins |
-| `CREDENTIALS_ENCRYPTION_KEY` | For Wazuh | Encrypts Wazuh passwords; create with `openssl rand -hex 32` and back it up |
+| `CREDENTIALS_ENCRYPTION_KEY` | For Wazuh and notifications | Encrypts Wazuh passwords and webhook links; create with `openssl rand -hex 32` and back it up |
 | `OPENAI_API_KEY` | — | Turns on OpenAI. Security data is sent to it, with known sensitive values [replaced](../README.md#-what-is-sent-to-openai) |
 
 ## Access
@@ -66,7 +66,7 @@ admins of every organization and pick one by adding `?orgId=` to API requests.
 |------|--------|
 | `auditor` | Read only, including the activity log |
 | `analyst` | Also work on alerts, incidents and vulnerabilities, use AI, create reports |
-| `manager` | Also run rule tuning, delete reports, manage notification channels |
+| `manager` | Also run rule tuning, delete reports, manage notifications under Settings |
 | `admin` | Also manage users, Wazuh connections, settings and organization details, and read the activity log |
 
 Only platform admins can create or delete organizations. Admins invite
@@ -100,6 +100,25 @@ Vulnerabilities need Wazuh 4.8 or later. The list is read every hour, or at once
 with Sync now. When Wazuh no longer reports a vulnerability, it is marked as
 fixed. When it reports it again, it is opened again. Vulnerabilities of
 computers that were removed from Wazuh are deleted here.
+
+## Notifications
+
+Under Settings, Notifications, add a channel with a webhook link:
+
+- **Slack:** create an app at [api.slack.com/apps](https://api.slack.com/apps),
+  turn on Incoming Webhooks and add one to your channel.
+- **Microsoft Teams:** in the Workflows app, create a workflow that posts to a
+  channel when a webhook request is received. Links from the older Incoming
+  Webhook connector do not work.
+
+Press Test and check that the message arrives. If a message cannot be sent,
+SentinelIQ tries again every 10 minutes for up to a day and shows the reason in
+the list. The server needs HTTPS access to `hooks.slack.com` or to
+`*.environment.api.powerplatform.com`.
+
+`CREDENTIALS_ENCRYPTION_KEY` must be set.
+
+## Updating
 
 After updating SentinelIQ, run the database step from Quick Start again. It adds
 any new columns.

@@ -620,32 +620,83 @@ export interface UserUpdate {
   name?: string;
 }
 
-export type NotificationChannelConfig = { [key: string]: unknown };
+export type NotificationChannelAlertMinSeverity = typeof NotificationChannelAlertMinSeverity[keyof typeof NotificationChannelAlertMinSeverity] | null;
+
+
+export const NotificationChannelAlertMinSeverity = {
+  critical: 'critical',
+  high: 'high',
+} as const;
 
 export interface NotificationChannel {
   id: string;
   name: string;
   type: string;
   enabled: boolean;
-  config?: NotificationChannelConfig;
+  /** The link itself is never returned */
+  hasUrl: boolean;
+  /**
+   * The least serious alerts to send. Empty means none
+   * @nullable
+   */
+  alertMinSeverity: NotificationChannelAlertMinSeverity;
+  sendsIncidents: boolean;
+  /** @nullable */
+  lastSentAt: string | null;
+  /** @nullable */
+  lastError: string | null;
   createdAt: string;
 }
 
-export type NotificationChannelInputConfig = { [key: string]: unknown };
+export type NotificationChannelInputType = typeof NotificationChannelInputType[keyof typeof NotificationChannelInputType];
+
+
+export const NotificationChannelInputType = {
+  slack: 'slack',
+  teams: 'teams',
+} as const;
+
+export type NotificationChannelInputAlertMinSeverity = typeof NotificationChannelInputAlertMinSeverity[keyof typeof NotificationChannelInputAlertMinSeverity] | null;
+
+
+export const NotificationChannelInputAlertMinSeverity = {
+  critical: 'critical',
+  high: 'high',
+} as const;
 
 export interface NotificationChannelInput {
   name: string;
-  type: string;
-  config: NotificationChannelInputConfig;
+  type: NotificationChannelInputType;
+  /** Webhook link */
+  url: string;
   enabled?: boolean;
+  /**
+   * The least serious alerts to send. Empty means none
+   * @nullable
+   */
+  alertMinSeverity?: NotificationChannelInputAlertMinSeverity;
+  sendsIncidents?: boolean;
 }
 
-export type NotificationChannelUpdateConfig = { [key: string]: unknown };
+export type NotificationChannelUpdateAlertMinSeverity = typeof NotificationChannelUpdateAlertMinSeverity[keyof typeof NotificationChannelUpdateAlertMinSeverity] | null;
+
+
+export const NotificationChannelUpdateAlertMinSeverity = {
+  critical: 'critical',
+  high: 'high',
+} as const;
 
 export interface NotificationChannelUpdate {
   name?: string;
+  /** Webhook link */
+  url?: string;
   enabled?: boolean;
-  config?: NotificationChannelUpdateConfig;
+  /**
+   * The least serious alerts to send. Empty means none
+   * @nullable
+   */
+  alertMinSeverity?: NotificationChannelUpdateAlertMinSeverity;
+  sendsIncidents?: boolean;
 }
 
 export type EntityAIAnalysisDetails = { [key: string]: unknown };

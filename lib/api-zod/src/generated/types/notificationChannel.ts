@@ -5,13 +5,24 @@
  * SOC Platform API
  * OpenAPI spec version: 0.1.0
  */
-import type { NotificationChannelConfig } from './notificationChannelConfig';
+import type { NotificationChannelAlertMinSeverity } from './notificationChannelAlertMinSeverity';
 
 export interface NotificationChannel {
   id: string;
   name: string;
   type: string;
   enabled: boolean;
-  config?: NotificationChannelConfig;
+  /** The link itself is never returned */
+  hasUrl: boolean;
+  /**
+   * The least serious alerts to send. Empty means none
+   * @nullable
+   */
+  alertMinSeverity: NotificationChannelAlertMinSeverity;
+  sendsIncidents: boolean;
+  /** @nullable */
+  lastSentAt: string | null;
+  /** @nullable */
+  lastError: string | null;
   createdAt: string;
 }
