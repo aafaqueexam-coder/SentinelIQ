@@ -64,10 +64,10 @@ admins of every organization and pick one by adding `?orgId=` to API requests.
 
 | Role | Can do |
 |------|--------|
-| `auditor` | Read only |
+| `auditor` | Read only, including the activity log |
 | `analyst` | Also work on alerts, incidents and vulnerabilities, use AI, create reports |
 | `manager` | Also run rule tuning, delete reports, manage notification channels |
-| `admin` | Also manage users, Wazuh connections and organization details |
+| `admin` | Also manage users, Wazuh connections, settings and organization details, and read the activity log |
 
 Only platform admins can create or delete organizations. Admins invite
 people under Settings. No email is sent, so tell them to sign up themselves.

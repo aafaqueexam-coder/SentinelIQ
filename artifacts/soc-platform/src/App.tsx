@@ -22,6 +22,7 @@ import Compliance from "@/pages/compliance";
 import Reports from "@/pages/reports";
 import AiAssistant from "@/pages/ai-assistant";
 import RuleTuning from "@/pages/rule-tuning";
+import ActivityLog from "@/pages/activity-log";
 import Settings from "@/pages/settings";
 
 const queryClient = new QueryClient({
@@ -183,6 +184,7 @@ function ClerkProviderWithRoutes() {
           <Route path="/reports" component={() => <ProtectedRoute component={Reports} />} />
           <Route path="/ai-assistant" component={() => <ProtectedRoute component={AiAssistant} />} />
           <Route path="/rule-tuning" component={() => <ProtectedRoute component={RuleTuning} />} />
+          <Route path="/activity-log" component={() => <ProtectedRoute component={ActivityLog} />} />
           <Route path="/settings/:tab?"><ProtectedRoute component={Settings} /></Route>
           
           <Route component={NotFound} />

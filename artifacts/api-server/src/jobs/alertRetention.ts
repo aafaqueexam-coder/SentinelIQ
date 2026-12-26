@@ -1,5 +1,6 @@
 import { alertAnalysesTable, alertRetentionTable, alertsTable, db, type AlertRetention } from "@workspace/db";
 import { and, eq, inArray, isNotNull, isNull, lt, lte } from "drizzle-orm";
+import { recordAutomaticChange } from "../lib/auditLog";
 import { logger } from "../lib/logger";
 
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -52,10 +53,13 @@ async function deleteExpired({ organizationId, alertDays }: AlertRetention): Pro
     deleted += count ?? 0;
     if (!count) break;
   }
-  await db
-    .update(alertRetentionTable)
-    .set({ lastRunAt: new Date(), lastDeletedCount: deleted })
-    .where(eq(alertRetentionTable.organizationId, organizationId));
+  await db.transaction(async (tx) => {
+    await tx
+      .update(alertRetentionTable)
+      .set({ lastRunAt: new Date(), lastDeletedCount: deleted })
+      .where(eq(alertRetentionTable.organizationId, organizationId));
+    if (deleted) await recordAutomaticChange(tx, organizationId, { category: "alerts", message: `deleted ${deleted} ${deleted === 1 ? "alert" : "alerts"} older than ${alertDays} days` });
+  });
   logger.info({ organizationId, alertDays, deleted }, "Old alerts deleted");
 }
 

@@ -2,6 +2,7 @@ import type { Request, RequestHandler } from "express";
 import { clerkClient, getAuth } from "@clerk/express";
 import { db, usersTable, type User } from "@workspace/db";
 import { eq, sql } from "drizzle-orm";
+import { recordChange } from "../lib/auditLog";
 
 /** Roles from least to most powerful. Each role can do everything the previous ones can. */
 export const ROLES = ["auditor", "analyst", "manager", "admin"] as const;
@@ -38,6 +39,13 @@ function isPlatformAdminEmail(email: string): boolean {
     .includes(email.toLowerCase());
 }
 
+async function recordFirstSignIn(tx: Parameters<typeof recordChange>[0], user: User): Promise<void> {
+  if (!user.organizationId) return;
+  await recordChange(tx, { organizationId: user.organizationId, record: user }, {
+    category: "people", message: `signed in for the first time, as ${user.role}`, targetId: user.id,
+  });
+}
+
 /**
  * First sign-in: match the Clerk account to its invite by verified email.
  * Returns undefined when the person was never invited.
@@ -54,17 +62,25 @@ async function linkFirstSignIn(clerkId: string): Promise<User | undefined> {
     if (invite.id === clerkId) return invite;
     // Clerk ids start with "user_": this row already belongs to another account
     if (invite.id.startsWith("user_")) return undefined;
-    const [linked] = await db
-      .update(usersTable)
-      .set({ id: clerkId, name: invite.name ?? clerkUser.fullName })
-      .where(eq(usersTable.id, invite.id))
-      .returning();
+    const linked = await db.transaction(async (tx) => {
+      const [user] = await tx
+        .update(usersTable)
+        .set({ id: clerkId, name: invite.name ?? clerkUser.fullName })
+        .where(eq(usersTable.id, invite.id))
+        .returning();
+      if (user) await recordFirstSignIn(tx, user);
+      return user;
+    });
     if (linked) return linked;
   } else if (isPlatformAdminEmail(email)) {
-    await db
-      .insert(usersTable)
-      .values({ id: clerkId, email, name: clerkUser.fullName, role: "admin", organizationId: DEFAULT_ORG_ID })
-      .onConflictDoNothing();
+    await db.transaction(async (tx) => {
+      const [user] = await tx
+        .insert(usersTable)
+        .values({ id: clerkId, email, name: clerkUser.fullName, role: "admin", organizationId: DEFAULT_ORG_ID })
+        .onConflictDoNothing()
+        .returning();
+      if (user) await recordFirstSignIn(tx, user);
+    });
   }
   // Also covers a parallel request having created or linked the row first
   const [user] = await db.select().from(usersTable).where(eq(usersTable.id, clerkId));
@@ -118,6 +134,14 @@ function deny(res: Parameters<RequestHandler>[1]): void {
 export function requireRole(minimum: Role): RequestHandler<any> {
   return (req, res, next) => {
     if (ROLES.indexOf(getCurrentUser(req).role) < ROLES.indexOf(minimum)) return deny(res);
+    next();
+  };
+}
+
+/** For pages that do not follow the order of the roles. */
+export function requireOneOfRoles(...allowed: Role[]): RequestHandler<any> {
+  return (req, res, next) => {
+    if (!allowed.includes(getCurrentUser(req).role)) return deny(res);
     next();
   };
 }

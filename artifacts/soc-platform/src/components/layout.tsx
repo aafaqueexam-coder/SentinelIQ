@@ -11,9 +11,11 @@ import {
   CheckSquare, 
   FileText, 
   Bot,
+  History,
   Settings,
   SlidersHorizontal
 } from "lucide-react";
+import { canSeeActivityLog } from "@/lib/permissions";
 
 export default function Layout({ children }: { children: React.ReactNode }) {
   const [location] = useLocation();
@@ -30,6 +32,7 @@ export default function Layout({ children }: { children: React.ReactNode }) {
     { href: "/reports", label: "Reports", icon: FileText },
     { href: "/ai-assistant", label: "AI Assistant", icon: Bot },
     { href: "/rule-tuning", label: "Rule Tuning", icon: SlidersHorizontal },
+    ...(canSeeActivityLog(me?.role) ? [{ href: "/activity-log", label: "Activity Log", icon: History }] : []),
   ];
 
   return (

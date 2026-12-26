@@ -1,6 +1,7 @@
 import { Router } from "express";
 import { db } from "@workspace/db";
 import { getCurrentUser, getOrgId, type CurrentUser } from "../middlewares/currentUser";
+import { displayName, quote, recordChange } from "../lib/auditLog";
 import { moveAlerts } from "../lib/incidentAlerts";
 import { incidentsTable, incidentNotesTable, usersTable, type Incident } from "@workspace/db";
 import { eq, and, sql, desc } from "drizzle-orm";
@@ -20,10 +21,6 @@ function formatIncident(incident: Incident) {
     updatedAt: incident.updatedAt.toISOString(),
     resolvedAt: incident.resolvedAt?.toISOString() ?? null,
   };
-}
-
-function displayName(user: { name: string | null; email: string }): string {
-  return user.name ?? user.email;
 }
 
 function requireOneOf(value: unknown, allowed: string[], label: string): void {
@@ -119,8 +116,10 @@ router.post("/incidents", async (req, res) => {
         organizationId: orgId, title, description, priority: priority ?? "medium", ...assignee,
       }).returning();
       await tx.insert(incidentNotesTable).values(historyEntry(getCurrentUser(req), created.id, "created the incident"));
-      if (!alertIds.length) return created;
-      return { ...created, alertCount: await moveAlerts(tx, orgId, alertIds, created.id) };
+      const alertCount = alertIds.length ? await moveAlerts(tx, orgId, alertIds, created.id) : 0;
+      const withAlerts = alertCount ? ` with ${alertCount} ${alertCount === 1 ? "alert" : "alerts"}` : "";
+      await recordChange(tx, getCurrentUser(req), { category: "incidents", message: `created the incident ${quote(title)}${withAlerts}`, targetId: created.id });
+      return { ...created, alertCount };
     });
     res.status(201).json(formatIncident(incident));
   } catch (err) {
@@ -161,6 +160,7 @@ router.patch("/incidents/:id", async (req, res) => {
       if (status && status !== before.status) updates.resolvedAt = status === "resolved" ? new Date() : null;
       const [after] = await tx.update(incidentsTable).set(updates).where(isThisIncident).returning();
       await tx.insert(incidentNotesTable).values(historyEntry(getCurrentUser(req), before.id, change));
+      await recordChange(tx, getCurrentUser(req), { category: "incidents", message: `${change} (incident ${quote(before.title)})`, targetId: before.id });
       return after;
     });
     if (!updated) { res.status(404).json({ error: "Incident not found" }); return; }
@@ -180,12 +180,16 @@ router.post("/incidents/:id/notes", async (req, res) => {
       return;
     }
     const user = getCurrentUser(req);
-    const [incident] = await db.select({ id: incidentsTable.id }).from(incidentsTable)
+    const [incident] = await db.select({ title: incidentsTable.title }).from(incidentsTable)
       .where(and(eq(incidentsTable.id, req.params.id), eq(incidentsTable.organizationId, user.organizationId)));
     if (!incident) { res.status(404).json({ error: "Incident not found" }); return; }
-    const [note] = await db.insert(incidentNotesTable).values({
-      incidentId: req.params.id, organizationId: user.organizationId, content, authorId: user.id, authorName: displayName(user.record),
-    }).returning();
+    const note = await db.transaction(async (tx) => {
+      const [added] = await tx.insert(incidentNotesTable).values({
+        incidentId: req.params.id, organizationId: user.organizationId, content, authorId: user.id, authorName: displayName(user.record),
+      }).returning();
+      await recordChange(tx, user, { category: "incidents", message: `added a note to the incident ${quote(incident.title)}`, targetId: req.params.id });
+      return added;
+    });
     res.status(201).json({ ...note, createdAt: note.createdAt.toISOString() });
   } catch (err) {
     req.log.error(err);

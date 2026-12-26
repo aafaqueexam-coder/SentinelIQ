@@ -796,6 +796,33 @@ export const GetMitreTimelineResponse = zod.array(GetMitreTimelineResponseItem)
 
 
 /**
+ * @summary Who changed what
+ */
+export const getAuditLogQueryLimitDefault = 50;
+export const getAuditLogQueryOffsetDefault = 0;
+
+export const GetAuditLogQueryParams = zod.object({
+  "category": zod.enum(['alerts', 'incidents', 'vulnerabilities', 'people', 'connections', 'settings', 'notifications', 'reports', 'rule-tuning']).optional(),
+  "limit": zod.coerce.number().default(getAuditLogQueryLimitDefault),
+  "offset": zod.coerce.number().default(getAuditLogQueryOffsetDefault)
+})
+
+export const GetAuditLogResponse = zod.object({
+  "items": zod.array(zod.object({
+  "id": zod.string(),
+  "userId": zod.string().nullable().describe('Null when SentinelIQ did it by itself'),
+  "userName": zod.string(),
+  "userEmail": zod.string().nullable(),
+  "category": zod.string(),
+  "message": zod.string(),
+  "targetId": zod.string().nullable(),
+  "createdAt": zod.string()
+})),
+  "total": zod.number()
+})
+
+
+/**
  * @summary How long alerts are kept
  */
 export const GetAlertRetentionResponse = zod.object({

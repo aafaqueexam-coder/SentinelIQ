@@ -663,6 +663,28 @@ paths:
                 items:
                   $ref: "#/components/schemas/MitreTimelineEntry"
 
+  # ─── Activity Log ─────────────────────────────────────────────────────────
+  /audit-log:
+    get:
+      operationId: getAuditLog
+      tags: [users]
+      summary: Who changed what
+      parameters:
+        - name: category
+          in: query
+          schema:
+            type: string
+            enum: [alerts, incidents, vulnerabilities, people, connections, settings, notifications, reports, rule-tuning]
+        - { name: limit, in: query, schema: { type: integer, default: 50 } }
+        - { name: offset, in: query, schema: { type: integer, default: 0 } }
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AuditLog"
+
   # ─── Alert Retention ──────────────────────────────────────────────────────
   /alert-retention:
     get:
@@ -1204,6 +1226,29 @@ components:
       properties:
         name: { type: string }
         plan: { type: string }
+
+    # ─── Activity Log ───────────────────────────────────────────────────────
+    AuditLogEntry:
+      type: object
+      required: [id, userId, userName, userEmail, category, message, targetId, createdAt]
+      properties:
+        id: { type: string }
+        userId: { type: ["string", "null"], description: Null when SentinelIQ did it by itself }
+        userName: { type: string }
+        userEmail: { type: ["string", "null"] }
+        category: { type: string }
+        message: { type: string }
+        targetId: { type: ["string", "null"] }
+        createdAt: { type: string }
+
+    AuditLog:
+      type: object
+      required: [items, total]
+      properties:
+        items:
+          type: array
+          items: { $ref: "#/components/schemas/AuditLogEntry" }
+        total: { type: integer }
 
     # ─── Alert Retention ────────────────────────────────────────────────────
     AlertRetention:

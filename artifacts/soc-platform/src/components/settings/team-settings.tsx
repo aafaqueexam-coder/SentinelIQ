@@ -15,10 +15,10 @@ import { useToast } from "@/hooks/use-toast";
 import { apiErrorMessage } from "@/lib/api-error";
 
 const ROLES = [
-  { value: "auditor", label: "Auditor", description: "read only" },
+  { value: "auditor", label: "Auditor", description: "read only, including the activity log" },
   { value: "analyst", label: "Analyst", description: "also works on alerts, incidents and vulnerabilities" },
   { value: "manager", label: "Manager", description: "also runs rule tuning and manages reports and notifications" },
-  { value: "admin", label: "Admin", description: "also manages people and Wazuh connections" },
+  { value: "admin", label: "Admin", description: "also manages people, Wazuh connections and settings, and sees the activity log" },
 ];
 
 function RoleSelect({ id, label, value, onChange }: { id?: string; label?: string; value: string; onChange: (role: string) => void }) {
