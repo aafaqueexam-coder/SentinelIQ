@@ -2,6 +2,7 @@ import { Router, type IRouter } from "express";
 import healthRouter from "./health";
 import dashboardRouter from "./dashboard";
 import alertsRouter from "./alerts";
+import alertRetentionRouter from "./alertRetention";
 import agentsRouter from "./agents";
 import incidentsRouter from "./incidents";
 import vulnerabilitiesRouter from "./vulnerabilities";
@@ -28,6 +29,7 @@ router.use(requireAuth, loadCurrentUser, auditorsReadOnly);
 
 router.use(dashboardRouter);
 router.use(alertsRouter);
+router.use(alertRetentionRouter);
 router.use(agentsRouter);
 router.use(incidentsRouter);
 router.use(vulnerabilitiesRouter);

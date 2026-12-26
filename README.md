@@ -27,7 +27,7 @@ Instead of replacing security analysts, the platform gives them AI suggestions t
 - **MITRE ATT&CK:** heatmap of the techniques seen in your alerts, and AI analysis per technique
 - **Rule tuning:** recommendations on demand and daily at 02:00 for the default organization
 - **Access:** Clerk login, invites, four roles and separate organizations
-- **Settings (admins):** invite people, change roles, and save Wazuh connections with encrypted passwords
+- **Settings (admins):** invite people, change roles, and save Wazuh connections with encrypted passwords, and choose how long alerts are kept
 
 AI features use OpenAI when a key is set. Without one, they return general,
 rule-based text.
@@ -42,7 +42,7 @@ rule-based text.
 - The security score is a rough guide, not a recognized standard. It needs agents, alerts and vulnerabilities from Wazuh
 - Compliance is not measured
 - The MITRE heatmap shows what was seen, not which techniques Wazuh could detect
-- Collected alerts are never deleted automatically, so the database keeps growing
+- Collected alerts are kept forever until an admin turns on automatic deletion in Settings. Vulnerabilities, AI answers and incidents are never deleted automatically
 - Reports are only status records with no content
 - Notification channels can be saved, but nothing is sent. Their settings, such as webhook links, are not encrypted
 
@@ -188,7 +188,6 @@ See [docs/SETUP.md](docs/SETUP.md) for all settings and user roles.
 
 # 🛣 Roadmap
 
-- Deleting old alerts automatically
 - Audit trail of who changed what outside incidents
 - Approving, modifying or rejecting AI recommendations
 - Compliance checks

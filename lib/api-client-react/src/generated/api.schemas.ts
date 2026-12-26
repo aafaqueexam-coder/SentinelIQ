@@ -72,6 +72,37 @@ export interface OrganizationUpdate {
   plan?: string;
 }
 
+export interface AlertRetention {
+  /**
+   * Null keeps alerts forever
+   * @nullable
+   */
+  alertDays: number | null;
+  /** @nullable */
+  nextRunAt: string | null;
+  /** @nullable */
+  lastRunAt: string | null;
+  /** @nullable */
+  lastDeletedCount: number | null;
+}
+
+export interface AlertRetentionUpdate {
+  /**
+   * Null keeps alerts forever
+   * @minimum 30
+   * @maximum 3650
+   * @nullable
+   */
+  alertDays: number | null;
+}
+
+export interface AlertRetentionPreview {
+  deleted: number;
+  /** Deleted alerts that are critical or high and not resolved */
+  unresolvedSerious: number;
+  keptForIncidents: number;
+}
+
 export interface WazuhConnection {
   id: string;
   name: string;
@@ -594,6 +625,14 @@ export interface AiConversation {
   createdAt: string;
   updatedAt: string;
 }
+
+export type GetAlertRetentionPreviewParams = {
+/**
+ * @minimum 30
+ * @maximum 3650
+ */
+days: number;
+};
 
 export type GetThreatTrendsParams = {
 days?: number;

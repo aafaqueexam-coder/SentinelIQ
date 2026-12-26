@@ -29,12 +29,16 @@ import type {
   AlertAnalysis,
   AlertList,
   AlertStats,
+  AlertRetention,
+  AlertRetentionPreview,
+  AlertRetentionUpdate,
   AlertUpdate,
   AssetVulnerabilityGroup,
   ConnectionTestResult,
   DashboardMetrics,
   EntityAIAnalysis,
   GetMitreTimelineParams,
+  GetAlertRetentionPreviewParams,
   GetThreatTrendsParams,
   HealthStatus,
   Incident,
@@ -3088,6 +3092,238 @@ export function useGetMitreTimeline<TData = Awaited<ReturnType<typeof getMitreTi
  ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
 
   const queryOptions = getGetMitreTimelineQueryOptions(params,options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+
+
+
+
+
+
+export const getGetAlertRetentionUrl = () => {
+
+
+
+
+  return `/api/alert-retention`
+}
+
+/**
+ * @summary How long alerts are kept
+ */
+export const getAlertRetention = async ( options?: RequestInit): Promise<AlertRetention> => {
+
+  return customFetch<AlertRetention>(getGetAlertRetentionUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetAlertRetentionQueryKey = () => {
+    return [
+    `/api/alert-retention`
+    ] as const;
+    }
+
+
+export const getGetAlertRetentionQueryOptions = <TData = Awaited<ReturnType<typeof getAlertRetention>>, TError = ErrorType<unknown>>( options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getAlertRetention>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetAlertRetentionQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getAlertRetention>>> = ({ signal }) => getAlertRetention({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getAlertRetention>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type GetAlertRetentionQueryResult = NonNullable<Awaited<ReturnType<typeof getAlertRetention>>>
+export type GetAlertRetentionQueryError = ErrorType<unknown>
+
+
+/**
+ * @summary How long alerts are kept
+ */
+
+export function useGetAlertRetention<TData = Awaited<ReturnType<typeof getAlertRetention>>, TError = ErrorType<unknown>>(
+  options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getAlertRetention>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getGetAlertRetentionQueryOptions(options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+
+
+
+
+
+
+export const getUpdateAlertRetentionUrl = () => {
+
+
+
+
+  return `/api/alert-retention`
+}
+
+/**
+ * @summary Change how long alerts are kept
+ */
+export const updateAlertRetention = async (alertRetentionUpdate: AlertRetentionUpdate, options?: RequestInit): Promise<AlertRetention> => {
+
+  return customFetch<AlertRetention>(getUpdateAlertRetentionUrl(),
+  {
+    ...options,
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(
+      alertRetentionUpdate,)
+  }
+);}
+
+
+
+
+export const getUpdateAlertRetentionMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateAlertRetention>>, TError,{data: BodyType<AlertRetentionUpdate>}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof updateAlertRetention>>, TError,{data: BodyType<AlertRetentionUpdate>}, TContext> => {
+
+const mutationKey = ['updateAlertRetention'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof updateAlertRetention>>, {data: BodyType<AlertRetentionUpdate>}> = (props) => {
+          const {data} = props ?? {};
+
+          return  updateAlertRetention(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type UpdateAlertRetentionMutationResult = NonNullable<Awaited<ReturnType<typeof updateAlertRetention>>>
+    export type UpdateAlertRetentionMutationBody = BodyType<AlertRetentionUpdate>
+    export type UpdateAlertRetentionMutationError = ErrorType<unknown>
+
+    /**
+ * @summary Change how long alerts are kept
+ */
+export const useUpdateAlertRetention = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateAlertRetention>>, TError,{data: BodyType<AlertRetentionUpdate>}, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof updateAlertRetention>>,
+        TError,
+        {data: BodyType<AlertRetentionUpdate>},
+        TContext
+      > => {
+      return useMutation(getUpdateAlertRetentionMutationOptions(options));
+    }
+
+export const getGetAlertRetentionPreviewUrl = (params: GetAlertRetentionPreviewParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : value.toString())
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/alert-retention/preview?${stringifiedParams}` : `/api/alert-retention/preview`
+}
+
+/**
+ * @summary What would be deleted
+ */
+export const getAlertRetentionPreview = async (params: GetAlertRetentionPreviewParams, options?: RequestInit): Promise<AlertRetentionPreview> => {
+
+  return customFetch<AlertRetentionPreview>(getGetAlertRetentionPreviewUrl(params),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetAlertRetentionPreviewQueryKey = (params: GetAlertRetentionPreviewParams,) => {
+    return [
+    `/api/alert-retention/preview`, ...(params ? [params] : [])
+    ] as const;
+    }
+
+
+export const getGetAlertRetentionPreviewQueryOptions = <TData = Awaited<ReturnType<typeof getAlertRetentionPreview>>, TError = ErrorType<unknown>>(params: GetAlertRetentionPreviewParams, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getAlertRetentionPreview>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetAlertRetentionPreviewQueryKey(params);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getAlertRetentionPreview>>> = ({ signal }) => getAlertRetentionPreview(params, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getAlertRetentionPreview>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type GetAlertRetentionPreviewQueryResult = NonNullable<Awaited<ReturnType<typeof getAlertRetentionPreview>>>
+export type GetAlertRetentionPreviewQueryError = ErrorType<unknown>
+
+
+/**
+ * @summary What would be deleted
+ */
+
+export function useGetAlertRetentionPreview<TData = Awaited<ReturnType<typeof getAlertRetentionPreview>>, TError = ErrorType<unknown>>(
+ params: GetAlertRetentionPreviewParams, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getAlertRetentionPreview>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getGetAlertRetentionPreviewQueryOptions(params,options)
 
   const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
 
