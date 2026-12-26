@@ -3,29 +3,10 @@ import { db } from "@workspace/db";
 import { getOrgId } from "../middlewares/currentUser";
 import { alertsTable, incidentsTable, wazuhAgentsTable, vulnerabilitiesTable, alertAnalysesTable } from "@workspace/db";
 import { sql, eq, ne, and, gte, desc } from "drizzle-orm";
+import { addDays, isTimeZone, listDates, today } from "../lib/calendar";
 
 const router = Router();
 const MAX_TREND_DAYS = 90;
-
-function isTimeZone(name: string): boolean {
-  try {
-    new Intl.DateTimeFormat("en", { timeZone: name });
-    // Offsets such as +02:00 mean the opposite in PostgreSQL
-    return /^[A-Za-z]/.test(name);
-  } catch {
-    return false;
-  }
-}
-
-/** Calendar dates such as 2026-01-31, oldest first, ending today in the time zone. */
-function lastDates(days: number, timeZone: string): string[] {
-  const parts = new Intl.DateTimeFormat("en", { timeZone, year: "numeric", month: "2-digit", day: "2-digit" }).formatToParts(new Date());
-  const part = (type: string) => Number(parts.find((p) => p.type === type)?.value);
-  return Array.from({ length: days }, (_, i) =>
-    new Date(Date.UTC(part("year"), part("month") - 1, part("day") - (days - 1 - i))).toISOString().slice(0, 10),
-  );
-}
-
 
 router.get("/dashboard", async (req, res) => {
   try {
@@ -72,8 +53,9 @@ router.get("/dashboard/threat-trends", async (req, res) => {
     const orgId = getOrgId(req);
     const days = Math.min(Math.max(parseInt(req.query.days as string) || 7, 1), MAX_TREND_DAYS);
     const timeZone = req.query.timeZone ?? "UTC";
-    if (typeof timeZone !== "string" || !isTimeZone(timeZone)) { res.status(400).json({ error: "Unknown time zone" }); return; }
-    const dates = lastDates(days, timeZone);
+    if (!isTimeZone(timeZone)) { res.status(400).json({ error: "Unknown time zone" }); return; }
+    const lastDate = today(timeZone);
+    const dates = listDates(addDays(lastDate, 1 - days), lastDate);
 
     const rows = await db.select({
       date: sql<string>`(${alertsTable.timestamp} at time zone ${timeZone})::date::text`,

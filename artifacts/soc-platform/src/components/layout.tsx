@@ -36,8 +36,8 @@ export default function Layout({ children }: { children: React.ReactNode }) {
   ];
 
   return (
-    <div className="flex h-screen w-full bg-background overflow-hidden font-sans">
-      <aside className="w-64 flex-shrink-0 border-r border-border bg-card flex flex-col">
+    <div className="flex h-screen w-full bg-background overflow-hidden font-sans print:block print:h-auto print:overflow-visible">
+      <aside className="w-64 flex-shrink-0 border-r border-border bg-card flex flex-col print:hidden">
         <div className="h-16 flex items-center px-6 border-b border-border">
           <div className="flex items-center gap-2">
             <ShieldAlert className="h-6 w-6 text-primary" />
@@ -65,8 +65,8 @@ export default function Layout({ children }: { children: React.ReactNode }) {
         )}
       </aside>
       
-      <div className="flex-1 flex flex-col overflow-hidden">
-        <header className="h-16 flex-shrink-0 border-b border-border bg-background/95 backdrop-blur flex items-center justify-between px-6 z-10">
+      <div className="flex-1 flex flex-col overflow-hidden print:block print:overflow-visible">
+        <header className="h-16 flex-shrink-0 border-b border-border bg-background/95 backdrop-blur flex items-center justify-between px-6 z-10 print:hidden">
           <div className="flex-1"></div>
           <div className="flex items-center gap-4">
             <UserButton 
@@ -80,7 +80,7 @@ export default function Layout({ children }: { children: React.ReactNode }) {
           </div>
         </header>
         
-        <main className="flex-1 overflow-y-auto p-6">
+        <main className="flex-1 overflow-y-auto p-6 print:overflow-visible print:p-0">
           {children}
         </main>
       </div>

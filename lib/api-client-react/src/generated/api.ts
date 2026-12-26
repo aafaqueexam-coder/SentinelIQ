@@ -66,6 +66,7 @@ import type {
   OrganizationInput,
   OrganizationUpdate,
   Report,
+  ReportDetails,
   ReportInput,
   RuleTuningJob,
   SecurityScore,
@@ -3649,9 +3650,9 @@ export const getGetReportUrl = (id: string,) => {
   return `/api/reports/${id}`
 }
 
-export const getReport = async (id: string, options?: RequestInit): Promise<Report> => {
+export const getReport = async (id: string, options?: RequestInit): Promise<ReportDetails> => {
 
-  return customFetch<Report>(getGetReportUrl(id),
+  return customFetch<ReportDetails>(getGetReportUrl(id),
   {
     ...options,
     method: 'GET'

@@ -492,10 +492,107 @@ export interface Report {
   generatedAt?: string | null;
 }
 
-export interface ReportInput {
+export interface ReportCount {
+  name: string;
+  count: number;
+}
+
+export interface ReportSeverityCounts {
+  critical: number;
+  high: number;
+  medium: number;
+  low: number;
+}
+
+export interface ReportAlerts {
+  total: number;
+  critical: number;
+  high: number;
+  medium: number;
+  low: number;
+  falsePositives: number;
+  unresolved: number;
+  /**
+   * Empty when the periods cannot be compared fairly
+   * @nullable
+   */
+  previousTotal: number | null;
+  perDay: ThreatTrendPoint[];
+  topRules: ReportCount[];
+  topComputers: ReportCount[];
+  topSourceIps: ReportCount[];
+}
+
+export interface ReportIncident {
+  title: string;
+  priority: string;
+  status: string;
+  /** @nullable */
+  assigneeName: string | null;
+  createdAt: string;
+}
+
+export interface ReportIncidents {
+  opened: number;
+  resolved: number;
+  activeNow: number;
+  list: ReportIncident[];
+}
+
+export interface ReportVulnerability {
+  cveId: string;
+  cvssScore: number;
+  computers: number;
+}
+
+export interface ReportVulnerabilities {
+  detected: number;
+  fixed: number;
+  openNow: ReportSeverityCounts;
+  worstOpen: ReportVulnerability[];
+}
+
+export interface ReportContent {
+  from: string;
+  to: string;
+  timeZone: string;
+  /** False when the report was made before the period ended */
+  isFinished: boolean;
+  /** Reasons why alerts may be missing */
+  gaps: string[];
+  alerts: ReportAlerts;
+  incidents: ReportIncidents;
+  vulnerabilities: ReportVulnerabilities;
+  /** @nullable */
+  securityScore: number | null;
+}
+
+export interface ReportDetails {
+  id: string;
   type: string;
+  /** First date */
   period: string;
-  organizationId?: string;
+  status: string;
+  createdAt: string;
+  /** Empty for reports from before they had any content */
+  content: ReportContent | null;
+}
+
+export type ReportInputType = typeof ReportInputType[keyof typeof ReportInputType];
+
+
+export const ReportInputType = {
+  daily: 'daily',
+  weekly: 'weekly',
+  monthly: 'monthly',
+} as const;
+
+export interface ReportInput {
+  type: ReportInputType;
+  /** Any date in the day, week or month, such as 2026-01-31 */
+  period: string;
+  /** UTC if left out */
+  timeZone?: string;
 }
 
 export interface User {
