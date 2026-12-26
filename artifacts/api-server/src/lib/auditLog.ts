@@ -1,4 +1,5 @@
 import { auditLogTable, type db } from "@workspace/db";
+import { sql } from "drizzle-orm";
 
 export const AUDIT_CATEGORIES = [
   "alerts", "incidents", "vulnerabilities", "people", "connections", "settings", "notifications", "reports", "rule-tuning",
@@ -19,6 +20,8 @@ interface Actor {
   record: { id: string; name: string | null; email: string };
 }
 
+/** The default is when the transaction began, which can put parallel changes in the wrong order. */
+const rightNow = sql`clock_timestamp()`;
 const MAX_QUOTE_LENGTH = 120;
 
 export function displayName(user: { name: string | null; email: string }): string {
@@ -45,11 +48,11 @@ export function describeHiddenChange(label: string, before: Value, after: Value)
 /** Must run in the transaction of the change, so that neither is saved without the other. */
 export async function recordChange(tx: Transaction, { organizationId, record }: Actor, entry: Entry): Promise<void> {
   await tx.insert(auditLogTable).values({
-    ...entry, organizationId, userId: record.id, userName: displayName(record), userEmail: record.email,
+    ...entry, organizationId, userId: record.id, userName: displayName(record), userEmail: record.email, createdAt: rightNow,
   });
 }
 
 /** For changes that SentinelIQ makes by itself. */
 export async function recordAutomaticChange(tx: Transaction | typeof db, organizationId: string, entry: Entry): Promise<void> {
-  await tx.insert(auditLogTable).values({ ...entry, organizationId, userName: "SentinelIQ" });
+  await tx.insert(auditLogTable).values({ ...entry, organizationId, userName: "SentinelIQ", createdAt: rightNow });
 }
