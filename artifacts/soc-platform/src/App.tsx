@@ -182,7 +182,7 @@ function ClerkProviderWithRoutes() {
           <Route path="/mitre" component={() => <ProtectedRoute component={Mitre} />} />
           <Route path="/compliance" component={() => <ProtectedRoute component={Compliance} />} />
           <Route path="/reports" component={() => <ProtectedRoute component={Reports} />} />
-          <Route path="/ai-assistant" component={() => <ProtectedRoute component={AiAssistant} />} />
+          <Route path="/ai-assistant/:id?" component={() => <ProtectedRoute component={AiAssistant} />} />
           <Route path="/rule-tuning" component={() => <ProtectedRoute component={RuleTuning} />} />
           <Route path="/activity-log" component={() => <ProtectedRoute component={ActivityLog} />} />
           <Route path="/settings/:tab?"><ProtectedRoute component={Settings} /></Route>

@@ -18,6 +18,8 @@ export const aiMessagesTable = pgTable("ai_messages", {
   organizationId: text("organization_id").notNull(),
   role: text("role").notNull(),
   content: text("content").notNull(),
+  // Empty for questions, and for answers written without AI
+  aiModelUsed: text("ai_model_used"),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
 });
 

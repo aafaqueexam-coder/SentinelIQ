@@ -4,6 +4,9 @@ import { isIP } from "node:net";
 import OpenAI from "openai";
 import { Redactor, type KnownNames } from "./redactor";
 
+/** Someone is waiting for the answer. */
+const TIMEOUT_MS = 60_000;
+
 const EXPLANATION =
   "Sensitive values were replaced with placeholders such as COMPUTER_1, USER_1, INTERNAL_IP_1 or EXTERNAL_IP_1. " +
   "The same placeholder always means the same value. Write placeholders exactly as given, and never guess what they stand for.";
@@ -60,7 +63,16 @@ class AI {
 /** Returns null when no OpenAI key is set. */
 export async function getAI(orgId: string): Promise<AI | null> {
   if (!process.env.OPENAI_API_KEY) return null;
-  return new AI(new OpenAI({ apiKey: process.env.OPENAI_API_KEY }), new Redactor(await findKnownNames(orgId)));
+  return new AI(new OpenAI({ apiKey: process.env.OPENAI_API_KEY, timeout: TIMEOUT_MS, maxRetries: 1 }), new Redactor(await findKnownNames(orgId)));
+}
+
+/** Explains a failed request to OpenAI, or returns null for other errors. */
+export function describeAIError(err: unknown): string | null {
+  if (!(err instanceof OpenAI.APIError)) return null;
+  if (err instanceof OpenAI.APIConnectionError) return "OpenAI did not answer in time or could not be reached. Try again later.";
+  if (err.status === 401 || err.status === 403) return "OpenAI refused the key. Ask your administrator to check OPENAI_API_KEY.";
+  if (err.status === 429) return "OpenAI's limit was reached or the account has no credit left. Try again later or ask your administrator.";
+  return "OpenAI could not answer this. Try again later.";
 }
 
 async function findKnownNames(orgId: string): Promise<KnownNames> {

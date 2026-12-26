@@ -1117,6 +1117,16 @@ paths:
                 items:
                   $ref: "#/components/schemas/AiConversation"
 
+  /ai/conversations/{id}:
+    delete:
+      operationId: deleteAiConversation
+      tags: [ai]
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+      responses:
+        "204":
+          description: Deleted
+
   /ai/conversations/{id}/messages:
     get:
       operationId: getAiConversationMessages
@@ -1817,6 +1827,7 @@ components:
         conversationId: { type: string }
         role: { type: string }
         content: { type: string }
+        aiModelUsed: { type: ["string", "null"], description: Empty for questions and for answers written without AI }
         createdAt: { type: string }
 
     AiMessageInput:
