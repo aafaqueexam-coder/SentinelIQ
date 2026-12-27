@@ -3,7 +3,7 @@ import { db } from "@workspace/db";
 import { getOrgId } from "../middlewares/currentUser";
 import { alertsTable, incidentsTable, wazuhAgentsTable, vulnerabilitiesTable, alertAnalysesTable } from "@workspace/db";
 import { sql, eq, ne, and, gte, desc } from "drizzle-orm";
-import { addDays, isTimeZone, listDates, today } from "../lib/calendar";
+import { addDays, getDatabaseTimeZone, isTimeZone, listDates, today } from "../lib/calendar";
 
 const router = Router();
 const MAX_TREND_DAYS = 90;
@@ -54,18 +54,19 @@ router.get("/dashboard/threat-trends", async (req, res) => {
     const days = Math.min(Math.max(parseInt(req.query.days as string) || 7, 1), MAX_TREND_DAYS);
     const timeZone = req.query.timeZone ?? "UTC";
     if (!isTimeZone(timeZone)) { res.status(400).json({ error: "Unknown time zone" }); return; }
+    const databaseTimeZone = getDatabaseTimeZone(timeZone);
     const lastDate = today(timeZone);
     const dates = listDates(addDays(lastDate, 1 - days), lastDate);
 
     const rows = await db.select({
-      date: sql<string>`(${alertsTable.timestamp} at time zone ${timeZone})::date::text`,
+      date: sql<string>`(${alertsTable.timestamp} at time zone ${databaseTimeZone})::date::text`,
       critical: sql<number>`count(*) filter (where severity = 'critical')::int`,
       high: sql<number>`count(*) filter (where severity = 'high')::int`,
       medium: sql<number>`count(*) filter (where severity = 'medium')::int`,
       low: sql<number>`count(*) filter (where severity = 'low')::int`,
     })
       .from(alertsTable)
-      .where(and(eq(alertsTable.organizationId, orgId), gte(alertsTable.timestamp, sql`(${dates[0]}::timestamp at time zone ${timeZone})`)))
+      .where(and(eq(alertsTable.organizationId, orgId), gte(alertsTable.timestamp, sql`(${dates[0]}::timestamp at time zone ${databaseTimeZone})`)))
       .groupBy(sql`1`);
 
     // Days without alerts are included, otherwise the chart would hide them
