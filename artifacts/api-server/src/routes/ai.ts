@@ -6,7 +6,6 @@ import { eq, ne, and, desc, sql } from "drizzle-orm";
 import { describeAIError, getAI } from "../lib/ai";
 
 const router = Router();
-const CHAT_MODEL = "gpt-5-mini";
 const HISTORY_LENGTH = 10;
 const MAX_MESSAGE_LENGTH = 10_000;
 const MAX_TITLE_LENGTH = 60;
@@ -80,7 +79,7 @@ async function answer(organizationId: string, message: string, conversationId?: 
   const [open, ai] = await Promise.all([countOpenWork(organizationId), getAI(organizationId)]);
   if (!ai) {
     return {
-      content: `I cannot answer questions yet, because no AI is set up. An administrator can add an \`OPENAI_API_KEY\` on the server.
+      content: `I cannot answer questions yet, because no AI is set up. An administrator can set up OpenAI or a local AI model on the server.
 
 What I can tell you is what is open right now:
 
@@ -94,7 +93,7 @@ What I can tell you is what is open right now:
     ? await db.select().from(aiMessagesTable).where(eq(aiMessagesTable.conversationId, conversationId))
       .orderBy(desc(aiMessagesTable.createdAt)).limit(HISTORY_LENGTH)
     : [];
-  const content = await ai.ask(CHAT_MODEL, [
+  const content = await ai.ask("chat", [
     {
       role: "system",
       content: ai.prompt`You are the AI assistant of SentinelIQ, a security operations website that collects alerts and vulnerabilities from Wazuh. You help security analysts investigate incidents, understand alerts, interpret MITRE ATT&CK techniques, and prioritize vulnerabilities.
@@ -111,7 +110,7 @@ Be concise, technically accurate, and actionable. Use markdown formatting for li
     ...latest.reverse().map((m) => ({ role: m.role as "user" | "assistant", content: ai.prompt`${m.content}` })),
     { role: "user", content: ai.prompt`${message}` },
   ]);
-  return { content: content || "The AI returned no answer. Try asking in another way.", aiModelUsed: CHAT_MODEL };
+  return { content: content || "The AI returned no answer. Try asking in another way.", aiModelUsed: ai.getModel("chat") };
 }
 
 router.post("/ai/chat", async (req, res) => {
@@ -152,7 +151,7 @@ router.post("/ai/chat", async (req, res) => {
   } catch (err) {
     const problem = describeAIError(err);
     if (problem) {
-      req.log.warn({ err }, "OpenAI request failed");
+      req.log.warn({ err }, "AI request failed");
       res.status(502).json({ error: problem });
       return;
     }

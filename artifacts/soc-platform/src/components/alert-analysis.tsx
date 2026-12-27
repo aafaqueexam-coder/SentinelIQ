@@ -44,7 +44,7 @@ export function AlertAnalysisSection({ alertId, canGenerate }: { alertId: string
           <div className="space-y-4">
             <p className="text-xs text-muted-foreground">
               {details.aiModelUsed
-                ? `Written by AI, which rated its own confidence at ${Math.round(details.confidenceScore * 100)}%. Check it before acting on it.`
+                ? `Written by AI${details.confidenceScore > 0 ? `, which rated its own confidence at ${Math.round(details.confidenceScore * 100)}%` : ""}. Check it before acting on it.`
                 : "General guidance. No AI was used, and it does not consider this specific alert."}
             </p>
             <AnalysisText label="What happened" text={details.threatDescription} />
@@ -59,7 +59,7 @@ export function AlertAnalysisSection({ alertId, canGenerate }: { alertId: string
       </AiAnalysisPanel>
       {canGenerate && (
         <p className="text-xs text-muted-foreground">
-          If your administrator has set up OpenAI, generating sends this alert's details to it. Computer names and IP addresses are replaced first, but the description can contain other sensitive details.
+          If your administrator has set up an AI service such as OpenAI, generating sends this alert's details to it. Computer names and IP addresses are replaced first, but the description can contain other sensitive details.
         </p>
       )}
     </div>

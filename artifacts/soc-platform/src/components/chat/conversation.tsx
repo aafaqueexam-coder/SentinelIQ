@@ -103,7 +103,7 @@ export function Conversation({ id, onCreated }: { id?: string; onCreated: (id: s
           <Button type="submit" disabled={!text.trim() || isPending || isError}>Send</Button>
         </div>
         <p id="chat-help" className="text-xs text-muted-foreground">
-          Do not enter passwords or other secrets. If your administrator has set up OpenAI, your messages are sent to it. Known names and
+          Do not enter passwords or other secrets. Your messages are sent to the AI service that your administrator set up, such as OpenAI. Known names and
           addresses are replaced first, but not everything can be recognized.
         </p>
       </form>

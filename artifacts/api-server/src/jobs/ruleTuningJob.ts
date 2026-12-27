@@ -1,7 +1,7 @@
 import { db } from "@workspace/db";
 import { alertsTable, ruleTuningRecommendationsTable } from "@workspace/db";
 import { eq, and, gte, sql } from "drizzle-orm";
-import { getAI } from "../lib/ai";
+import { asText, getAI } from "../lib/ai";
 import { logger } from "../lib/logger";
 
 export interface RuleTuningRecommendation {
@@ -71,6 +71,24 @@ function buildFallbackRecommendations(enriched: any[]): RuleTuningRecommendation
         resolvedCount: m.resolvedCount,
       },
     };
+  });
+}
+
+const ACTIONS: RuleTuningRecommendation["action"][] = ["suppress", "raise_threshold", "tune_frequency", "investigate_fp", "keep"];
+const PRIORITIES: RuleTuningRecommendation["priority"][] = ["high", "medium", "low"];
+
+/** Leaves out rules that do not exist, and takes the numbers from the alerts instead of the AI. */
+function readRecommendations(answer: unknown, enriched: any[]): RuleTuningRecommendation[] {
+  return (Array.isArray(answer) ? answer : []).flatMap((item) => {
+    const sameId = enriched.filter((m) => m.ruleId === asText(item?.ruleId));
+    const metrics = sameId.find((m) => m.ruleName === item.ruleName) ?? (sameId.length === 1 ? sameId[0] : undefined);
+    if (!metrics || !ACTIONS.includes(item.action)) return [];
+    const { ruleId, ruleName, falsePositives: _, ...numbers } = metrics;
+    return [{
+      ruleId, ruleName, action: item.action,
+      priority: PRIORITIES.includes(item.priority) ? item.priority : "low",
+      reason: asText(item.reason), suggestedChange: asText(item.suggestedChange), metrics: numbers,
+    }];
   });
 }
 
@@ -155,14 +173,15 @@ Return a JSON object with a "recommendations" array. Each element must have:
 - suggestedChange (specific actionable Wazuh config change)
 - metrics (object with totalAlerts, falsePositiveRatio, alertsPerDay, avgResolutionHours, uniqueSourceIps, uniqueAgents, resolvedCount)`;
 
-      const parsed = await ai.askForJson("gpt-4o-mini", [
+      const parsed = await ai.askForJson([
         { role: "system", content: systemPrompt },
         { role: "user", content: userPrompt },
       ]);
-      recommendations = Array.isArray(parsed) ? parsed : (parsed.recommendations ?? []);
-      aiModelUsed = "gpt-4o-mini";
+      recommendations = readRecommendations(Array.isArray(parsed) ? parsed : parsed?.recommendations, enriched);
+      if (recommendations.length === 0) throw new Error("The AI made no usable recommendations");
+      aiModelUsed = ai.getModel("analysis");
     } catch (aiErr) {
-      logger.warn({ err: aiErr }, "OpenAI call failed, falling back to rule-based analysis");
+      logger.warn({ err: aiErr }, "AI request failed, falling back to rule-based analysis");
       recommendations = buildFallbackRecommendations(enriched);
     }
   } else {

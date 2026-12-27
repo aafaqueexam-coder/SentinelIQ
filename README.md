@@ -25,7 +25,7 @@ Instead of replacing security analysts, the platform gives them AI suggestions t
 - **Vulnerabilities:** list with filters, statistics and AI remediation guidance. Collected from the Wazuh indexer every hour, and marked as fixed when Wazuh no longer reports them. Tested on a small Wazuh 4.14.0 test server, not yet in daily use
 - **Agents:** list and status, collected from Wazuh every few minutes. Tested on a small Wazuh 4.14.0 test server, not yet in daily use
 - **MITRE ATT&CK:** heatmap of the techniques seen in your alerts, and AI analysis per technique
-- **AI Assistant:** private chat for security questions. It only knows how many alerts, incidents and vulnerabilities are open, not their details. Without an OpenAI key it cannot answer questions
+- **AI Assistant:** private chat for security questions. It only knows how many alerts, incidents and vulnerabilities are open, not their details. Without an AI service it cannot answer questions
 - **Reports:** daily, weekly and monthly summaries of alerts, incidents and vulnerabilities, to read, print or save as a PDF. They say when data is missing
 - **Notifications (admins and managers):** Slack or Microsoft Teams messages about new critical or high alerts and new incidents. Not yet tried with a real Slack or Teams workspace
 - **Rule tuning:** recommendations on demand and daily at 02:00 for the default organization, which managers can approve, change or reject. SentinelIQ does not change Wazuh itself
@@ -33,8 +33,8 @@ Instead of replacing security analysts, the platform gives them AI suggestions t
 - **Activity log (admins and auditors):** who changed what in SentinelIQ, and when
 - **Settings (admins):** invite people, change roles, and save Wazuh connections with encrypted passwords, and choose how long alerts are kept
 
-AI features use OpenAI when a key is set. Without one, they return general,
-rule-based text.
+AI features use OpenAI when a key is set, or [a model of your own](docs/SETUP.md#using-your-own-ai-model),
+such as one in Ollama. Without either, they return general, rule-based text.
 
 ## In the API, but not on the website yet
 - Editing an incident's title and description
@@ -52,9 +52,10 @@ rule-based text.
 
 ---
 
-# 🔐 What is sent to OpenAI
+# 🔐 What is sent to the AI
 
-If you set `OPENAI_API_KEY`, the AI features send security data to OpenAI.
+If you set `OPENAI_API_KEY`, the AI features send security data to OpenAI. If you
+set `AI_BASE_URL`, they send it to that server instead, and nothing to OpenAI.
 Before that, sensitive values are replaced with stand-ins such as `COMPUTER_1`.
 The real values are put back when the answer arrives.
 
@@ -77,7 +78,7 @@ such as "Anna's laptop". Those are sent as they are.
 - **Rule tuning:** rule names and alert statistics, **including automatically every day at 02:00**
 - **AI Assistant:** the latest messages of the conversation, and counts of open alerts, incidents and vulnerabilities
 
-Leave `OPENAI_API_KEY` empty to send nothing.
+Leave `OPENAI_API_KEY` and `AI_BASE_URL` empty to send nothing.
 
 ---
 
@@ -197,7 +198,6 @@ See [docs/SETUP.md](docs/SETUP.md) for all settings and user roles.
 - Letting the AI Assistant look up alerts and incidents
 - Email notifications
 - Threat intelligence, including VirusTotal and AbuseIPDB
-- Local LLM support
 
 ---
 

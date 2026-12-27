@@ -13,6 +13,7 @@ import { Separator } from "@/components/ui/separator";
 import { AiAnalysisPanel, AiList } from "@/components/ai-analysis-panel";
 import { Crosshair, X, Shield } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
+import { apiErrorMessage } from "@/lib/api-error";
 
 const TACTIC_ORDER = [
   "Reconnaissance", "Resource Development",
@@ -47,8 +48,8 @@ function TechniquePanel({ technique, onClose }: { technique: any; onClose: () =>
     try {
       await generate({ techniqueId: technique.techniqueId });
       await refetch();
-    } catch {
-      toast({ title: "Analysis failed", variant: "destructive" });
+    } catch (error) {
+      toast({ title: "Analysis failed", description: apiErrorMessage(error), variant: "destructive" });
     }
   };
 

@@ -27,6 +27,7 @@ import {
   CheckCircle2, Plus, Search
 } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
+import { apiErrorMessage } from "@/lib/api-error";
 
 const PAGE_SIZE = 50;
 
@@ -83,8 +84,8 @@ function IncidentDetail({ incidentId }: { incidentId: string }) {
     try {
       await generate({ id: incidentId });
       await refetch();
-    } catch {
-      toast({ title: "Analysis failed", variant: "destructive" });
+    } catch (error) {
+      toast({ title: "Analysis failed", description: apiErrorMessage(error), variant: "destructive" });
     }
   };
 

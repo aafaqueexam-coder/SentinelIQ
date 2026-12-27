@@ -2,12 +2,12 @@
 
 Built with:
 
-- **Backend**: Node.js · Express · Drizzle ORM · PostgreSQL · OpenAI
+- **Backend**: Node.js · Express · Drizzle ORM · PostgreSQL · OpenAI or a local model
 - **Frontend**: React · Vite · Tailwind CSS · shadcn/ui
 - **Login**: Clerk
 
 See the [README](../README.md#-features) for what works today and what is sent
-to OpenAI.
+to the AI.
 
 ## Quick Start
 
@@ -54,7 +54,26 @@ PostgreSQL database) and a free [Clerk](https://clerk.com) account.
 | `VITE_CLERK_PUBLISHABLE_KEY` | ✓ | Clerk frontend key |
 | `PLATFORM_ADMIN_EMAILS` | ✓ | Comma-separated emails of the first admins |
 | `CREDENTIALS_ENCRYPTION_KEY` | For Wazuh and notifications | Encrypts Wazuh passwords and webhook links; create with `openssl rand -hex 32` and back it up |
-| `OPENAI_API_KEY` | — | Turns on OpenAI. Security data is sent to it, with known sensitive values [replaced](../README.md#-what-is-sent-to-openai) |
+| `OPENAI_API_KEY` | — | Turns on OpenAI. Security data is sent to it, with known sensitive values [replaced](../README.md#-what-is-sent-to-the-ai) |
+| `AI_BASE_URL`, `AI_MODEL`, `AI_API_KEY` | — | [Uses your own AI model](#using-your-own-ai-model) instead of OpenAI |
+
+## Using your own AI model
+
+SentinelIQ can use any server with an OpenAI-compatible API. With
+[Ollama](https://ollama.com), for example:
+
+1. Install Ollama and download a model, for example `ollama pull llama3.1`.
+2. Add these lines to `.env` and restart the API:
+
+```bash
+AI_BASE_URL=http://localhost:11434/v1
+AI_MODEL=llama3.1
+```
+
+SentinelIQ then no longer uses OpenAI, even if `OPENAI_API_KEY` is set. Small
+models are slower and make more mistakes, so check their answers with extra care.
+An answer may take up to 5 minutes. This was tested with a stand-in server, not
+yet with a real local model.
 
 ## Access
 

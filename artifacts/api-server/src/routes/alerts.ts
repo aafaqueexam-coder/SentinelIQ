@@ -4,18 +4,18 @@ import { getCurrentUser, getOrgId } from "../middlewares/currentUser";
 import { alertsTable, alertAnalysesTable, incidentsTable, type AlertAnalysis } from "@workspace/db";
 import { eq, and, desc, sql } from "drizzle-orm";
 import { describeChange, quote, recordChange } from "../lib/auditLog";
-import { getAI } from "../lib/ai";
+import { getAI, readFields } from "../lib/ai";
+import { sendAnalysisError } from "../lib/analysisError";
 import { moveAlerts } from "../lib/incidentAlerts";
 
 const router = Router();
 const ALERT_STATUSES = ["new", "acknowledged", "resolved"];
-const AI_MODEL = "gpt-4o-mini";
 
-/** Text written without AI is stored with a confidence of 0, because nothing assessed the alert. */
+/** Text written without AI is stored with a confidence of 0. Earlier versions did not record the model, but only used one. */
 function formatAnalysis(analysis: AlertAnalysis) {
   return {
     ...analysis,
-    aiModelUsed: analysis.confidenceScore > 0 ? AI_MODEL : null,
+    aiModelUsed: analysis.aiModelUsed ?? (analysis.confidenceScore > 0 ? "gpt-4o-mini" : null),
     generatedAt: analysis.generatedAt.toISOString(),
   };
 }
@@ -151,7 +151,15 @@ Alert Details:
 
 Respond with a JSON object containing: summary, threatDescription, businessImpact, investigationSteps (array), remediationPlan (array), recommendedActions (array), containmentActions (array), affectedAssets (array), analystNotes, executiveSummary, confidenceScore (0-1), severity.`;
 
-      analysis = await ai.askForJson(AI_MODEL, [{ role: "user", content: prompt }]);
+      const answer = await ai.askForJson([{ role: "user", content: prompt }]);
+      const confidence = Number(answer?.confidenceScore);
+      analysis = {
+        ...readFields(answer, {
+          texts: ["summary", "threatDescription", "businessImpact", "analystNotes", "executiveSummary", "severity"],
+          lists: ["investigationSteps", "remediationPlan", "recommendedActions", "containmentActions", "affectedAssets"],
+        }),
+        confidenceScore: confidence >= 0 && confidence <= 1 ? confidence : 0,
+      };
     } else {
       analysis = {
         summary: `${alert.ruleName} detected on ${alert.agentName}`,
@@ -183,14 +191,14 @@ Respond with a JSON object containing: summary, threatDescription, businessImpac
       affectedAssets: analysis.affectedAssets ?? [],
       analystNotes: analysis.analystNotes ?? "",
       executiveSummary: analysis.executiveSummary ?? "",
-      confidenceScore: analysis.confidenceScore ?? 0.75,
+      confidenceScore: analysis.confidenceScore,
       severity: analysis.severity ?? alert.severity,
+      aiModelUsed: ai?.getModel("analysis") ?? null,
       generatedAt: new Date(),
     }).returning();
     res.json(formatAnalysis(saved));
   } catch (err) {
-    req.log.error(err);
-    res.status(500).json({ error: "Failed to generate analysis" });
+    sendAnalysisError(req, res, err);
   }
 });
 
