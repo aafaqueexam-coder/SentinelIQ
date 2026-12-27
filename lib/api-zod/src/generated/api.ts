@@ -1057,9 +1057,11 @@ export const ListNotificationChannelsResponseItem = zod.object({
   "name": zod.string(),
   "type": zod.string(),
   "enabled": zod.boolean(),
-  "config": zod.object({
-
-}).passthrough().optional(),
+  "hasUrl": zod.boolean().describe('The link itself is never returned'),
+  "alertMinSeverity": zod.enum(['critical', 'high']).nullable().describe('The least serious alerts to send. Empty means none'),
+  "sendsIncidents": zod.boolean(),
+  "lastSentAt": zod.string().nullable(),
+  "lastError": zod.string().nullable(),
   "createdAt": zod.string()
 })
 export const ListNotificationChannelsResponse = zod.array(ListNotificationChannelsResponseItem)
@@ -1067,11 +1069,11 @@ export const ListNotificationChannelsResponse = zod.array(ListNotificationChanne
 
 export const CreateNotificationChannelBody = zod.object({
   "name": zod.string(),
-  "type": zod.string(),
-  "config": zod.object({
-
-}).passthrough(),
-  "enabled": zod.boolean().optional()
+  "type": zod.enum(['slack', 'teams']),
+  "url": zod.string().describe('Webhook link'),
+  "enabled": zod.boolean().optional(),
+  "alertMinSeverity": zod.enum(['critical', 'high']).nullable().optional().describe('The least serious alerts to send. Empty means none'),
+  "sendsIncidents": zod.boolean().optional()
 })
 
 
@@ -1081,10 +1083,10 @@ export const UpdateNotificationChannelParams = zod.object({
 
 export const UpdateNotificationChannelBody = zod.object({
   "name": zod.string().optional(),
+  "url": zod.string().optional().describe('Webhook link'),
   "enabled": zod.boolean().optional(),
-  "config": zod.object({
-
-}).passthrough().optional()
+  "alertMinSeverity": zod.enum(['critical', 'high']).nullable().optional().describe('The least serious alerts to send. Empty means none'),
+  "sendsIncidents": zod.boolean().optional()
 })
 
 export const UpdateNotificationChannelResponse = zod.object({
@@ -1092,9 +1094,11 @@ export const UpdateNotificationChannelResponse = zod.object({
   "name": zod.string(),
   "type": zod.string(),
   "enabled": zod.boolean(),
-  "config": zod.object({
-
-}).passthrough().optional(),
+  "hasUrl": zod.boolean().describe('The link itself is never returned'),
+  "alertMinSeverity": zod.enum(['critical', 'high']).nullable().describe('The least serious alerts to send. Empty means none'),
+  "sendsIncidents": zod.boolean(),
+  "lastSentAt": zod.string().nullable(),
+  "lastError": zod.string().nullable(),
   "createdAt": zod.string()
 })
 

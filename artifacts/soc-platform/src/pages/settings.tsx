@@ -2,35 +2,41 @@ import { useGetCurrentUser } from "@workspace/api-client-react";
 import { useLocation } from "wouter";
 import { ConnectionSettings } from "@/components/settings/connection-settings";
 import { DataSettings } from "@/components/settings/data-settings";
+import { NotificationSettings } from "@/components/settings/notification-settings";
 import { TeamSettings } from "@/components/settings/team-settings";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { canOpenSettings } from "@/lib/permissions";
 
-const TABS = ["team", "connections", "data"];
+const NOTIFICATIONS = { id: "notifications", label: "Notifications", Content: NotificationSettings };
+const ADMIN_TABS = [
+  { id: "team", label: "Team", Content: TeamSettings },
+  { id: "connections", label: "Wazuh connections", Content: ConnectionSettings },
+  NOTIFICATIONS,
+  { id: "data", label: "Data", Content: DataSettings },
+];
 
 export default function Settings() {
   const { data: me } = useGetCurrentUser();
   const [location, setLocation] = useLocation();
 
   if (!me) return null;
+  // Managers only look after notifications
+  const tabs = me.role === "admin" ? ADMIN_TABS : [NOTIFICATIONS];
 
   return (
     <div className="space-y-6">
       <h1 className="text-3xl font-bold tracking-tight">Settings</h1>
-      {me.role !== "admin" ? (
-        <p className="text-muted-foreground">Only administrators can change settings.</p>
+      {!canOpenSettings(me.role) ? (
+        <p className="text-muted-foreground">Only administrators and managers can change settings.</p>
       ) : (
         <Tabs
-          value={TABS.find((tab) => location === `/settings/${tab}`) ?? "team"}
+          value={(tabs.find(({ id }) => location === `/settings/${id}`) ?? tabs[0]).id}
           onValueChange={(tab) => setLocation(`/settings/${tab}`)}
         >
           <TabsList>
-            <TabsTrigger value="team">Team</TabsTrigger>
-            <TabsTrigger value="connections">Wazuh connections</TabsTrigger>
-            <TabsTrigger value="data">Data</TabsTrigger>
+            {tabs.map(({ id, label }) => <TabsTrigger key={id} value={id}>{label}</TabsTrigger>)}
           </TabsList>
-          <TabsContent value="team" className="mt-6"><TeamSettings /></TabsContent>
-          <TabsContent value="connections" className="mt-6"><ConnectionSettings /></TabsContent>
-          <TabsContent value="data" className="mt-6"><DataSettings /></TabsContent>
+          {tabs.map(({ id, Content }) => <TabsContent key={id} value={id} className="mt-6"><Content /></TabsContent>)}
         </Tabs>
       )}
     </div>

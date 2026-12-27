@@ -2,6 +2,7 @@ import { Router } from "express";
 import { db } from "@workspace/db";
 import { getCurrentUser, getOrgId, type CurrentUser } from "../middlewares/currentUser";
 import { displayName, quote, recordChange } from "../lib/auditLog";
+import { queueIncident } from "../lib/notificationQueue";
 import { moveAlerts } from "../lib/incidentAlerts";
 import { incidentsTable, incidentNotesTable, usersTable, type Incident } from "@workspace/db";
 import { eq, and, sql, desc } from "drizzle-orm";
@@ -119,6 +120,7 @@ router.post("/incidents", async (req, res) => {
       const alertCount = alertIds.length ? await moveAlerts(tx, orgId, alertIds, created.id) : 0;
       const withAlerts = alertCount ? ` with ${alertCount} ${alertCount === 1 ? "alert" : "alerts"}` : "";
       await recordChange(tx, getCurrentUser(req), { category: "incidents", message: `created the incident ${quote(title)}${withAlerts}`, targetId: created.id });
+      await queueIncident(tx, created);
       return { ...created, alertCount };
     });
     res.status(201).json(formatIncident(incident));

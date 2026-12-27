@@ -1,5 +1,6 @@
 import { alertsTable, db, wazuhConnectionsTable, type WazuhConnection } from "@workspace/db";
 import { eq } from "drizzle-orm";
+import { queueAlerts } from "../lib/notificationQueue";
 import type { WazuhServer } from "../lib/wazuhHttp";
 import { readAlerts, type WazuhAlertHit } from "../lib/wazuhIndexer";
 import { cleanText } from "../lib/wazuhText";
@@ -67,7 +68,9 @@ async function savePage(connection: WazuhConnection, hits: WazuhAlertHit[], sett
   return db.transaction(async (tx) => {
     await lockIndexerConnection(tx, connection);
     // Known alerts are left alone, which keeps their status and incident
-    const added = await tx.insert(alertsTable).values(rows).onConflictDoNothing().returning({ id: alertsTable.id });
+    const added = await tx.insert(alertsTable).values(rows).onConflictDoNothing()
+      .returning({ id: alertsTable.id, severity: alertsTable.severity, timestamp: alertsTable.timestamp });
+    await queueAlerts(tx, connection.organizationId, added);
     await tx
       .update(wazuhConnectionsTable)
       .set({ alertsReadUntil: newest < settledBefore ? newest : settledBefore })

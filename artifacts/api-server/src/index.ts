@@ -1,6 +1,7 @@
 import app from "./app";
 import { logger } from "./lib/logger";
 import { encryptLegacyCredentials } from "./lib/credentials";
+import { encryptLegacyWebhookLinks } from "./lib/webhook";
 
 const rawPort = process.env["PORT"];
 
@@ -18,6 +19,9 @@ if (Number.isNaN(port) || port <= 0) {
 
 encryptLegacyCredentials().catch((err) => {
   logger.error({ err }, "Failed to encrypt Wazuh passwords stored in plain text");
+});
+encryptLegacyWebhookLinks().catch((err) => {
+  logger.error({ err }, "Failed to encrypt webhook links stored in plain text");
 });
 
 app.listen(port, (err) => {

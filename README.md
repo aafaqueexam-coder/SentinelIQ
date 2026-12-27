@@ -27,6 +27,7 @@ Instead of replacing security analysts, the platform gives them AI suggestions t
 - **MITRE ATT&CK:** heatmap of the techniques seen in your alerts, and AI analysis per technique
 - **AI Assistant:** private chat for security questions. It only knows how many alerts, incidents and vulnerabilities are open, not their details. Without an OpenAI key it cannot answer questions
 - **Reports:** daily, weekly and monthly summaries of alerts, incidents and vulnerabilities, to read, print or save as a PDF. They say when data is missing
+- **Notifications (admins and managers):** Slack or Microsoft Teams messages about new critical or high alerts and new incidents. Not yet tried with a real Slack or Teams workspace
 - **Rule tuning:** recommendations on demand and daily at 02:00 for the default organization
 - **Access:** Clerk login, invites, four roles and separate organizations
 - **Activity log (admins and auditors):** who changed what in SentinelIQ, and when
@@ -47,7 +48,7 @@ rule-based text.
 - The MITRE heatmap shows what was seen, not which techniques Wazuh could detect
 - Collected alerts are kept forever until an admin turns on automatic deletion in Settings. Vulnerabilities, AI answers and incidents are never deleted automatically
 - Reports are made on request, not on a schedule
-- Notification channels can be saved, but nothing is sent. Their settings, such as webhook links, are not encrypted
+- Notifications go out up to a minute after SentinelIQ has an alert, which it collects every few minutes. Alerts older than a day are not sent
 
 ---
 
@@ -195,7 +196,7 @@ See [docs/SETUP.md](docs/SETUP.md) for all settings and user roles.
 - Compliance checks
 - Reports on a schedule and by email
 - Letting the AI Assistant look up alerts and incidents
-- Slack, Microsoft Teams and email notifications
+- Email notifications
 - Threat intelligence, including VirusTotal and AbuseIPDB
 - Local LLM support
 

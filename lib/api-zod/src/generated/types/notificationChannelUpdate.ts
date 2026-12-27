@@ -5,10 +5,17 @@
  * SOC Platform API
  * OpenAPI spec version: 0.1.0
  */
-import type { NotificationChannelUpdateConfig } from './notificationChannelUpdateConfig';
+import type { NotificationChannelUpdateAlertMinSeverity } from './notificationChannelUpdateAlertMinSeverity';
 
 export interface NotificationChannelUpdate {
   name?: string;
+  /** Webhook link */
+  url?: string;
   enabled?: boolean;
-  config?: NotificationChannelUpdateConfig;
+  /**
+   * The least serious alerts to send. Empty means none
+   * @nullable
+   */
+  alertMinSeverity?: NotificationChannelUpdateAlertMinSeverity;
+  sendsIncidents?: boolean;
 }
