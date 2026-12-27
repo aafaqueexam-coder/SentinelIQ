@@ -1083,6 +1083,47 @@ paths:
               schema:
                 $ref: "#/components/schemas/RuleTuningJob"
 
+  /rule-tuning/decisions:
+    get:
+      operationId: listRuleTuningDecisions
+      tags: [rule-tuning]
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/RuleTuningDecision"
+    post:
+      operationId: decideRuleTuning
+      tags: [rule-tuning]
+      summary: Approve or reject a recommendation of the latest run
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/RuleTuningDecisionInput"
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RuleTuningDecision"
+
+  /rule-tuning/decisions/{id}:
+    delete:
+      operationId: deleteRuleTuningDecision
+      tags: [rule-tuning]
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+      responses:
+        "204":
+          description: Taken back
+
   # ─── AI Assistant ─────────────────────────────────────────────────────────
   /ai/chat:
     post:
@@ -1932,6 +1973,32 @@ components:
             uniqueSourceIps: { type: integer }
             uniqueAgents: { type: integer }
             resolvedCount: { type: integer }
+
+    RuleTuningDecision:
+      type: object
+      required: [id, ruleId, ruleName, action, decision, suggestedChange, approvedChange, note, decidedByName, decidedAt]
+      properties:
+        id: { type: string }
+        ruleId: { type: string }
+        ruleName: { type: string }
+        action: { type: string, description: The recommended action that was decided on }
+        decision: { type: string, enum: [approved, rejected] }
+        suggestedChange: { type: string }
+        approvedChange: { type: ["string", "null"], description: May differ from the suggested change }
+        note: { type: ["string", "null"] }
+        decidedByName: { type: string }
+        decidedAt: { type: string }
+
+    RuleTuningDecisionInput:
+      type: object
+      required: [ruleId, ruleName, action, decision]
+      properties:
+        ruleId: { type: string }
+        ruleName: { type: string }
+        action: { type: string }
+        decision: { type: string, enum: [approved, rejected] }
+        approvedChange: { type: string, description: The suggested change if left out }
+        note: { type: string }
 
     # ─── AI Assistant ────────────────────────────────────────────────────────
     AiMessage:

@@ -11,5 +11,6 @@ export * from "./vulnerabilities";
 export * from "./notifications";
 export * from "./reports";
 export * from "./aiConversations";
+export * from "./ruleTuningDecisions";
 export * from "./ruleTuningRecommendations";
 export * from "./aiEntityAnalyses";

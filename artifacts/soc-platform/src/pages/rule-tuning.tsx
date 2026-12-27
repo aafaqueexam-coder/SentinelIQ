@@ -1,109 +1,32 @@
 import { useState } from "react";
 import {
   useGetLatestRuleTuningJob,
+  useGetCurrentUser,
+  useListRuleTuningDecisions,
   useTriggerRuleTuningJob,
+  type RuleTuningRecommendation,
 } from "@workspace/api-client-react";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
-import { Separator } from "@/components/ui/separator";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { ACTION_META, RecommendationCard } from "@/components/recommendation-card";
 import {
   AlertTriangle,
   Bot,
-  CheckCircle2,
   Clock,
   Play,
   RefreshCw,
   Shield,
-  TrendingDown,
   TrendingUp,
-  VolumeX,
-  Wrench,
   XCircle,
 } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
+import { canTuneRules } from "@/lib/permissions";
 
-const ACTION_META: Record<string, { label: string; color: string; icon: React.ElementType }> = {
-  suppress:        { label: "Suppress",          color: "bg-red-500/10 text-red-400 border-red-500/20",     icon: VolumeX },
-  raise_threshold: { label: "Raise Threshold",   color: "bg-orange-500/10 text-orange-400 border-orange-500/20", icon: TrendingDown },
-  tune_frequency:  { label: "Tune Frequency",    color: "bg-yellow-500/10 text-yellow-400 border-yellow-500/20", icon: Wrench },
-  investigate_fp:  { label: "Investigate FP",    color: "bg-purple-500/10 text-purple-400 border-purple-500/20", icon: AlertTriangle },
-  keep:            { label: "Well Calibrated",   color: "bg-green-500/10 text-green-400 border-green-500/20",   icon: CheckCircle2 },
-};
-
-const PRIORITY_COLOR: Record<string, string> = {
-  high:   "bg-red-500/15 text-red-400 border-red-500/30",
-  medium: "bg-yellow-500/15 text-yellow-400 border-yellow-500/30",
-  low:    "bg-slate-500/15 text-slate-400 border-slate-500/30",
-};
-
-function MetricPill({ label, value }: { label: string; value: string | number }) {
-  return (
-    <div className="flex flex-col gap-0.5 min-w-[80px]">
-      <span className="text-[10px] text-muted-foreground uppercase tracking-wider">{label}</span>
-      <span className="text-sm font-semibold text-foreground">{value}</span>
-    </div>
-  );
-}
-
-function RecommendationCard({ rec }: { rec: any }) {
-  const meta = ACTION_META[rec.action] ?? ACTION_META.keep;
-  const Icon = meta.icon;
-  const fpPct = ((rec.metrics?.falsePositiveRatio ?? 0) * 100).toFixed(0);
-  const avgHrs = rec.metrics?.avgResolutionHours != null
-    ? `${rec.metrics.avgResolutionHours}h`
-    : "—";
-
-  return (
-    <Card className="bg-card/50 border-border">
-      <CardContent className="p-5 space-y-4">
-        <div className="flex items-start justify-between gap-3">
-          <div className="flex items-start gap-3 min-w-0">
-            <div className={`mt-0.5 p-1.5 rounded-md border ${meta.color}`}>
-              <Icon className="h-4 w-4" />
-            </div>
-            <div className="min-w-0">
-              <p className="font-semibold text-foreground truncate">{rec.ruleName}</p>
-              <p className="text-xs text-muted-foreground font-mono">Rule {rec.ruleId}</p>
-            </div>
-          </div>
-          <div className="flex items-center gap-2 flex-shrink-0">
-            <Badge variant="outline" className={`text-xs ${PRIORITY_COLOR[rec.priority]}`}>
-              {rec.priority}
-            </Badge>
-            <Badge variant="outline" className={`text-xs ${meta.color}`}>
-              {meta.label}
-            </Badge>
-          </div>
-        </div>
-
-        <div className="flex flex-wrap gap-4 py-3 px-4 rounded-lg bg-background/60 border border-border/50">
-          <MetricPill label="Total Alerts" value={rec.metrics?.totalAlerts ?? 0} />
-          <MetricPill label="Alerts/Day" value={rec.metrics?.alertsPerDay?.toFixed(1) ?? "—"} />
-          <MetricPill label="False Positive %" value={`${fpPct}%`} />
-          <MetricPill label="Avg Resolution" value={avgHrs} />
-          <MetricPill label="Unique IPs" value={rec.metrics?.uniqueSourceIps ?? 0} />
-          <MetricPill label="Agents Hit" value={rec.metrics?.uniqueAgents ?? 0} />
-        </div>
-
-        <div className="space-y-2">
-          <div>
-            <p className="text-xs font-medium text-muted-foreground mb-1">Finding</p>
-            <p className="text-sm text-foreground/90 leading-relaxed">{rec.reason}</p>
-          </div>
-          <Separator className="bg-border/50" />
-          <div>
-            <p className="text-xs font-medium text-muted-foreground mb-1 flex items-center gap-1">
-              <Wrench className="h-3 w-3" /> Suggested Change
-            </p>
-            <p className="text-sm text-primary/90 leading-relaxed">{rec.suggestedChange}</p>
-          </div>
-        </div>
-      </CardContent>
-    </Card>
-  );
-}
+const FILTERS = { all: "All rules", open: "To decide", approved: "Approved", rejected: "Rejected", keep: "No change needed" };
+type Filter = keyof typeof FILTERS;
 
 export default function RuleTuning() {
   const { toast } = useToast();
@@ -111,6 +34,10 @@ export default function RuleTuning() {
 
   const { data: job, isLoading, error, refetch } = useGetLatestRuleTuningJob();
   const { mutateAsync: triggerJob } = useTriggerRuleTuningJob();
+  const { data: me } = useGetCurrentUser();
+  const { data: decisions } = useListRuleTuningDecisions();
+  const [filter, setFilter] = useState<Filter>("all");
+  const canTune = canTuneRules(me?.role);
 
   const handleRun = async () => {
     setIsRunning(true);
@@ -125,14 +52,19 @@ export default function RuleTuning() {
     }
   };
 
-  const recs: any[] = job?.recommendations ?? [];
+  const recs = job?.recommendations ?? [];
+  // A decision counts until another kind of action is recommended
+  const findDecision = (rec: RuleTuningRecommendation) =>
+    decisions?.find((d) => d.ruleId === rec.ruleId && d.ruleName === rec.ruleName && d.action === rec.action);
+  const getState = (rec: RuleTuningRecommendation): Filter => findDecision(rec)?.decision ?? (rec.action === "keep" ? "keep" : "open");
+  const shown = recs.filter((rec) => filter === "all" || getState(rec) === filter);
   const actionSummary = recs.reduce<Record<string, number>>((acc, r) => {
     acc[r.action] = (acc[r.action] ?? 0) + 1;
     return acc;
   }, {});
 
   const highPriority = recs.filter((r) => r.priority === "high").length;
-  const needsAction = recs.filter((r) => r.action !== "keep").length;
+  const needsAction = recs.filter((rec) => getState(rec) === "open").length;
 
   return (
     <div className="space-y-6">
@@ -148,13 +80,13 @@ export default function RuleTuning() {
             <RefreshCw className="h-4 w-4 mr-2" />
             Refresh
           </Button>
-          <Button size="sm" onClick={handleRun} disabled={isRunning}>
+          {canTune && <Button size="sm" onClick={handleRun} disabled={isRunning}>
             {isRunning ? (
               <><RefreshCw className="h-4 w-4 mr-2 animate-spin" />Analyzing…</>
             ) : (
               <><Play className="h-4 w-4 mr-2" />Run Analysis</>
             )}
-          </Button>
+          </Button>}
         </div>
       </div>
 
@@ -179,19 +111,19 @@ export default function RuleTuning() {
             <div>
               <p className="font-semibold text-lg">No analysis yet</p>
               <p className="text-muted-foreground text-sm mt-1">
-                Click <strong>Run Analysis</strong> to analyze the past 30 days of alerts and generate tuning recommendations.
+                {canTune ? <>Click <strong>Run Analysis</strong> to analyze the past 30 days of alerts and generate tuning recommendations.</> : "A manager or administrator can start it."}
               </p>
               <p className="text-muted-foreground text-xs mt-2">
                 The scheduler also runs this automatically every day at 2 AM.
               </p>
             </div>
-            <Button onClick={handleRun} disabled={isRunning} className="mt-2">
+            {canTune && <Button onClick={handleRun} disabled={isRunning} className="mt-2">
               {isRunning ? (
                 <><RefreshCw className="h-4 w-4 mr-2 animate-spin" />Analyzing…</>
               ) : (
                 <><Play className="h-4 w-4 mr-2" />Run Analysis Now</>
               )}
-            </Button>
+            </Button>}
           </CardContent>
         </Card>
       )}
@@ -217,7 +149,7 @@ export default function RuleTuning() {
               </CardHeader>
               <CardContent>
                 <div className="text-2xl font-bold">{recs.length}</div>
-                <p className="text-xs text-muted-foreground mt-1">{needsAction} need attention</p>
+                <p className="text-xs text-muted-foreground mt-1">{needsAction} to decide</p>
               </CardContent>
             </Card>
 
@@ -278,8 +210,14 @@ export default function RuleTuning() {
                   <Badge variant="outline" className="ml-2 text-xs text-primary border-primary/30">manual run</Badge>
                 )}
               </h2>
-              <span className="text-sm text-muted-foreground">{recs.length} rules</span>
+              <Select value={filter} onValueChange={(value) => setFilter(value as Filter)}>
+                <SelectTrigger className="w-[180px]" aria-label="Show"><SelectValue /></SelectTrigger>
+                <SelectContent>
+                  {Object.entries(FILTERS).map(([value, label]) => <SelectItem key={value} value={value}>{label}</SelectItem>)}
+                </SelectContent>
+              </Select>
             </div>
+            <p className="text-sm text-muted-foreground">SentinelIQ does not change Wazuh. Make approved changes there yourself.</p>
 
             {recs.length === 0 ? (
               <Card className="bg-card/50 border-border">
@@ -290,13 +228,14 @@ export default function RuleTuning() {
               </Card>
             ) : (
               <div className="space-y-3">
-                {[...recs]
+                {shown.length === 0 && <p className="py-8 text-center text-sm text-muted-foreground">No rules here.</p>}
+                {[...shown]
                   .sort((a, b) => {
                     const pOrder = { high: 0, medium: 1, low: 2 };
                     return (pOrder[a.priority as keyof typeof pOrder] ?? 2) - (pOrder[b.priority as keyof typeof pOrder] ?? 2);
                   })
                   .map((rec, i) => (
-                    <RecommendationCard key={`${rec.ruleId}-${i}`} rec={rec} />
+                    <RecommendationCard key={`${rec.ruleId}-${i}`} rec={rec} decision={findDecision(rec)} canDecide={canTune} />
                   ))}
               </div>
             )}

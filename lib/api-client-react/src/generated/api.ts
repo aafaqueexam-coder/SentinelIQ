@@ -84,7 +84,9 @@ import type {
   WazuhAgent,
   WazuhConnection,
   WazuhConnectionInput,
-  WazuhConnectionUpdate
+  WazuhConnectionUpdate,
+  RuleTuningDecision,
+  RuleTuningDecisionInput
 } from './api.schemas';
 
 import { customFetch } from '../custom-fetch';
@@ -5363,9 +5365,203 @@ export function useGetAiConversationMessages<TData = Awaited<ReturnType<typeof g
   return { ...query, queryKey: queryOptions.queryKey };
 }
 
+export const getListRuleTuningDecisionsUrl = () => {
+
+
+
+
+  return `/api/rule-tuning/decisions`
+}
+
+/**
+ * @summary Current security posture score
+ */
+export const listRuleTuningDecisions = async ( options?: RequestInit): Promise<RuleTuningDecision[]> => {
+
+  return customFetch<RuleTuningDecision[]>(getListRuleTuningDecisionsUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
 
 
 
 
 
+export const getListRuleTuningDecisionsQueryKey = () => {
+    return [
+    `/api/rule-tuning/decisions`
+    ] as const;
+    }
+
+
+export const getListRuleTuningDecisionsQueryOptions = <TData = Awaited<ReturnType<typeof listRuleTuningDecisions>>, TError = ErrorType<unknown>>( options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof listRuleTuningDecisions>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getListRuleTuningDecisionsQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof listRuleTuningDecisions>>> = ({ signal }) => listRuleTuningDecisions({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof listRuleTuningDecisions>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type ListRuleTuningDecisionsQueryResult = NonNullable<Awaited<ReturnType<typeof listRuleTuningDecisions>>>
+export type ListRuleTuningDecisionsQueryError = ErrorType<unknown>
+
+
+/**
+ * @summary Current security posture score
+ */
+
+export function useListRuleTuningDecisions<TData = Awaited<ReturnType<typeof listRuleTuningDecisions>>, TError = ErrorType<unknown>>(
+  options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof listRuleTuningDecisions>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getListRuleTuningDecisionsQueryOptions(options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+export const getDecideRuleTuningUrl = () => {
+
+
+
+
+  return `/api/rule-tuning/decisions`
+}
+
+export const decideRuleTuning = async (ruleTuningDecisionInput: RuleTuningDecisionInput, options?: RequestInit): Promise<RuleTuningDecision> => {
+
+  return customFetch<RuleTuningDecision>(getDecideRuleTuningUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(
+      ruleTuningDecisionInput,)
+  }
+);}
+
+
+
+
+export const getDecideRuleTuningMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof decideRuleTuning>>, TError,{data: BodyType<RuleTuningDecisionInput>}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof decideRuleTuning>>, TError,{data: BodyType<RuleTuningDecisionInput>}, TContext> => {
+
+const mutationKey = ['decideRuleTuning'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof decideRuleTuning>>, {data: BodyType<RuleTuningDecisionInput>}> = (props) => {
+          const {data} = props ?? {};
+
+          return  decideRuleTuning(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type DecideRuleTuningMutationResult = NonNullable<Awaited<ReturnType<typeof decideRuleTuning>>>
+    export type DecideRuleTuningMutationBody = BodyType<RuleTuningDecisionInput>
+    export type DecideRuleTuningMutationError = ErrorType<unknown>
+
+    export const useDecideRuleTuning = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof decideRuleTuning>>, TError,{data: BodyType<RuleTuningDecisionInput>}, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof decideRuleTuning>>,
+        TError,
+        {data: BodyType<RuleTuningDecisionInput>},
+        TContext
+      > => {
+      return useMutation(getDecideRuleTuningMutationOptions(options));
+    }
+
+export const getDeleteRuleTuningDecisionUrl = (id: string,) => {
+
+
+
+
+  return `/api/rule-tuning/decisions/${id}`
+}
+
+export const deleteRuleTuningDecision = async (id: string, options?: RequestInit): Promise<void> => {
+
+  return customFetch<void>(getDeleteRuleTuningDecisionUrl(id),
+  {
+    ...options,
+    method: 'DELETE'
+
+
+  }
+);}
+
+
+
+
+export const getDeleteRuleTuningDecisionMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof deleteRuleTuningDecision>>, TError,{id: string}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof deleteRuleTuningDecision>>, TError,{id: string}, TContext> => {
+
+const mutationKey = ['deleteRuleTuningDecision'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof deleteRuleTuningDecision>>, {id: string}> = (props) => {
+          const {id} = props ?? {};
+
+          return  deleteRuleTuningDecision(id,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type DeleteRuleTuningDecisionMutationResult = NonNullable<Awaited<ReturnType<typeof deleteRuleTuningDecision>>>
+
+    export type DeleteRuleTuningDecisionMutationError = ErrorType<unknown>
+
+    export const useDeleteRuleTuningDecision = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof deleteRuleTuningDecision>>, TError,{id: string}, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof deleteRuleTuningDecision>>,
+        TError,
+        {id: string},
+        TContext
+      > => {
+      return useMutation(getDeleteRuleTuningDecisionMutationOptions(options));
+    }
 

@@ -1401,3 +1401,43 @@ export const GetAiConversationMessagesResponseItem = zod.object({
 export const GetAiConversationMessagesResponse = zod.array(GetAiConversationMessagesResponseItem)
 
 
+export const ListRuleTuningDecisionsResponse = zod.array(zod.object({
+  "id": zod.string(),
+  "ruleId": zod.string(),
+  "ruleName": zod.string(),
+  "action": zod.string().describe('The recommended action that was decided on'),
+  "decision": zod.enum(['approved', 'rejected']),
+  "suggestedChange": zod.string(),
+  "approvedChange": zod.string().nullable().describe('May differ from the suggested change'),
+  "note": zod.string().nullable(),
+  "decidedByName": zod.string(),
+  "decidedAt": zod.string()
+}))
+
+
+export const DecideRuleTuningBody = zod.object({
+  "ruleId": zod.string(),
+  "ruleName": zod.string(),
+  "action": zod.string(),
+  "decision": zod.enum(['approved', 'rejected']),
+  "approvedChange": zod.string().optional().describe('The suggested change if left out'),
+  "note": zod.string().optional()
+})
+
+export const DecideRuleTuningResponse = zod.object({
+  "id": zod.string(),
+  "ruleId": zod.string(),
+  "ruleName": zod.string(),
+  "action": zod.string().describe('The recommended action that was decided on'),
+  "decision": zod.enum(['approved', 'rejected']),
+  "suggestedChange": zod.string(),
+  "approvedChange": zod.string().nullable().describe('May differ from the suggested change'),
+  "note": zod.string().nullable(),
+  "decidedByName": zod.string(),
+  "decidedAt": zod.string()
+})
+
+
+export const DeleteRuleTuningDecisionParams = zod.object({
+  "id": zod.coerce.string()
+})

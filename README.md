@@ -28,7 +28,7 @@ Instead of replacing security analysts, the platform gives them AI suggestions t
 - **AI Assistant:** private chat for security questions. It only knows how many alerts, incidents and vulnerabilities are open, not their details. Without an OpenAI key it cannot answer questions
 - **Reports:** daily, weekly and monthly summaries of alerts, incidents and vulnerabilities, to read, print or save as a PDF. They say when data is missing
 - **Notifications (admins and managers):** Slack or Microsoft Teams messages about new critical or high alerts and new incidents. Not yet tried with a real Slack or Teams workspace
-- **Rule tuning:** recommendations on demand and daily at 02:00 for the default organization
+- **Rule tuning:** recommendations on demand and daily at 02:00 for the default organization, which managers can approve, change or reject. SentinelIQ does not change Wazuh itself
 - **Access:** Clerk login, invites, four roles and separate organizations
 - **Activity log (admins and auditors):** who changed what in SentinelIQ, and when
 - **Settings (admins):** invite people, change roles, and save Wazuh connections with encrypted passwords, and choose how long alerts are kept
@@ -192,7 +192,6 @@ See [docs/SETUP.md](docs/SETUP.md) for all settings and user roles.
 
 # 🛣 Roadmap
 
-- Approving, modifying or rejecting AI recommendations
 - Compliance checks
 - Reports on a schedule and by email
 - Letting the AI Assistant look up alerts and incidents

@@ -879,3 +879,47 @@ export type ListRuleTuningJobs200 = {
   total: number;
 };
 
+export type RuleTuningDecisionDecision = typeof RuleTuningDecisionDecision[keyof typeof RuleTuningDecisionDecision];
+
+
+export const RuleTuningDecisionDecision = {
+  approved: 'approved',
+  rejected: 'rejected',
+} as const;
+
+export interface RuleTuningDecision {
+  id: string;
+  ruleId: string;
+  ruleName: string;
+  /** The recommended action that was decided on */
+  action: string;
+  decision: RuleTuningDecisionDecision;
+  suggestedChange: string;
+  /**
+   * May differ from the suggested change
+   * @nullable
+   */
+  approvedChange: string | null;
+  /** @nullable */
+  note: string | null;
+  decidedByName: string;
+  decidedAt: string;
+}
+
+export type RuleTuningDecisionInputDecision = typeof RuleTuningDecisionInputDecision[keyof typeof RuleTuningDecisionInputDecision];
+
+
+export const RuleTuningDecisionInputDecision = {
+  approved: 'approved',
+  rejected: 'rejected',
+} as const;
+
+export interface RuleTuningDecisionInput {
+  ruleId: string;
+  ruleName: string;
+  action: string;
+  decision: RuleTuningDecisionInputDecision;
+  /** The suggested change if left out */
+  approvedChange?: string;
+  note?: string;
+}
