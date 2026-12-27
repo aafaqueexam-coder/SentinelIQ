@@ -1,0 +1,8 @@
+# Secrets, and everything that is made again during the build
+.env*
+**/.env*
+.git
+backups
+**/node_modules
+**/dist
+**/*.tsbuildinfo

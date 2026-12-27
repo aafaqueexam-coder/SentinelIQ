@@ -32,3 +32,28 @@ jobs:
       - run: pnpm run build
       - run: pnpm --filter @workspace/tests exec playwright install --with-deps chromium
       - run: pnpm test
+
+  # Starts everything as docs/HOSTING.md describes, with keys that belong to nobody
+  hosting:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v5
+      - run: |
+          cat > .env <<END
+          DOMAIN=localhost
+          POSTGRES_PASSWORD=$(openssl rand -hex 32)
+          CREDENTIALS_ENCRYPTION_KEY=$(openssl rand -hex 32)
+          CLERK_SECRET_KEY=sk_live_example
+          CLERK_PUBLISHABLE_KEY=pk_live_$(printf 'clerk.example.com$' | base64)
+          PLATFORM_ADMIN_EMAILS=admin@example.com
+          END
+      - run: docker compose up -d --build --wait
+      - name: Check the website, the API and the backup
+        run: |
+          curl -fsSk https://localhost/incidents | grep 'id="root"'
+          curl -fsSk https://localhost/api/healthz
+          test "$(curl -sk -o /dev/null -w '%{http_code}' https://localhost/api/alerts)" = 401
+          docker compose exec -T backup sh /backup.sh now
+      - if: failure()
+        run: docker compose logs

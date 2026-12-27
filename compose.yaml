@@ -1,0 +1,109 @@
+# SentinelIQ on your own server. See docs/HOSTING.md.
+name: sentineliq
+
+x-defaults: &defaults
+  restart: unless-stopped
+  init: true
+  logging:
+    options:
+      max-size: 10m
+      max-file: "5"
+
+x-database-login: &database-login
+  PGHOST: database
+  PGUSER: postgres
+  PGDATABASE: postgres
+  PGPASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
+
+x-database-url: &database-url postgresql://postgres:${POSTGRES_PASSWORD}@database:5432/postgres
+
+services:
+  database:
+    <<: *defaults
+    image: postgres:17
+    environment:
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+    volumes:
+      - database:/var/lib/postgresql/data
+    healthcheck:
+      # Over the network, because the first start also runs a temporary server
+      test: pg_isready -h 127.0.0.1 -U postgres
+      interval: 5s
+      retries: 20
+
+  # Creates or updates the database tables, then stops
+  tables:
+    init: true
+    image: sentineliq-tables
+    build:
+      context: .
+      target: build
+      args: &build-args
+        VITE_CLERK_PUBLISHABLE_KEY: ${CLERK_PUBLISHABLE_KEY:?Set CLERK_PUBLISHABLE_KEY in .env}
+    environment:
+      DATABASE_URL: *database-url
+    depends_on:
+      database:
+        condition: service_healthy
+
+  server:
+    <<: *defaults
+    image: sentineliq-server
+    build:
+      context: .
+      target: server
+      args: *build-args
+    env_file: .env
+    environment:
+      DATABASE_URL: *database-url
+      APP_URL: https://${DOMAIN:?Set DOMAIN in .env}
+      NODE_ENV: production
+      PORT: 3000
+    # Lets the server reach an AI model on this computer
+    extra_hosts:
+      - host.docker.internal:host-gateway
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000/api/healthz').then((r) => process.exit(r.ok ? 0 : 1), () => process.exit(1))"]
+      interval: 10s
+      start_period: 10s
+    depends_on:
+      tables:
+        condition: service_completed_successfully
+
+  website:
+    <<: *defaults
+    image: sentineliq-website
+    build:
+      context: .
+      target: website
+      args: *build-args
+    environment:
+      DOMAIN: ${DOMAIN}
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    volumes:
+      # Has the HTTPS certificate
+      - caddy:/data
+    depends_on:
+      server:
+        condition: service_healthy
+
+  backup:
+    <<: *defaults
+    image: postgres:17
+    entrypoint: ["/bin/sh", "/backup.sh"]
+    environment:
+      <<: *database-login
+      KEEP_DAYS: 14
+    volumes:
+      - ./deploy/backup.sh:/backup.sh:ro
+      - ./backups:/backups
+    depends_on:
+      tables:
+        condition: service_completed_successfully
+
+volumes:
+  database:
+  caddy:
