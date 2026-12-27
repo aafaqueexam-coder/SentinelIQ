@@ -7,6 +7,7 @@ import { useQueryClient, type QueryKey } from "@tanstack/react-query";
 import { format } from "date-fns";
 import { ArrowLeft } from "lucide-react";
 import { Link, useParams, useSearch } from "wouter";
+import { SourceCheckCard } from "@/components/source-check";
 import { AlertAnalysisSection } from "@/components/alert-analysis";
 import { AlertStatusBadge, SeverityBadge } from "@/components/alert-badges";
 import { AlertIncidentCard } from "@/components/alert-incident-card";
@@ -116,6 +117,7 @@ function AlertContent({ alert, queryKey }: { alert: Alert; queryKey: QueryKey })
               )}
             </CardContent>
           </Card>
+          <SourceCheckCard alertId={alert.id} canCheck={canEdit} />
           <AlertIncidentCard
             alert={alert} canEdit={canEdit} isSaving={isSaving}
             onChange={(incidentId) => save({ incidentId }, incidentId ? "Added to the incident" : "Removed from the incident")}

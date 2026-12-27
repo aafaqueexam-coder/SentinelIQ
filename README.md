@@ -21,6 +21,7 @@ Instead of replacing security analysts, the platform gives them AI suggestions t
 ## Working now
 - **Dashboard:** unresolved alert, active incident and vulnerable machine counts, and a security score that shows how it was worked out, alerts per day and the latest alerts
 - **Alerts:** list with filters, and a page per alert to read the log, change its status, link it to an incident and request an analysis. Collected from the Wazuh indexer every few minutes. Tested on a small Wazuh 4.14.0 test server, not yet in daily use
+- **Threat intelligence:** check the source IP address of an alert with AbuseIPDB and VirusTotal, when you ask for it and have a key. Not yet tried with the real services
 - **Incidents:** create, assign, prioritize, resolve and reopen, with notes, a history of changes and AI analysis on request
 - **Vulnerabilities:** list with filters, statistics and AI remediation guidance. Collected from the Wazuh indexer every hour, and marked as fixed when Wazuh no longer reports them. Tested on a small Wazuh 4.14.0 test server, not yet in daily use
 - **Agents:** list and status, collected from Wazuh every few minutes. Tested on a small Wazuh 4.14.0 test server, not yet in daily use
@@ -79,6 +80,10 @@ such as "Anna's laptop". Those are sent as they are.
 - **AI Assistant:** the latest messages of the conversation, counts of open alerts, incidents and vulnerabilities, and what it looks up to answer: the details listed above for alerts, incidents and vulnerabilities, who is assigned to incidents, and the name, system, IP address and status of computers
 
 Leave `OPENAI_API_KEY` and `AI_BASE_URL` empty to send nothing.
+
+**Other services:** pressing "Check address" on an alert sends its source IP
+address to AbuseIPDB and VirusTotal, if they are set up. Internal addresses are
+never sent.
 
 ---
 
@@ -196,7 +201,6 @@ See [docs/SETUP.md](docs/SETUP.md) for all settings and user roles.
 - Compliance checks
 - Reports on a schedule and by email
 - Email notifications
-- Threat intelligence, including VirusTotal and AbuseIPDB
 
 ---
 

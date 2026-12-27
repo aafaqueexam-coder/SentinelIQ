@@ -86,7 +86,8 @@ import type {
   WazuhConnectionInput,
   WazuhConnectionUpdate,
   RuleTuningDecision,
-  RuleTuningDecisionInput
+  RuleTuningDecisionInput,
+  SourceCheck
 } from './api.schemas';
 
 import { customFetch } from '../custom-fetch';
@@ -5563,5 +5564,134 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
         TContext
       > => {
       return useMutation(getDeleteRuleTuningDecisionMutationOptions(options));
+    }
+
+export const getGetAlertSourceCheckUrl = (id: string,) => {
+
+
+
+
+  return `/api/alerts/${id}/source-check`
+}
+
+export const getAlertSourceCheck = async (id: string, options?: RequestInit): Promise<SourceCheck> => {
+
+  return customFetch<SourceCheck>(getGetAlertSourceCheckUrl(id),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetAlertSourceCheckQueryKey = (id: string,) => {
+    return [
+    `/api/alerts/${id}/source-check`
+    ] as const;
+    }
+
+
+export const getGetAlertSourceCheckQueryOptions = <TData = Awaited<ReturnType<typeof getAlertSourceCheck>>, TError = ErrorType<unknown>>(id: string, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getAlertSourceCheck>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetAlertSourceCheckQueryKey(id);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getAlertSourceCheck>>> = ({ signal }) => getAlertSourceCheck(id, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: !!(id), ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getAlertSourceCheck>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type GetAlertSourceCheckQueryResult = NonNullable<Awaited<ReturnType<typeof getAlertSourceCheck>>>
+export type GetAlertSourceCheckQueryError = ErrorType<unknown>
+
+
+
+export function useGetAlertSourceCheck<TData = Awaited<ReturnType<typeof getAlertSourceCheck>>, TError = ErrorType<unknown>>(
+ id: string, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getAlertSourceCheck>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getGetAlertSourceCheckQueryOptions(id,options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+export const getCheckAlertSourceUrl = (id: string,) => {
+
+
+
+
+  return `/api/alerts/${id}/source-check`
+}
+
+export const checkAlertSource = async (id: string, options?: RequestInit): Promise<SourceCheck> => {
+
+  return customFetch<SourceCheck>(getCheckAlertSourceUrl(id),
+  {
+    ...options,
+    method: 'POST'
+
+
+  }
+);}
+
+
+
+
+export const getCheckAlertSourceMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof checkAlertSource>>, TError,{id: string}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof checkAlertSource>>, TError,{id: string}, TContext> => {
+
+const mutationKey = ['checkAlertSource'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof checkAlertSource>>, {id: string}> = (props) => {
+          const {id} = props ?? {};
+
+          return  checkAlertSource(id,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type CheckAlertSourceMutationResult = NonNullable<Awaited<ReturnType<typeof checkAlertSource>>>
+
+    export type CheckAlertSourceMutationError = ErrorType<unknown>
+
+    export const useCheckAlertSource = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof checkAlertSource>>, TError,{id: string}, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof checkAlertSource>>,
+        TError,
+        {id: string},
+        TContext
+      > => {
+      return useMutation(getCheckAlertSourceMutationOptions(options));
     }
 

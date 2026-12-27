@@ -1443,3 +1443,55 @@ export const DecideRuleTuningResponse = zod.object({
 export const DeleteRuleTuningDecisionParams = zod.object({
   "id": zod.coerce.string()
 })
+
+
+export const GetAlertSourceCheckParams = zod.object({
+  "id": zod.coerce.string()
+})
+
+export const GetAlertSourceCheckResponse = zod.object({
+  "ip": zod.string().nullable(),
+  "canCheck": zod.boolean().describe('False when the address is not on the internet'),
+  "sources": zod.array(zod.object({
+  "source": zod.enum(['abuseipdb', 'virustotal']),
+  "isSetUp": zod.boolean(),
+  "result": zod.union([zod.object({
+  "abuseScore": zod.number().optional().describe('AbuseIPDB, 0 to 100'),
+  "reports": zod.number().optional(),
+  "lastReportedAt": zod.string().nullish(),
+  "malicious": zod.number().optional().describe('VirusTotal vendors that call it malicious'),
+  "suspicious": zod.number().optional(),
+  "vendors": zod.number().optional().describe('All vendors that were asked'),
+  "country": zod.string().nullable(),
+  "owner": zod.string().nullable()
+}),zod.null().nullable()]),
+  "checkedAt": zod.string().nullable(),
+  "error": zod.string().nullable().describe('Why the last check failed')
+}))
+})
+
+
+export const CheckAlertSourceParams = zod.object({
+  "id": zod.coerce.string()
+})
+
+export const CheckAlertSourceResponse = zod.object({
+  "ip": zod.string().nullable(),
+  "canCheck": zod.boolean().describe('False when the address is not on the internet'),
+  "sources": zod.array(zod.object({
+  "source": zod.enum(['abuseipdb', 'virustotal']),
+  "isSetUp": zod.boolean(),
+  "result": zod.union([zod.object({
+  "abuseScore": zod.number().optional().describe('AbuseIPDB, 0 to 100'),
+  "reports": zod.number().optional(),
+  "lastReportedAt": zod.string().nullish(),
+  "malicious": zod.number().optional().describe('VirusTotal vendors that call it malicious'),
+  "suspicious": zod.number().optional(),
+  "vendors": zod.number().optional().describe('All vendors that were asked'),
+  "country": zod.string().nullable(),
+  "owner": zod.string().nullable()
+}),zod.null().nullable()]),
+  "checkedAt": zod.string().nullable(),
+  "error": zod.string().nullable().describe('Why the last check failed')
+}))
+})

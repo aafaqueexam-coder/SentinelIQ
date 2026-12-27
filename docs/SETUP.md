@@ -55,6 +55,7 @@ PostgreSQL database) and a free [Clerk](https://clerk.com) account.
 | `PLATFORM_ADMIN_EMAILS` | ✓ | Comma-separated emails of the first admins |
 | `CREDENTIALS_ENCRYPTION_KEY` | For Wazuh and notifications | Encrypts Wazuh passwords and webhook links; create with `openssl rand -hex 32` and back it up |
 | `OPENAI_API_KEY` | — | Turns on OpenAI. Security data is sent to it, with known sensitive values [replaced](../README.md#-what-is-sent-to-the-ai) |
+| `ABUSEIPDB_API_KEY`, `VIRUSTOTAL_API_KEY` | — | Lets people [check IP addresses](#threat-intelligence) |
 | `AI_BASE_URL`, `AI_MODEL`, `AI_API_KEY` | — | [Uses your own AI model](#using-your-own-ai-model) instead of OpenAI |
 
 ## Using your own AI model
@@ -74,6 +75,17 @@ SentinelIQ then no longer uses OpenAI, even if `OPENAI_API_KEY` is set. Small
 models are slower and make more mistakes, so check their answers with extra care.
 An answer may take up to 5 minutes. This was tested with a stand-in server, not
 yet with a real local model.
+
+## Threat intelligence
+
+On the page of an alert, people can check its source IP address with
+[AbuseIPDB](https://www.abuseipdb.com) and [VirusTotal](https://www.virustotal.com).
+Create a key there and set `ABUSEIPDB_API_KEY`, `VIRUSTOTAL_API_KEY` or both.
+
+- Free keys are limited: about 1,000 checks a day at AbuseIPDB, and 500 a day
+  and 4 a minute at VirusTotal. The free VirusTotal key must not be used for
+  commercial products or services.
+- The server needs HTTPS access to `api.abuseipdb.com` and `www.virustotal.com`.
 
 ## Access
 

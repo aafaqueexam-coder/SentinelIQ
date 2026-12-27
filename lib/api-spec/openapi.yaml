@@ -346,6 +346,34 @@ paths:
               schema:
                 $ref: "#/components/schemas/Alert"
 
+  /alerts/{id}/source-check:
+    get:
+      operationId: getAlertSourceCheck
+      tags: [alerts]
+      summary: What is already known about the source address
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SourceCheck"
+    post:
+      operationId: checkAlertSource
+      tags: [alerts]
+      summary: Ask AbuseIPDB and VirusTotal about the source address
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SourceCheck"
+
   /alerts/{id}/analysis:
     get:
       operationId: getAlertAnalysis
@@ -1999,6 +2027,43 @@ components:
         decision: { type: string, enum: [approved, rejected] }
         approvedChange: { type: string, description: The suggested change if left out }
         note: { type: string }
+
+    SourceCheck:
+      type: object
+      required: [ip, canCheck, sources]
+      properties:
+        ip: { type: ["string", "null"] }
+        canCheck: { type: boolean, description: False when the address is not on the internet }
+        sources:
+          type: array
+          items:
+            $ref: "#/components/schemas/SourceCheckSource"
+
+    SourceCheckSource:
+      type: object
+      required: [source, isSetUp, result, checkedAt, error]
+      properties:
+        source: { type: string, enum: [abuseipdb, virustotal] }
+        isSetUp: { type: boolean }
+        result:
+          oneOf:
+            - $ref: "#/components/schemas/SourceCheckResult"
+            - type: "null"
+        checkedAt: { type: ["string", "null"] }
+        error: { type: ["string", "null"], description: Why the last check failed }
+
+    SourceCheckResult:
+      type: object
+      required: [country, owner]
+      properties:
+        abuseScore: { type: number, description: "AbuseIPDB, 0 to 100" }
+        reports: { type: integer }
+        lastReportedAt: { type: ["string", "null"] }
+        malicious: { type: integer, description: VirusTotal vendors that call it malicious }
+        suspicious: { type: integer }
+        vendors: { type: integer, description: All vendors that were asked }
+        country: { type: ["string", "null"] }
+        owner: { type: ["string", "null"] }
 
     # ─── AI Assistant ────────────────────────────────────────────────────────
     AiMessage:

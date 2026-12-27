@@ -925,3 +925,49 @@ export interface AiMessage {
   lookedUp?: string[];
   createdAt: string;
 }
+
+export interface SourceCheck {
+  /** @nullable */
+  ip: string | null;
+  /** False when the address is not on the internet */
+  canCheck: boolean;
+  sources: SourceCheckSource[];
+}
+
+export type SourceCheckSourceSource = typeof SourceCheckSourceSource[keyof typeof SourceCheckSourceSource];
+
+
+export const SourceCheckSourceSource = {
+  abuseipdb: 'abuseipdb',
+  virustotal: 'virustotal',
+} as const;
+
+export interface SourceCheckSource {
+  source: SourceCheckSourceSource;
+  isSetUp: boolean;
+  result: SourceCheckResult | null | null;
+  /** @nullable */
+  checkedAt: string | null;
+  /**
+   * Why the last check failed
+   * @nullable
+   */
+  error: string | null;
+}
+
+export interface SourceCheckResult {
+  /** AbuseIPDB, 0 to 100 */
+  abuseScore?: number;
+  reports?: number;
+  /** @nullable */
+  lastReportedAt?: string | null;
+  /** VirusTotal vendors that call it malicious */
+  malicious?: number;
+  suspicious?: number;
+  /** All vendors that were asked */
+  vendors?: number;
+  /** @nullable */
+  country: string | null;
+  /** @nullable */
+  owner: string | null;
+}
