@@ -26,6 +26,7 @@ Instead of replacing security analysts, the platform gives them AI suggestions t
 - **Vulnerabilities:** list with filters, statistics and AI remediation guidance. Collected from the Wazuh indexer every hour, and marked as fixed when Wazuh no longer reports them. Tested on a small Wazuh 4.14.0 test server, not yet in daily use
 - **Agents:** list and status, collected from Wazuh every few minutes. Tested on a small Wazuh 4.14.0 test server, not yet in daily use
 - **MITRE ATT&CK:** heatmap of the techniques seen in your alerts, and AI analysis per technique
+- **Compliance:** results of the Wazuh configuration checks for frameworks such as PCI DSS, ISO 27001, SOC 2, NIST and CIS, with what failed, where and how to fix it. Tested on a small Wazuh 4.14.0 test server, not yet in daily use
 - **AI Assistant:** private chat for security questions. It can look up alerts, incidents, vulnerabilities and computers, but not log text or incident notes, and cannot change anything. Some local models cannot look things up, and it then says so. Without an AI service it cannot answer questions
 - **Reports:** daily, weekly and monthly summaries of alerts, incidents and vulnerabilities, to read, print or save as a PDF. They say when data is missing
 - **Notifications (admins and managers):** Slack or Microsoft Teams messages about new critical or high alerts and new incidents. Not yet tried with a real Slack or Teams workspace
@@ -44,7 +45,7 @@ such as one in Ollama. Without either, they return general, rule-based text.
 
 ## Limits
 - The security score is a rough guide, not a recognized standard. It needs agents, alerts and vulnerabilities from Wazuh
-- Compliance is not measured
+- Compliance results cover only computer settings that Wazuh can check. They do not show that you comply with a framework
 - The activity log records changes, not who only looked at something, asked the AI, or tested or synced a connection. Someone with access to the database itself can still alter it
 - The MITRE heatmap shows what was seen, not which techniques Wazuh could detect
 - Collected alerts are kept forever until an admin turns on automatic deletion in Settings. Vulnerabilities, AI answers and incidents are never deleted automatically
@@ -198,7 +199,6 @@ See [docs/SETUP.md](docs/SETUP.md) for all settings and user roles.
 
 # 🛣 Roadmap
 
-- Compliance checks
 - Reports on a schedule and by email
 - Email notifications
 

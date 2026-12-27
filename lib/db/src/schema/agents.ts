@@ -16,6 +16,8 @@ export const wazuhAgentsTable = pgTable("wazuh_agents", {
   lastKeepAlive: timestamp("last_keep_alive", { withTimezone: true }),
   vulnerabilityCount: integer("vulnerability_count").default(0),
   alertCount: integer("alert_count").default(0),
+  // When the configuration checks of this computer were last read from Wazuh
+  complianceReadAt: timestamp("compliance_read_at", { withTimezone: true }),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow().$onUpdate(() => new Date()),
 });

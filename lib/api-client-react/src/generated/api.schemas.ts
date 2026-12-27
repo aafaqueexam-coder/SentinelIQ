@@ -971,3 +971,67 @@ export interface SourceCheckResult {
   /** @nullable */
   owner: string | null;
 }
+
+export interface ComplianceFramework {
+  id: string;
+  name: string;
+  /** Different checks with a result on at least one computer */
+  checks: number;
+  /** How many of them failed on at least one computer */
+  failedChecks: number;
+  /** Passed results over all computers */
+  passed: number;
+  /** Failed results over all computers */
+  failed: number;
+  notApplicable: number;
+}
+
+export interface ComplianceOverview {
+  computers: number;
+  checkedComputers: number;
+  /** @nullable */
+  oldestScanAt: string | null;
+  /** @nullable */
+  latestScanAt: string | null;
+  frameworks: ComplianceFramework[];
+}
+
+export interface CheckRequirement {
+  framework: string;
+  requirements: string[];
+}
+
+export interface FailedCheck {
+  id: string;
+  title: string;
+  /** Computers on which it passed */
+  passed: number;
+  /** Computers on which it failed */
+  failed: number;
+  requirements: CheckRequirement[];
+}
+
+export interface FailedCheckList {
+  total: number;
+  items: FailedCheck[];
+}
+
+export interface ComplianceCheckDetails {
+  id: string;
+  title: string;
+  /** @nullable */
+  description: string | null;
+  /** @nullable */
+  rationale: string | null;
+  /** @nullable */
+  remediation: string | null;
+  failed: number;
+  /** At most 50 computer names */
+  failedComputers: string[];
+}
+
+export type ListFailedChecksParams = {
+framework?: string;
+limit?: number;
+offset?: number;
+};

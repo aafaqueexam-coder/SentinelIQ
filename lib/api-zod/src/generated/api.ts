@@ -1495,3 +1495,59 @@ export const CheckAlertSourceResponse = zod.object({
   "error": zod.string().nullable().describe('Why the last check failed')
 }))
 })
+
+
+export const GetComplianceResponse = zod.object({
+  "computers": zod.number(),
+  "checkedComputers": zod.number(),
+  "oldestScanAt": zod.string().nullable(),
+  "latestScanAt": zod.string().nullable(),
+  "frameworks": zod.array(zod.object({
+  "id": zod.string(),
+  "name": zod.string(),
+  "checks": zod.number().describe('Different checks with a result on at least one computer'),
+  "failedChecks": zod.number().describe('How many of them failed on at least one computer'),
+  "passed": zod.number().describe('Passed results over all computers'),
+  "failed": zod.number().describe('Failed results over all computers'),
+  "notApplicable": zod.number()
+}))
+})
+
+
+export const GetComplianceCheckParams = zod.object({
+  "id": zod.coerce.string()
+})
+
+export const GetComplianceCheckResponse = zod.object({
+  "id": zod.string(),
+  "title": zod.string(),
+  "description": zod.string().nullable(),
+  "rationale": zod.string().nullable(),
+  "remediation": zod.string().nullable(),
+  "failed": zod.number(),
+  "failedComputers": zod.array(zod.string()).describe('At most 50 computer names')
+})
+
+
+export const listFailedChecksQueryLimitDefault = 25;
+export const listFailedChecksQueryOffsetDefault = 0;
+
+export const ListFailedChecksQueryParams = zod.object({
+  "framework": zod.coerce.string().optional(),
+  "limit": zod.coerce.number().default(listFailedChecksQueryLimitDefault),
+  "offset": zod.coerce.number().default(listFailedChecksQueryOffsetDefault)
+})
+
+export const ListFailedChecksResponse = zod.object({
+  "total": zod.number(),
+  "items": zod.array(zod.object({
+  "id": zod.string(),
+  "title": zod.string(),
+  "passed": zod.number().describe('Computers on which it passed'),
+  "failed": zod.number().describe('Computers on which it failed'),
+  "requirements": zod.array(zod.object({
+  "framework": zod.string(),
+  "requirements": zod.array(zod.string())
+}))
+}))
+})

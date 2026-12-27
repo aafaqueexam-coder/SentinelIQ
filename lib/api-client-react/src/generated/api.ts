@@ -87,7 +87,11 @@ import type {
   WazuhConnectionUpdate,
   RuleTuningDecision,
   RuleTuningDecisionInput,
-  SourceCheck
+  SourceCheck,
+  ComplianceCheckDetails,
+  ComplianceOverview,
+  FailedCheckList,
+  ListFailedChecksParams
 } from './api.schemas';
 
 import { customFetch } from '../custom-fetch';
@@ -5695,3 +5699,216 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
       return useMutation(getCheckAlertSourceMutationOptions(options));
     }
 
+export const getGetComplianceUrl = () => {
+
+
+
+
+  return `/api/compliance`
+}
+
+/**
+ * @summary Current security posture score
+ */
+export const getCompliance = async ( options?: RequestInit): Promise<ComplianceOverview> => {
+
+  return customFetch<ComplianceOverview>(getGetComplianceUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetComplianceQueryKey = () => {
+    return [
+    `/api/compliance`
+    ] as const;
+    }
+
+
+export const getGetComplianceQueryOptions = <TData = Awaited<ReturnType<typeof getCompliance>>, TError = ErrorType<unknown>>( options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getCompliance>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetComplianceQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getCompliance>>> = ({ signal }) => getCompliance({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getCompliance>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type GetComplianceQueryResult = NonNullable<Awaited<ReturnType<typeof getCompliance>>>
+export type GetComplianceQueryError = ErrorType<unknown>
+
+
+/**
+ * @summary Current security posture score
+ */
+
+export function useGetCompliance<TData = Awaited<ReturnType<typeof getCompliance>>, TError = ErrorType<unknown>>(
+  options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getCompliance>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getGetComplianceQueryOptions(options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+export const getGetComplianceCheckUrl = (id: string,) => {
+
+
+
+
+  return `/api/compliance/checks/${id}`
+}
+
+export const getComplianceCheck = async (id: string, options?: RequestInit): Promise<ComplianceCheckDetails> => {
+
+  return customFetch<ComplianceCheckDetails>(getGetComplianceCheckUrl(id),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetComplianceCheckQueryKey = (id: string,) => {
+    return [
+    `/api/compliance/checks/${id}`
+    ] as const;
+    }
+
+
+export const getGetComplianceCheckQueryOptions = <TData = Awaited<ReturnType<typeof getComplianceCheck>>, TError = ErrorType<unknown>>(id: string, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getComplianceCheck>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetComplianceCheckQueryKey(id);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getComplianceCheck>>> = ({ signal }) => getComplianceCheck(id, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: !!(id), ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getComplianceCheck>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type GetComplianceCheckQueryResult = NonNullable<Awaited<ReturnType<typeof getComplianceCheck>>>
+export type GetComplianceCheckQueryError = ErrorType<unknown>
+
+
+
+export function useGetComplianceCheck<TData = Awaited<ReturnType<typeof getComplianceCheck>>, TError = ErrorType<unknown>>(
+ id: string, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getComplianceCheck>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getGetComplianceCheckQueryOptions(id,options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+export const getListFailedChecksUrl = (params?: ListFailedChecksParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : value.toString())
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/compliance/failed-checks?${stringifiedParams}` : `/api/compliance/failed-checks`
+}
+
+/**
+ * @summary Configuration checks that failed on at least one computer
+ */
+export const listFailedChecks = async (params?: ListFailedChecksParams, options?: RequestInit): Promise<FailedCheckList> => {
+
+  return customFetch<FailedCheckList>(getListFailedChecksUrl(params),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getListFailedChecksQueryKey = (params?: ListFailedChecksParams,) => {
+    return [
+    `/api/compliance/failed-checks`, ...(params ? [params] : [])
+    ] as const;
+    }
+
+
+export const getListFailedChecksQueryOptions = <TData = Awaited<ReturnType<typeof listFailedChecks>>, TError = ErrorType<unknown>>(params?: ListFailedChecksParams, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof listFailedChecks>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getListFailedChecksQueryKey(params);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof listFailedChecks>>> = ({ signal }) => listFailedChecks(params, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof listFailedChecks>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type ListFailedChecksQueryResult = NonNullable<Awaited<ReturnType<typeof listFailedChecks>>>
+export type ListFailedChecksQueryError = ErrorType<unknown>
+
+
+/**
+ * @summary Configuration checks that failed on at least one computer
+ */
+
+export function useListFailedChecks<TData = Awaited<ReturnType<typeof listFailedChecks>>, TError = ErrorType<unknown>>(
+ params?: ListFailedChecksParams, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof listFailedChecks>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getListFailedChecksQueryOptions(params,options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}

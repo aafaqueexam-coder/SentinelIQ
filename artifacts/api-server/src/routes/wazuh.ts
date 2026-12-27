@@ -8,6 +8,7 @@ import { encryptCredential, EncryptionKeyMissingError } from "../lib/credentials
 import { checkWazuhAccess } from "../lib/wazuhClient";
 import { parseCertificate, WazuhError } from "../lib/wazuhHttp";
 import { checkAlertAccess, checkVulnerabilityAccess } from "../lib/wazuhIndexer";
+import { deleteOrphanedCompliance } from "../jobs/wazuhComplianceSync";
 import { describeProblems, describeWazuhError, getApiServer, getIndexerServer, syncConnection, type SyncProblem } from "../jobs/wazuhSync";
 
 const router = Router();
@@ -154,6 +155,8 @@ router.patch("/wazuh-connections/:id", requireRole("admin"), async (req, res) =>
       const [connection] = await tx.update(wazuhConnectionsTable).set(updates).where(and(eq(wazuhConnectionsTable.id, current.id), eq(wazuhConnectionsTable.organizationId, getOrgId(req)))).returning();
       if (!connection) return undefined;
       const changes = describeConnectionChanges(current, connection);
+      // Another server has other results for the same computer numbers
+      if (connection.apiUrl !== current.apiUrl) await tx.update(wazuhAgentsTable).set({ complianceReadAt: null }).where(eq(wazuhAgentsTable.connectionId, connection.id));
       if (changes.length) await recordChange(tx, getCurrentUser(req), { category: "connections", message: `changed the Wazuh connection ${quote(current.name)}: ${changes.join(", ")}`, targetId: current.id });
       // Without an indexer they would never be updated again, and stay open forever
       if (!connection.indexerUrl) await tx.delete(vulnerabilitiesTable).where(eq(vulnerabilitiesTable.connectionId, connection.id));
@@ -180,6 +183,7 @@ router.delete("/wazuh-connections/:id", requireRole("admin"), async (req, res) =
       if (removed) await recordChange(tx, getCurrentUser(req), { category: "connections", message: `removed the Wazuh connection ${quote(removed.name)} to ${removed.apiUrl}`, targetId: removed.id });
       await tx.delete(wazuhAgentsTable).where(and(eq(wazuhAgentsTable.connectionId, req.params.id), eq(wazuhAgentsTable.organizationId, orgId)));
       await tx.delete(vulnerabilitiesTable).where(and(eq(vulnerabilitiesTable.connectionId, req.params.id), eq(vulnerabilitiesTable.organizationId, orgId)));
+      await deleteOrphanedCompliance(tx, orgId);
     });
     res.status(204).send();
   } catch (err) {

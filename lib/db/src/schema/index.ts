@@ -6,6 +6,7 @@ export * from "./alerts";
 export * from "./alertAnalyses";
 export * from "./alertRetention";
 export * from "./auditLog";
+export * from "./compliance";
 export * from "./incidents";
 export * from "./ipChecks";
 export * from "./vulnerabilities";

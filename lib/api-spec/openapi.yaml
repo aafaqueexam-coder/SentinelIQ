@@ -16,6 +16,7 @@ tags:
   - name: incidents
   - name: vulnerabilities
   - name: mitre
+  - name: compliance
   - name: security-score
   - name: reports
   - name: users
@@ -760,6 +761,68 @@ paths:
                 $ref: "#/components/schemas/AlertRetentionPreview"
 
   # ─── Security Score ───────────────────────────────────────────────────────
+  /compliance:
+    get:
+      operationId: getCompliance
+      tags: [compliance]
+      summary: Results of the Wazuh configuration checks for each framework
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ComplianceOverview"
+
+  /compliance/failed-checks:
+    get:
+      operationId: listFailedChecks
+      tags: [compliance]
+      summary: Configuration checks that failed on at least one computer
+      parameters:
+        - name: framework
+          in: query
+          schema:
+            type: string
+        - name: limit
+          in: query
+          schema:
+            type: integer
+            default: 25
+        - name: offset
+          in: query
+          schema:
+            type: integer
+            default: 0
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/FailedCheckList"
+
+  /compliance/checks/{id}:
+    get:
+      operationId: getComplianceCheck
+      tags: [compliance]
+      summary: What a configuration check is about and where it failed
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ComplianceCheckDetails"
+        "404":
+          description: Not found
+
   /security-score:
     get:
       operationId: getSecurityScore
@@ -1214,6 +1277,103 @@ paths:
 
 components:
   schemas:
+    ComplianceFramework:
+      type: object
+      required: [id, name, checks, failedChecks, passed, failed, notApplicable]
+      properties:
+        id:
+          type: string
+        name:
+          type: string
+        checks:
+          type: integer
+          description: Different checks with a result on at least one computer
+        failedChecks:
+          type: integer
+          description: How many of them failed on at least one computer
+        passed:
+          type: integer
+          description: Passed results over all computers
+        failed:
+          type: integer
+          description: Failed results over all computers
+        notApplicable:
+          type: integer
+    ComplianceOverview:
+      type: object
+      required: [computers, checkedComputers, oldestScanAt, latestScanAt, frameworks]
+      properties:
+        computers:
+          type: integer
+        checkedComputers:
+          type: integer
+        oldestScanAt:
+          type: [string, "null"]
+        latestScanAt:
+          type: [string, "null"]
+        frameworks:
+          type: array
+          items:
+            $ref: "#/components/schemas/ComplianceFramework"
+    CheckRequirement:
+      type: object
+      required: [framework, requirements]
+      properties:
+        framework:
+          type: string
+        requirements:
+          type: array
+          items:
+            type: string
+    FailedCheck:
+      type: object
+      required: [id, title, passed, failed, requirements]
+      properties:
+        id:
+          type: string
+        title:
+          type: string
+        passed:
+          type: integer
+          description: Computers on which it passed
+        failed:
+          type: integer
+          description: Computers on which it failed
+        requirements:
+          type: array
+          items:
+            $ref: "#/components/schemas/CheckRequirement"
+    FailedCheckList:
+      type: object
+      required: [total, items]
+      properties:
+        total:
+          type: integer
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/FailedCheck"
+    ComplianceCheckDetails:
+      type: object
+      required: [id, title, description, rationale, remediation, failed, failedComputers]
+      properties:
+        id:
+          type: string
+        title:
+          type: string
+        description:
+          type: [string, "null"]
+        rationale:
+          type: [string, "null"]
+        remediation:
+          type: [string, "null"]
+        failed:
+          type: integer
+        failedComputers:
+          type: array
+          items:
+            type: string
+          description: At most 50 computer names
     HealthStatus:
       type: object
       required: [status]

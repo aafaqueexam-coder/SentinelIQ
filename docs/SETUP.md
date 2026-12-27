@@ -106,7 +106,9 @@ people under Settings. No email is sent, so tell them to sign up themselves.
 ## Connecting Wazuh
 
 Under Settings, add the Wazuh server API address (usually port 55000) and a
-Wazuh user that can read agents. A read-only user is enough. `CREDENTIALS_ENCRYPTION_KEY` must be set.
+Wazuh user that can read agents and configuration checks (`agent:read` and
+`sca:read`). The Wazuh role `readonly` is enough; `agents_readonly` is not.
+`CREDENTIALS_ENCRYPTION_KEY` must be set.
 
 Wazuh creates its own certificate by default. Copy the contents of
 `/var/ossec/api/configuration/ssl/server.crt` into the connection so SentinelIQ
@@ -131,6 +133,13 @@ Vulnerabilities need Wazuh 4.8 or later. The list is read every hour, or at once
 with Sync now. When Wazuh no longer reports a vulnerability, it is marked as
 fixed. When it reports it again, it is opened again. Vulnerabilities of
 computers that were removed from Wazuh are deleted here.
+
+### Compliance
+
+The Compliance page shows the results of Wazuh's Security Configuration
+Assessment. It needs no indexer and is on by default in Wazuh. SentinelIQ reads
+the results of each computer every six hours, for at most 50 computers per sync.
+The Wazuh server itself is not included.
 
 ## Notifications
 

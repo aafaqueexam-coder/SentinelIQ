@@ -120,7 +120,7 @@ It is now ${new Date().toISOString()}. The organization has:
 
 ${isPublic(rules)}
 
-You cannot change anything in SentinelIQ or Wazuh. Never invent findings. You have no compliance results, so do not state any.
+You cannot change anything in SentinelIQ or Wazuh. Never invent findings. You cannot see compliance results, so do not state any. They are on the Compliance page.
 
 Be concise, technically accurate, and actionable. Use markdown formatting for lists and code blocks.`,
     },
