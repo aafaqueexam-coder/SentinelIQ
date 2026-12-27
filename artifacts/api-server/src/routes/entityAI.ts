@@ -8,7 +8,8 @@ import {
   vulnerabilitiesTable,
 } from "@workspace/db";
 import { eq, and, desc, sql, isNotNull } from "drizzle-orm";
-import { getAI, isPublic } from "../lib/ai";
+import { sendAnalysisError } from "../lib/analysisError";
+import { readFields, getAI, isPublic } from "../lib/ai";
 
 const router = Router();
 async function saveAnalysis(orgId: string, entityType: string, entityId: string, summary: string, details: object, model: string | null) {
@@ -86,8 +87,11 @@ Created: ${incident.createdAt.toISOString()}
 
 Return JSON with keys: attackChain (string narrative of attack progression), riskLevel (critical|high|medium|low), threatActorProfile (string), immediateActions (string[]), investigationSteps (string[]), remediationSteps (string[]), similarPatterns (string[]), businessImpact (string), executiveSummary (string).`;
 
-      details = await ai.askForJson("gpt-4o-mini", [{ role: "user", content: prompt }]);
-      model = "gpt-4o-mini";
+      details = readFields(await ai.askForJson([{ role: "user", content: prompt }]), {
+        texts: ["attackChain", "riskLevel", "threatActorProfile", "businessImpact", "executiveSummary"],
+        lists: ["immediateActions", "investigationSteps", "remediationSteps", "similarPatterns"],
+      });
+      model = ai.getModel("analysis");
     } else {
       details = {
         attackChain: tacticChain
@@ -125,7 +129,7 @@ Return JSON with keys: attackChain (string narrative of attack progression), ris
     const summary = details.executiveSummary ?? details.attackChain ?? incident.title;
     const result = await saveAnalysis(orgId, "incident", req.params.id, summary, details, model);
     res.json(result);
-  } catch (err) { req.log.error(err); res.status(500).json({ error: "Failed to generate analysis" }); }
+  } catch (err) { sendAnalysisError(req, res, err); }
 });
 
 // ─── Vulnerability Analysis ───────────────────────────────────────────────────
@@ -167,8 +171,11 @@ Status: ${vuln.status}
 
 Return JSON with: riskAssessment (string), exploitability ("public"|"private"|"theoretical"|"none"), patchPriority ("immediate"|"7_days"|"30_days"|"monitor"), patchPriorityReason (string), remediationSteps (string[]), stagingPlan (string), testingApproach (string), compensatingControls (string[]).`;
 
-      details = await ai.askForJson("gpt-4o-mini", [{ role: "user", content: prompt }]);
-      model = "gpt-4o-mini";
+      details = readFields(await ai.askForJson([{ role: "user", content: prompt }]), {
+        texts: ["riskAssessment", "exploitability", "patchPriority", "patchPriorityReason", "stagingPlan", "testingApproach"],
+        lists: ["remediationSteps", "compensatingControls"],
+      });
+      model = ai.getModel("analysis");
     } else {
       const urgency = (vuln.cvssScore ?? 0) >= 9 ? "immediate" : (vuln.cvssScore ?? 0) >= 7 ? "7_days" : (vuln.cvssScore ?? 0) >= 4 ? "30_days" : "monitor";
       details = {
@@ -194,7 +201,7 @@ Return JSON with: riskAssessment (string), exploitability ("public"|"private"|"t
     const summary = details.riskAssessment ?? `${vuln.cveId} — ${vuln.severity} severity, ${affectedCount} affected machines`;
     const result = await saveAnalysis(orgId, "vulnerability", req.params.id, summary, details, model);
     res.json(result);
-  } catch (err) { req.log.error(err); res.status(500).json({ error: "Failed to generate analysis" }); }
+  } catch (err) { sendAnalysisError(req, res, err); }
 });
 
 // ─── MITRE Technique Analysis ─────────────────────────────────────────────────
@@ -247,8 +254,11 @@ Critical severity alerts: ${row?.criticalCount ?? 0}
 
 Return JSON with: narrative (2-3 sentences describing what attackers do with this technique and why it's dangerous), attackerMotivation (string), mitigations (string[] — top 4 practical mitigations), huntingQueries (string[] — 3 detection/hunting ideas for a SOC analyst), relatedTechniques (string[] — 3 related MITRE technique IDs and names).`;
 
-      details = await ai.askForJson("gpt-4o-mini", [{ role: "user", content: prompt }]);
-      model = "gpt-4o-mini";
+      details = readFields(await ai.askForJson([{ role: "user", content: prompt }]), {
+        texts: ["narrative", "attackerMotivation"],
+        lists: ["mitigations", "huntingQueries", "relatedTechniques"],
+      });
+      model = ai.getModel("analysis");
     } else {
       const TECHNIQUE_FALLBACKS: Record<string, any> = {
         "T1110": {
@@ -286,7 +296,7 @@ Return JSON with: narrative (2-3 sentences describing what attackers do with thi
     const summary = details.narrative ?? `${techniqueId} detected ${alertCount} times`;
     const result = await saveAnalysis(orgId, "mitre_technique", techniqueId, summary, details, model);
     res.json(result);
-  } catch (err) { req.log.error(err); res.status(500).json({ error: "Failed to generate analysis" }); }
+  } catch (err) { sendAnalysisError(req, res, err); }
 });
 
 export default router;

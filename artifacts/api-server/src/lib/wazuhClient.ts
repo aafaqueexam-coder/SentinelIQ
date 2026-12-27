@@ -23,24 +23,27 @@ interface AgentPage {
   total_affected_items: number;
 }
 
-function explainStatus(status: number, isLogin: boolean): WazuhError {
+/** What Wazuh knows about one computer cannot be read, but others may work. */
+export class WazuhAgentError extends WazuhError {}
+
+function explainStatus(status: number, isLogin: boolean, subject: string): WazuhError {
   if (status === 401) {
     return new WazuhError(isLogin ? "Wazuh rejected the username or password." : "Wazuh ended the session. Try again.");
   }
-  if (status === 403) return new WazuhError("This Wazuh user is not allowed to read agents.");
+  if (status === 403) return new WazuhError(`This Wazuh user is not allowed to read ${subject}.`);
   if (status === 429) return new WazuhError("Wazuh is receiving too many requests. Try again in a few minutes.");
   return new WazuhError(`Wazuh answered with an unexpected error (${status}).`);
 }
 
-async function requestData(server: WazuhServer, method: "GET" | "POST", path: string, authorization: string): Promise<unknown> {
+async function requestData(server: WazuhServer, method: "GET" | "POST", path: string, authorization: string, subject = "agents"): Promise<unknown> {
   const { status, body } = await requestJson(server, { method, path, authorization });
-  if (status !== 200) throw explainStatus(status, method === "POST");
+  if (status !== 200) throw explainStatus(status, method === "POST", subject);
   // Wazuh reports partial failures with status 200 and a non-zero error
   if (body?.error) throw new WazuhError("Wazuh could not complete the request.");
   return body?.data;
 }
 
-async function signIn(server: WazuhServer): Promise<string> {
+export async function signIn(server: WazuhServer): Promise<string> {
   const data = (await requestData(server, "POST", "/security/user/authenticate", basicAuthorization(server))) as { token?: unknown } | null;
   if (typeof data?.token !== "string") {
     throw new WazuhError("The server did not answer like a Wazuh API. Check the address and port.");
@@ -88,3 +91,48 @@ export async function fetchWazuhAgents(server: WazuhServer): Promise<WazuhApiAge
   // An incomplete list would wrongly delete the skipped agents here
   throw new WazuhError("The agent list kept changing while it was being read. Try again.");
 }
+
+export interface WazuhPolicyScan {
+  policy_id: string;
+  name?: string;
+  pass?: number;
+  fail?: number;
+  end_scan?: string;
+  hash_file?: string;
+}
+
+export interface WazuhCheck {
+  id: number;
+  title?: string;
+  description?: string;
+  rationale?: string;
+  remediation?: string;
+  result?: string;
+  compliance?: unknown;
+}
+
+const CHECKS = "configuration checks (sca:read)";
+
+async function getAllItems<T>(server: WazuhServer, authorization: string, path: string): Promise<T[]> {
+  const items: T[] = [];
+  for (let total = 1; items.length < total;) {
+    const query = new URLSearchParams({ offset: `${items.length}`, limit: `${PAGE_SIZE}` });
+    const { status, body } = await requestJson(server, { method: "GET", path: `${path}?${query}`, authorization });
+    // Wazuh has no results for a computer that never connected, for example
+    if (status === 400 || status === 404 || (status === 200 && body?.error)) throw new WazuhAgentError("Wazuh has no configuration checks for this computer.");
+    if (status !== 200) throw explainStatus(status, false, CHECKS);
+    const page = body?.data as { affected_items?: T[]; total_affected_items?: number } | undefined;
+    if (!Array.isArray(page?.affected_items) || typeof page.total_affected_items !== "number") throw new WazuhAgentError("Wazuh sent configuration checks that SentinelIQ cannot read.");
+    items.push(...page.affected_items);
+    total = page.total_affected_items;
+    if (!page.affected_items.length && items.length < total) throw new WazuhAgentError("The configuration checks changed while they were being read.");
+  }
+  return items;
+}
+
+/** The latest result of every configuration policy on a computer. */
+export const fetchPolicyScans = (server: WazuhServer, authorization: string, agentNumber: string) =>
+  getAllItems<WazuhPolicyScan>(server, authorization, `/sca/${encodeURIComponent(agentNumber)}`);
+
+export const fetchPolicyChecks = (server: WazuhServer, authorization: string, agentNumber: string, policyId: string) =>
+  getAllItems<WazuhCheck>(server, authorization, `/sca/${encodeURIComponent(agentNumber)}/checks/${encodeURIComponent(policyId)}`);

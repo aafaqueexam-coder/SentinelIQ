@@ -1,6 +1,10 @@
 import type { AiMessage } from "@workspace/api-client-react";
 import Markdown from "react-markdown";
 import remarkGfm from "remark-gfm";
+import { Link } from "wouter";
+
+/** Pages of SentinelIQ that answers may link to. */
+const OWN_PAGE = /^\/(alerts|incidents|vulnerabilities|agents)([/?]|$)/;
 
 /** Formats an answer. HTML in it is shown as text, and pictures are left out because loading one could send data to another website. */
 function Answer({ text }: { text: string }) {
@@ -9,7 +13,12 @@ function Answer({ text }: { text: string }) {
       <Markdown
         remarkPlugins={[remarkGfm]}
         disallowedElements={["img"]}
-        components={{ a: ({ href, children }) => <a href={href} target="_blank" rel="noopener noreferrer nofollow">{children}</a> }}
+        components={{
+          a: ({ href = "", children }) => OWN_PAGE.test(href)
+            ? <Link href={href}>{children}</Link>
+            // The address is shown, because alerts can contain links from attackers
+            : <><a href={href} target="_blank" rel="noopener noreferrer nofollow">{children}</a>{children !== href && ` (${href})`}</>,
+        }}
       >
         {text}
       </Markdown>
@@ -17,7 +26,7 @@ function Answer({ text }: { text: string }) {
   );
 }
 
-export function ChatMessage({ message }: { message: Pick<AiMessage, "role" | "content" | "aiModelUsed"> }) {
+export function ChatMessage({ message }: { message: Pick<AiMessage, "role" | "content" | "aiModelUsed" | "lookedUp"> }) {
   if (message.role === "user") {
     return (
       <li className="flex justify-end">
@@ -31,6 +40,7 @@ export function ChatMessage({ message }: { message: Pick<AiMessage, "role" | "co
     <li className="space-y-1">
       <span className="sr-only">AI Assistant: </span>
       <Answer text={message.content} />
+      {!!message.lookedUp?.length && <p className="text-xs text-muted-foreground">Looked at your {message.lookedUp.join(", ")}.</p>}
       <p className="text-xs text-muted-foreground">{message.aiModelUsed ? "Written by AI. Check it before acting on it." : "No AI was used."}</p>
     </li>
   );

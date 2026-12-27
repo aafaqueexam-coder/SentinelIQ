@@ -1058,6 +1058,7 @@ export const ListNotificationChannelsResponseItem = zod.object({
   "type": zod.string(),
   "enabled": zod.boolean(),
   "hasUrl": zod.boolean().describe('The link itself is never returned'),
+  "recipients": zod.array(zod.string()).describe('Only for email'),
   "alertMinSeverity": zod.enum(['critical', 'high']).nullable().describe('The least serious alerts to send. Empty means none'),
   "sendsIncidents": zod.boolean(),
   "lastSentAt": zod.string().nullable(),
@@ -1069,8 +1070,9 @@ export const ListNotificationChannelsResponse = zod.array(ListNotificationChanne
 
 export const CreateNotificationChannelBody = zod.object({
   "name": zod.string(),
-  "type": zod.enum(['slack', 'teams']),
-  "url": zod.string().describe('Webhook link'),
+  "type": zod.enum(['slack', 'teams', 'email']),
+  "url": zod.string().optional().describe('Webhook link. Needed for Slack and Teams'),
+  "recipients": zod.array(zod.string()).optional().describe('Email addresses. Needed for email'),
   "enabled": zod.boolean().optional(),
   "alertMinSeverity": zod.enum(['critical', 'high']).nullable().optional().describe('The least serious alerts to send. Empty means none'),
   "sendsIncidents": zod.boolean().optional()
@@ -1083,7 +1085,8 @@ export const UpdateNotificationChannelParams = zod.object({
 
 export const UpdateNotificationChannelBody = zod.object({
   "name": zod.string().optional(),
-  "url": zod.string().optional().describe('Webhook link'),
+  "url": zod.string().optional().describe('Webhook link. Needed for Slack and Teams'),
+  "recipients": zod.array(zod.string()).optional().describe('Email addresses. Needed for email'),
   "enabled": zod.boolean().optional(),
   "alertMinSeverity": zod.enum(['critical', 'high']).nullable().optional().describe('The least serious alerts to send. Empty means none'),
   "sendsIncidents": zod.boolean().optional()
@@ -1095,6 +1098,7 @@ export const UpdateNotificationChannelResponse = zod.object({
   "type": zod.string(),
   "enabled": zod.boolean(),
   "hasUrl": zod.boolean().describe('The link itself is never returned'),
+  "recipients": zod.array(zod.string()).describe('Only for email'),
   "alertMinSeverity": zod.enum(['critical', 'high']).nullable().describe('The least serious alerts to send. Empty means none'),
   "sendsIncidents": zod.boolean(),
   "lastSentAt": zod.string().nullable(),
@@ -1367,6 +1371,7 @@ export const SendAiMessageResponse = zod.object({
   "role": zod.string(),
   "content": zod.string(),
   "aiModelUsed": zod.string().nullish().describe('Empty for questions and for answers written without AI'),
+  "lookedUp": zod.array(zod.string()).optional().describe('What the AI looked at in SentinelIQ for its answer'),
   "createdAt": zod.string()
 })
 
@@ -1396,8 +1401,230 @@ export const GetAiConversationMessagesResponseItem = zod.object({
   "role": zod.string(),
   "content": zod.string(),
   "aiModelUsed": zod.string().nullish().describe('Empty for questions and for answers written without AI'),
+  "lookedUp": zod.array(zod.string()).optional().describe('What the AI looked at in SentinelIQ for its answer'),
   "createdAt": zod.string()
 })
 export const GetAiConversationMessagesResponse = zod.array(GetAiConversationMessagesResponseItem)
 
 
+export const ListRuleTuningDecisionsResponse = zod.array(zod.object({
+  "id": zod.string(),
+  "ruleId": zod.string(),
+  "ruleName": zod.string(),
+  "action": zod.string().describe('The recommended action that was decided on'),
+  "decision": zod.enum(['approved', 'rejected']),
+  "suggestedChange": zod.string(),
+  "approvedChange": zod.string().nullable().describe('May differ from the suggested change'),
+  "note": zod.string().nullable(),
+  "decidedByName": zod.string(),
+  "decidedAt": zod.string()
+}))
+
+
+export const DecideRuleTuningBody = zod.object({
+  "ruleId": zod.string(),
+  "ruleName": zod.string(),
+  "action": zod.string(),
+  "decision": zod.enum(['approved', 'rejected']),
+  "approvedChange": zod.string().optional().describe('The suggested change if left out'),
+  "note": zod.string().optional()
+})
+
+export const DecideRuleTuningResponse = zod.object({
+  "id": zod.string(),
+  "ruleId": zod.string(),
+  "ruleName": zod.string(),
+  "action": zod.string().describe('The recommended action that was decided on'),
+  "decision": zod.enum(['approved', 'rejected']),
+  "suggestedChange": zod.string(),
+  "approvedChange": zod.string().nullable().describe('May differ from the suggested change'),
+  "note": zod.string().nullable(),
+  "decidedByName": zod.string(),
+  "decidedAt": zod.string()
+})
+
+
+export const DeleteRuleTuningDecisionParams = zod.object({
+  "id": zod.coerce.string()
+})
+
+
+export const GetAlertSourceCheckParams = zod.object({
+  "id": zod.coerce.string()
+})
+
+export const GetAlertSourceCheckResponse = zod.object({
+  "ip": zod.string().nullable(),
+  "canCheck": zod.boolean().describe('False when the address is not on the internet'),
+  "sources": zod.array(zod.object({
+  "source": zod.enum(['abuseipdb', 'virustotal']),
+  "isSetUp": zod.boolean(),
+  "result": zod.union([zod.object({
+  "abuseScore": zod.number().optional().describe('AbuseIPDB, 0 to 100'),
+  "reports": zod.number().optional(),
+  "lastReportedAt": zod.string().nullish(),
+  "malicious": zod.number().optional().describe('VirusTotal vendors that call it malicious'),
+  "suspicious": zod.number().optional(),
+  "vendors": zod.number().optional().describe('All vendors that were asked'),
+  "country": zod.string().nullable(),
+  "owner": zod.string().nullable()
+}),zod.null().nullable()]),
+  "checkedAt": zod.string().nullable(),
+  "error": zod.string().nullable().describe('Why the last check failed')
+}))
+})
+
+
+export const CheckAlertSourceParams = zod.object({
+  "id": zod.coerce.string()
+})
+
+export const CheckAlertSourceResponse = zod.object({
+  "ip": zod.string().nullable(),
+  "canCheck": zod.boolean().describe('False when the address is not on the internet'),
+  "sources": zod.array(zod.object({
+  "source": zod.enum(['abuseipdb', 'virustotal']),
+  "isSetUp": zod.boolean(),
+  "result": zod.union([zod.object({
+  "abuseScore": zod.number().optional().describe('AbuseIPDB, 0 to 100'),
+  "reports": zod.number().optional(),
+  "lastReportedAt": zod.string().nullish(),
+  "malicious": zod.number().optional().describe('VirusTotal vendors that call it malicious'),
+  "suspicious": zod.number().optional(),
+  "vendors": zod.number().optional().describe('All vendors that were asked'),
+  "country": zod.string().nullable(),
+  "owner": zod.string().nullable()
+}),zod.null().nullable()]),
+  "checkedAt": zod.string().nullable(),
+  "error": zod.string().nullable().describe('Why the last check failed')
+}))
+})
+
+
+export const GetComplianceResponse = zod.object({
+  "computers": zod.number(),
+  "checkedComputers": zod.number(),
+  "oldestScanAt": zod.string().nullable(),
+  "latestScanAt": zod.string().nullable(),
+  "frameworks": zod.array(zod.object({
+  "id": zod.string(),
+  "name": zod.string(),
+  "checks": zod.number().describe('Different checks with a result on at least one computer'),
+  "failedChecks": zod.number().describe('How many of them failed on at least one computer'),
+  "passed": zod.number().describe('Passed results over all computers'),
+  "failed": zod.number().describe('Failed results over all computers'),
+  "notApplicable": zod.number()
+}))
+})
+
+
+export const GetComplianceCheckParams = zod.object({
+  "id": zod.coerce.string()
+})
+
+export const GetComplianceCheckResponse = zod.object({
+  "id": zod.string(),
+  "title": zod.string(),
+  "description": zod.string().nullable(),
+  "rationale": zod.string().nullable(),
+  "remediation": zod.string().nullable(),
+  "failed": zod.number(),
+  "failedComputers": zod.array(zod.string()).describe('At most 50 computer names')
+})
+
+
+export const listFailedChecksQueryLimitDefault = 25;
+export const listFailedChecksQueryOffsetDefault = 0;
+
+export const ListFailedChecksQueryParams = zod.object({
+  "framework": zod.coerce.string().optional(),
+  "limit": zod.coerce.number().default(listFailedChecksQueryLimitDefault),
+  "offset": zod.coerce.number().default(listFailedChecksQueryOffsetDefault)
+})
+
+export const ListFailedChecksResponse = zod.object({
+  "total": zod.number(),
+  "items": zod.array(zod.object({
+  "id": zod.string(),
+  "title": zod.string(),
+  "passed": zod.number().describe('Computers on which it passed'),
+  "failed": zod.number().describe('Computers on which it failed'),
+  "requirements": zod.array(zod.object({
+  "framework": zod.string(),
+  "requirements": zod.array(zod.string())
+}))
+}))
+})
+
+export const ListReportSchedulesResponse = zod.array(zod.object({
+  "id": zod.string(),
+  "type": zod.enum(['daily', 'weekly', 'monthly']),
+  "hour": zod.number().describe('0 to 23. Weekly reports are made on Mondays, monthly ones on the first'),
+  "timeZone": zod.string(),
+  "recipients": zod.array(zod.string()).describe('Empty when the report is not sent by email'),
+  "enabled": zod.boolean(),
+  "nextRunAt": zod.string(),
+  "isUnsent": zod.boolean().describe('The last report still has to be sent'),
+  "lastRunAt": zod.string().nullable(),
+  "lastError": zod.string().nullable(),
+  "createdAt": zod.string()
+}))
+
+
+export const CreateReportScheduleBody = zod.object({
+  "type": zod.enum(['daily', 'weekly', 'monthly']),
+  "hour": zod.number().optional(),
+  "timeZone": zod.string().optional(),
+  "recipients": zod.array(zod.string()).optional(),
+  "enabled": zod.boolean().optional()
+})
+
+export const CreateReportScheduleResponse = zod.object({
+  "id": zod.string(),
+  "type": zod.enum(['daily', 'weekly', 'monthly']),
+  "hour": zod.number().describe('0 to 23. Weekly reports are made on Mondays, monthly ones on the first'),
+  "timeZone": zod.string(),
+  "recipients": zod.array(zod.string()).describe('Empty when the report is not sent by email'),
+  "enabled": zod.boolean(),
+  "nextRunAt": zod.string(),
+  "isUnsent": zod.boolean().describe('The last report still has to be sent'),
+  "lastRunAt": zod.string().nullable(),
+  "lastError": zod.string().nullable(),
+  "createdAt": zod.string()
+})
+
+
+export const UpdateReportScheduleParams = zod.object({
+  "id": zod.coerce.string()
+})
+
+export const UpdateReportScheduleBody = zod.object({
+  "hour": zod.number().optional(),
+  "timeZone": zod.string().optional(),
+  "recipients": zod.array(zod.string()).optional(),
+  "enabled": zod.boolean().optional()
+})
+
+export const UpdateReportScheduleResponse = zod.object({
+  "id": zod.string(),
+  "type": zod.enum(['daily', 'weekly', 'monthly']),
+  "hour": zod.number().describe('0 to 23. Weekly reports are made on Mondays, monthly ones on the first'),
+  "timeZone": zod.string(),
+  "recipients": zod.array(zod.string()).describe('Empty when the report is not sent by email'),
+  "enabled": zod.boolean(),
+  "nextRunAt": zod.string(),
+  "isUnsent": zod.boolean().describe('The last report still has to be sent'),
+  "lastRunAt": zod.string().nullable(),
+  "lastError": zod.string().nullable(),
+  "createdAt": zod.string()
+})
+
+
+export const DeleteReportScheduleParams = zod.object({
+  "id": zod.coerce.string()
+})
+
+
+export const GetEmailStatusResponse = zod.object({
+  "isSetUp": zod.boolean()
+})

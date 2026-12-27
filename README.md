@@ -21,20 +21,22 @@ Instead of replacing security analysts, the platform gives them AI suggestions t
 ## Working now
 - **Dashboard:** unresolved alert, active incident and vulnerable machine counts, and a security score that shows how it was worked out, alerts per day and the latest alerts
 - **Alerts:** list with filters, and a page per alert to read the log, change its status, link it to an incident and request an analysis. Collected from the Wazuh indexer every few minutes. Tested on a small Wazuh 4.14.0 test server, not yet in daily use
+- **Threat intelligence:** check the source IP address of an alert with AbuseIPDB and VirusTotal, when you ask for it and have a key. Not yet tried with the real services
 - **Incidents:** create, assign, prioritize, resolve and reopen, with notes, a history of changes and AI analysis on request
 - **Vulnerabilities:** list with filters, statistics and AI remediation guidance. Collected from the Wazuh indexer every hour, and marked as fixed when Wazuh no longer reports them. Tested on a small Wazuh 4.14.0 test server, not yet in daily use
 - **Agents:** list and status, collected from Wazuh every few minutes. Tested on a small Wazuh 4.14.0 test server, not yet in daily use
 - **MITRE ATT&CK:** heatmap of the techniques seen in your alerts, and AI analysis per technique
-- **AI Assistant:** private chat for security questions. It only knows how many alerts, incidents and vulnerabilities are open, not their details. Without an OpenAI key it cannot answer questions
-- **Reports:** daily, weekly and monthly summaries of alerts, incidents and vulnerabilities, to read, print or save as a PDF. They say when data is missing
-- **Notifications (admins and managers):** Slack or Microsoft Teams messages about new critical or high alerts and new incidents. Not yet tried with a real Slack or Teams workspace
-- **Rule tuning:** recommendations on demand and daily at 02:00 for the default organization
+- **Compliance:** results of the Wazuh configuration checks for frameworks such as PCI DSS, ISO 27001, SOC 2, NIST and CIS, with what failed, where and how to fix it. Tested on a small Wazuh 4.14.0 test server, not yet in daily use
+- **AI Assistant:** private chat for security questions. It can look up alerts, incidents, vulnerabilities and computers, but not log text or incident notes, and cannot change anything. Some local models cannot look things up, and it then says so. Without an AI service it cannot answer questions
+- **Reports:** daily, weekly and monthly summaries of alerts, incidents and vulnerabilities, to read, print or save as a PDF, also on a schedule and by email. They say when data is missing
+- **Notifications (admins and managers):** Slack, Microsoft Teams or email messages about new critical or high alerts and new incidents. Not yet tried with a real Slack or Teams workspace or mail provider
+- **Rule tuning:** recommendations on demand and daily at 02:00 for the default organization, which managers can approve, change or reject. SentinelIQ does not change Wazuh itself
 - **Access:** Clerk login, invites, four roles and separate organizations
 - **Activity log (admins and auditors):** who changed what in SentinelIQ, and when
 - **Settings (admins):** invite people, change roles, and save Wazuh connections with encrypted passwords, and choose how long alerts are kept
 
-AI features use OpenAI when a key is set. Without one, they return general,
-rule-based text.
+AI features use OpenAI when a key is set, or [a model of your own](docs/SETUP.md#using-your-own-ai-model),
+such as one in Ollama. Without either, they return general, rule-based text.
 
 ## In the API, but not on the website yet
 - Editing an incident's title and description
@@ -43,18 +45,18 @@ rule-based text.
 
 ## Limits
 - The security score is a rough guide, not a recognized standard. It needs agents, alerts and vulnerabilities from Wazuh
-- Compliance is not measured
+- Compliance results cover only computer settings that Wazuh can check. They do not show that you comply with a framework
 - The activity log records changes, not who only looked at something, asked the AI, or tested or synced a connection. Someone with access to the database itself can still alter it
 - The MITRE heatmap shows what was seen, not which techniques Wazuh could detect
 - Collected alerts are kept forever until an admin turns on automatic deletion in Settings. Vulnerabilities, AI answers and incidents are never deleted automatically
-- Reports are made on request, not on a schedule
 - Notifications go out up to a minute after SentinelIQ has an alert, which it collects every few minutes. Alerts older than a day are not sent
 
 ---
 
-# 🔐 What is sent to OpenAI
+# 🔐 What is sent to the AI
 
-If you set `OPENAI_API_KEY`, the AI features send security data to OpenAI.
+If you set `OPENAI_API_KEY`, the AI features send security data to OpenAI. If you
+set `AI_BASE_URL`, they send it to that server instead, and nothing to OpenAI.
 Before that, sensitive values are replaced with stand-ins such as `COMPUTER_1`.
 The real values are put back when the answer arrives.
 
@@ -75,9 +77,13 @@ such as "Anna's laptop". Those are sent as they are.
 - **Vulnerabilities:** CVE, the start of its description, score, package name and versions, and number of affected machines
 - **MITRE analysis:** technique details and detection counts
 - **Rule tuning:** rule names and alert statistics, **including automatically every day at 02:00**
-- **AI Assistant:** the latest messages of the conversation, and counts of open alerts, incidents and vulnerabilities
+- **AI Assistant:** the latest messages of the conversation, counts of open alerts, incidents and vulnerabilities, and what it looks up to answer: the details listed above for alerts, incidents and vulnerabilities, who is assigned to incidents, and the name, system, IP address and status of computers
 
-Leave `OPENAI_API_KEY` empty to send nothing.
+Leave `OPENAI_API_KEY` and `AI_BASE_URL` empty to send nothing.
+
+**Other services:** pressing "Check address" on an alert sends its source IP
+address to AbuseIPDB and VirusTotal, if they are set up. Internal addresses are
+never sent.
 
 ---
 
@@ -192,13 +198,8 @@ See [docs/SETUP.md](docs/SETUP.md) for all settings and user roles.
 
 # 🛣 Roadmap
 
-- Approving, modifying or rejecting AI recommendations
-- Compliance checks
-- Reports on a schedule and by email
-- Letting the AI Assistant look up alerts and incidents
-- Email notifications
-- Threat intelligence, including VirusTotal and AbuseIPDB
-- Local LLM support
+Everything planned so far is built. What still needs work is listed under
+[Limits](#limits). Ideas are welcome as issues.
 
 ---
 

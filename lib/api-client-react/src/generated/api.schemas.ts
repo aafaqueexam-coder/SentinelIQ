@@ -620,85 +620,6 @@ export interface UserUpdate {
   name?: string;
 }
 
-export type NotificationChannelAlertMinSeverity = typeof NotificationChannelAlertMinSeverity[keyof typeof NotificationChannelAlertMinSeverity] | null;
-
-
-export const NotificationChannelAlertMinSeverity = {
-  critical: 'critical',
-  high: 'high',
-} as const;
-
-export interface NotificationChannel {
-  id: string;
-  name: string;
-  type: string;
-  enabled: boolean;
-  /** The link itself is never returned */
-  hasUrl: boolean;
-  /**
-   * The least serious alerts to send. Empty means none
-   * @nullable
-   */
-  alertMinSeverity: NotificationChannelAlertMinSeverity;
-  sendsIncidents: boolean;
-  /** @nullable */
-  lastSentAt: string | null;
-  /** @nullable */
-  lastError: string | null;
-  createdAt: string;
-}
-
-export type NotificationChannelInputType = typeof NotificationChannelInputType[keyof typeof NotificationChannelInputType];
-
-
-export const NotificationChannelInputType = {
-  slack: 'slack',
-  teams: 'teams',
-} as const;
-
-export type NotificationChannelInputAlertMinSeverity = typeof NotificationChannelInputAlertMinSeverity[keyof typeof NotificationChannelInputAlertMinSeverity] | null;
-
-
-export const NotificationChannelInputAlertMinSeverity = {
-  critical: 'critical',
-  high: 'high',
-} as const;
-
-export interface NotificationChannelInput {
-  name: string;
-  type: NotificationChannelInputType;
-  /** Webhook link */
-  url: string;
-  enabled?: boolean;
-  /**
-   * The least serious alerts to send. Empty means none
-   * @nullable
-   */
-  alertMinSeverity?: NotificationChannelInputAlertMinSeverity;
-  sendsIncidents?: boolean;
-}
-
-export type NotificationChannelUpdateAlertMinSeverity = typeof NotificationChannelUpdateAlertMinSeverity[keyof typeof NotificationChannelUpdateAlertMinSeverity] | null;
-
-
-export const NotificationChannelUpdateAlertMinSeverity = {
-  critical: 'critical',
-  high: 'high',
-} as const;
-
-export interface NotificationChannelUpdate {
-  name?: string;
-  /** Webhook link */
-  url?: string;
-  enabled?: boolean;
-  /**
-   * The least serious alerts to send. Empty means none
-   * @nullable
-   */
-  alertMinSeverity?: NotificationChannelUpdateAlertMinSeverity;
-  sendsIncidents?: boolean;
-}
-
 export type EntityAIAnalysisDetails = { [key: string]: unknown };
 
 export interface EntityAIAnalysis {
@@ -771,19 +692,6 @@ export interface RuleTuningJob {
   /** @nullable */
   errorMessage?: string | null;
   triggeredBy: string;
-  createdAt: string;
-}
-
-export interface AiMessage {
-  id: string;
-  conversationId: string;
-  role: string;
-  content: string;
-  /**
-   * Empty for questions and for answers written without AI
-   * @nullable
-   */
-  aiModelUsed?: string | null;
   createdAt: string;
 }
 
@@ -879,3 +787,314 @@ export type ListRuleTuningJobs200 = {
   total: number;
 };
 
+export type RuleTuningDecisionDecision = typeof RuleTuningDecisionDecision[keyof typeof RuleTuningDecisionDecision];
+
+
+export const RuleTuningDecisionDecision = {
+  approved: 'approved',
+  rejected: 'rejected',
+} as const;
+
+export interface RuleTuningDecision {
+  id: string;
+  ruleId: string;
+  ruleName: string;
+  /** The recommended action that was decided on */
+  action: string;
+  decision: RuleTuningDecisionDecision;
+  suggestedChange: string;
+  /**
+   * May differ from the suggested change
+   * @nullable
+   */
+  approvedChange: string | null;
+  /** @nullable */
+  note: string | null;
+  decidedByName: string;
+  decidedAt: string;
+}
+
+export type RuleTuningDecisionInputDecision = typeof RuleTuningDecisionInputDecision[keyof typeof RuleTuningDecisionInputDecision];
+
+
+export const RuleTuningDecisionInputDecision = {
+  approved: 'approved',
+  rejected: 'rejected',
+} as const;
+
+export interface RuleTuningDecisionInput {
+  ruleId: string;
+  ruleName: string;
+  action: string;
+  decision: RuleTuningDecisionInputDecision;
+  /** The suggested change if left out */
+  approvedChange?: string;
+  note?: string;
+}
+
+export interface AiMessage {
+  id: string;
+  conversationId: string;
+  role: string;
+  content: string;
+  /**
+   * Empty for questions and for answers written without AI
+   * @nullable
+   */
+  aiModelUsed?: string | null;
+  /** What the AI looked at in SentinelIQ for its answer */
+  lookedUp?: string[];
+  createdAt: string;
+}
+
+export interface SourceCheck {
+  /** @nullable */
+  ip: string | null;
+  /** False when the address is not on the internet */
+  canCheck: boolean;
+  sources: SourceCheckSource[];
+}
+
+export type SourceCheckSourceSource = typeof SourceCheckSourceSource[keyof typeof SourceCheckSourceSource];
+
+
+export const SourceCheckSourceSource = {
+  abuseipdb: 'abuseipdb',
+  virustotal: 'virustotal',
+} as const;
+
+export interface SourceCheckSource {
+  source: SourceCheckSourceSource;
+  isSetUp: boolean;
+  result: SourceCheckResult | null | null;
+  /** @nullable */
+  checkedAt: string | null;
+  /**
+   * Why the last check failed
+   * @nullable
+   */
+  error: string | null;
+}
+
+export interface SourceCheckResult {
+  /** AbuseIPDB, 0 to 100 */
+  abuseScore?: number;
+  reports?: number;
+  /** @nullable */
+  lastReportedAt?: string | null;
+  /** VirusTotal vendors that call it malicious */
+  malicious?: number;
+  suspicious?: number;
+  /** All vendors that were asked */
+  vendors?: number;
+  /** @nullable */
+  country: string | null;
+  /** @nullable */
+  owner: string | null;
+}
+
+export interface ComplianceFramework {
+  id: string;
+  name: string;
+  /** Different checks with a result on at least one computer */
+  checks: number;
+  /** How many of them failed on at least one computer */
+  failedChecks: number;
+  /** Passed results over all computers */
+  passed: number;
+  /** Failed results over all computers */
+  failed: number;
+  notApplicable: number;
+}
+
+export interface ComplianceOverview {
+  computers: number;
+  checkedComputers: number;
+  /** @nullable */
+  oldestScanAt: string | null;
+  /** @nullable */
+  latestScanAt: string | null;
+  frameworks: ComplianceFramework[];
+}
+
+export interface CheckRequirement {
+  framework: string;
+  requirements: string[];
+}
+
+export interface FailedCheck {
+  id: string;
+  title: string;
+  /** Computers on which it passed */
+  passed: number;
+  /** Computers on which it failed */
+  failed: number;
+  requirements: CheckRequirement[];
+}
+
+export interface FailedCheckList {
+  total: number;
+  items: FailedCheck[];
+}
+
+export interface ComplianceCheckDetails {
+  id: string;
+  title: string;
+  /** @nullable */
+  description: string | null;
+  /** @nullable */
+  rationale: string | null;
+  /** @nullable */
+  remediation: string | null;
+  failed: number;
+  /** At most 50 computer names */
+  failedComputers: string[];
+}
+
+export type ListFailedChecksParams = {
+framework?: string;
+limit?: number;
+offset?: number;
+};
+
+export type NotificationChannelAlertMinSeverity = typeof NotificationChannelAlertMinSeverity[keyof typeof NotificationChannelAlertMinSeverity] | null;
+
+
+export const NotificationChannelAlertMinSeverity = {
+  critical: 'critical',
+  high: 'high',
+} as const;
+
+export interface NotificationChannel {
+  id: string;
+  name: string;
+  type: string;
+  enabled: boolean;
+  /** The link itself is never returned */
+  hasUrl: boolean;
+  /** Only for email */
+  recipients: string[];
+  /**
+   * The least serious alerts to send. Empty means none
+   * @nullable
+   */
+  alertMinSeverity: NotificationChannelAlertMinSeverity;
+  sendsIncidents: boolean;
+  /** @nullable */
+  lastSentAt: string | null;
+  /** @nullable */
+  lastError: string | null;
+  createdAt: string;
+}
+
+export type NotificationChannelInputType = typeof NotificationChannelInputType[keyof typeof NotificationChannelInputType];
+
+
+export const NotificationChannelInputType = {
+  slack: 'slack',
+  teams: 'teams',
+  email: 'email',
+} as const;
+
+export type NotificationChannelInputAlertMinSeverity = typeof NotificationChannelInputAlertMinSeverity[keyof typeof NotificationChannelInputAlertMinSeverity] | null;
+
+
+export const NotificationChannelInputAlertMinSeverity = {
+  critical: 'critical',
+  high: 'high',
+} as const;
+
+export interface NotificationChannelInput {
+  name: string;
+  type: NotificationChannelInputType;
+  /** Webhook link. Needed for Slack and Teams */
+  url?: string;
+  /** Email addresses. Needed for email */
+  recipients?: string[];
+  enabled?: boolean;
+  /**
+   * The least serious alerts to send. Empty means none
+   * @nullable
+   */
+  alertMinSeverity?: NotificationChannelInputAlertMinSeverity;
+  sendsIncidents?: boolean;
+}
+
+export type NotificationChannelUpdateAlertMinSeverity = typeof NotificationChannelUpdateAlertMinSeverity[keyof typeof NotificationChannelUpdateAlertMinSeverity] | null;
+
+
+export const NotificationChannelUpdateAlertMinSeverity = {
+  critical: 'critical',
+  high: 'high',
+} as const;
+
+export interface NotificationChannelUpdate {
+  name?: string;
+  /** Webhook link. Needed for Slack and Teams */
+  url?: string;
+  /** Email addresses. Needed for email */
+  recipients?: string[];
+  enabled?: boolean;
+  /**
+   * The least serious alerts to send. Empty means none
+   * @nullable
+   */
+  alertMinSeverity?: NotificationChannelUpdateAlertMinSeverity;
+  sendsIncidents?: boolean;
+}
+
+export type ReportScheduleType = typeof ReportScheduleType[keyof typeof ReportScheduleType];
+
+
+export const ReportScheduleType = {
+  daily: 'daily',
+  weekly: 'weekly',
+  monthly: 'monthly',
+} as const;
+
+export interface ReportSchedule {
+  id: string;
+  type: ReportScheduleType;
+  /** 0 to 23. Weekly reports are made on Mondays, monthly ones on the first */
+  hour: number;
+  timeZone: string;
+  /** Empty when the report is not sent by email */
+  recipients: string[];
+  enabled: boolean;
+  nextRunAt: string;
+  /** The last report still has to be sent */
+  isUnsent: boolean;
+  /** @nullable */
+  lastRunAt: string | null;
+  /** @nullable */
+  lastError: string | null;
+  createdAt: string;
+}
+
+export type ReportScheduleInputType = typeof ReportScheduleInputType[keyof typeof ReportScheduleInputType];
+
+
+export const ReportScheduleInputType = {
+  daily: 'daily',
+  weekly: 'weekly',
+  monthly: 'monthly',
+} as const;
+
+export interface ReportScheduleInput {
+  type: ReportScheduleInputType;
+  hour?: number;
+  timeZone?: string;
+  recipients?: string[];
+  enabled?: boolean;
+}
+
+export interface ReportScheduleUpdate {
+  hour?: number;
+  timeZone?: string;
+  recipients?: string[];
+  enabled?: boolean;
+}
+
+export interface EmailStatus {
+  isSetUp: boolean;
+}

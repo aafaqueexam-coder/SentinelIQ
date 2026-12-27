@@ -11,8 +11,10 @@ import type { NotificationChannelInputType } from './notificationChannelInputTyp
 export interface NotificationChannelInput {
   name: string;
   type: NotificationChannelInputType;
-  /** Webhook link */
-  url: string;
+  /** Webhook link. Needed for Slack and Teams */
+  url?: string;
+  /** Email addresses. Needed for email */
+  recipients?: string[];
   enabled?: boolean;
   /**
    * The least serious alerts to send. Empty means none

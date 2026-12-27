@@ -16,5 +16,7 @@ export interface AiMessage {
    * @nullable
    */
   aiModelUsed?: string | null;
+  /** What the AI looked at in SentinelIQ for its answer */
+  lookedUp?: string[];
   createdAt: string;
 }

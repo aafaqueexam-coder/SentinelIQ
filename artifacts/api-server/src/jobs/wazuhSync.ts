@@ -4,6 +4,7 @@ import { decryptCredential, EncryptionKeyMissingError } from "../lib/credentials
 import { logger } from "../lib/logger";
 import { fetchWazuhAgents, type WazuhApiAgent } from "../lib/wazuhClient";
 import { WazuhError, type WazuhServer } from "../lib/wazuhHttp";
+import { deleteOrphanedCompliance, syncCompliance } from "./wazuhComplianceSync";
 import { syncAlerts } from "./wazuhAlertSync";
 import { isVulnerabilityReadDue, syncVulnerabilities } from "./wazuhVulnerabilitySync";
 
@@ -54,7 +55,7 @@ export function describeWazuhError(error: unknown): string {
 }
 
 export interface SyncProblem {
-  part: "Agents" | "Alerts" | "Vulnerabilities";
+  part: "Agents" | "Alerts" | "Vulnerabilities" | "Compliance";
   reason: string;
 }
 
@@ -117,6 +118,7 @@ async function saveAgents(connection: WazuhConnection, agents: WazuhApiAgent[], 
     await tx
       .delete(wazuhAgentsTable)
       .where(and(eq(wazuhAgentsTable.connectionId, connection.id), lt(wazuhAgentsTable.updatedAt, syncedAt)));
+    await deleteOrphanedCompliance(tx, connection.organizationId);
     await tx
       .update(wazuhConnectionsTable)
       .set({ agentCount: rows.length })
@@ -174,6 +176,13 @@ async function runSync(connection: WazuhConnection, isManual: boolean): Promise<
     }
   } catch (error) {
     reportFailure(error, "Vulnerabilities");
+  }
+
+  try {
+    const { checked, remaining } = await syncCompliance(connection, getApiServer(connection));
+    if (checked) done.push(`Configuration checks of ${count(checked, "computer")} read.${remaining ? " More will follow in the next sync." : ""}`);
+  } catch (error) {
+    reportFailure(error, "Compliance");
   }
 
   const success = problems.length === 0;

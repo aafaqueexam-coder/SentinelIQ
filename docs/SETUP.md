@@ -2,12 +2,12 @@
 
 Built with:
 
-- **Backend**: Node.js · Express · Drizzle ORM · PostgreSQL · OpenAI
+- **Backend**: Node.js · Express · Drizzle ORM · PostgreSQL · OpenAI or a local model
 - **Frontend**: React · Vite · Tailwind CSS · shadcn/ui
 - **Login**: Clerk
 
 See the [README](../README.md#-features) for what works today and what is sent
-to OpenAI.
+to the AI.
 
 ## Quick Start
 
@@ -54,7 +54,40 @@ PostgreSQL database) and a free [Clerk](https://clerk.com) account.
 | `VITE_CLERK_PUBLISHABLE_KEY` | ✓ | Clerk frontend key |
 | `PLATFORM_ADMIN_EMAILS` | ✓ | Comma-separated emails of the first admins |
 | `CREDENTIALS_ENCRYPTION_KEY` | For Wazuh and notifications | Encrypts Wazuh passwords and webhook links; create with `openssl rand -hex 32` and back it up |
-| `OPENAI_API_KEY` | — | Turns on OpenAI. Security data is sent to it, with known sensitive values [replaced](../README.md#-what-is-sent-to-openai) |
+| `OPENAI_API_KEY` | — | Turns on OpenAI. Security data is sent to it, with known sensitive values [replaced](../README.md#-what-is-sent-to-the-ai) |
+| `ABUSEIPDB_API_KEY`, `VIRUSTOTAL_API_KEY` | — | Lets people [check IP addresses](#threat-intelligence) |
+| `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASSWORD`, `EMAIL_FROM` | — | Lets SentinelIQ [send emails](#email) |
+| `APP_URL` | — | Address of the website, such as `https://sentineliq.example.com`. Adds links to emails and messages |
+| `AI_BASE_URL`, `AI_MODEL`, `AI_API_KEY` | — | [Uses your own AI model](#using-your-own-ai-model) instead of OpenAI |
+
+## Using your own AI model
+
+SentinelIQ can use any server with an OpenAI-compatible API. With
+[Ollama](https://ollama.com), for example:
+
+1. Install Ollama and download a model, for example `ollama pull llama3.1`.
+2. Add these lines to `.env` and restart the API:
+
+```bash
+AI_BASE_URL=http://localhost:11434/v1
+AI_MODEL=llama3.1
+```
+
+SentinelIQ then no longer uses OpenAI, even if `OPENAI_API_KEY` is set. Small
+models are slower and make more mistakes, so check their answers with extra care.
+An answer may take up to 5 minutes. This was tested with a stand-in server, not
+yet with a real local model.
+
+## Threat intelligence
+
+On the page of an alert, people can check its source IP address with
+[AbuseIPDB](https://www.abuseipdb.com) and [VirusTotal](https://www.virustotal.com).
+Create a key there and set `ABUSEIPDB_API_KEY`, `VIRUSTOTAL_API_KEY` or both.
+
+- Free keys are limited: about 1,000 checks a day at AbuseIPDB, and 500 a day
+  and 4 a minute at VirusTotal. The free VirusTotal key must not be used for
+  commercial products or services.
+- The server needs HTTPS access to `api.abuseipdb.com` and `www.virustotal.com`.
 
 ## Access
 
@@ -66,7 +99,7 @@ admins of every organization and pick one by adding `?orgId=` to API requests.
 |------|--------|
 | `auditor` | Read only, including the activity log |
 | `analyst` | Also work on alerts, incidents and vulnerabilities, use AI, create reports |
-| `manager` | Also run rule tuning, delete reports, manage notifications under Settings |
+| `manager` | Also run rule tuning and decide on its recommendations, delete reports, manage notifications under Settings |
 | `admin` | Also manage users, Wazuh connections, settings and organization details, and read the activity log |
 
 Only platform admins can create or delete organizations. Admins invite
@@ -75,7 +108,9 @@ people under Settings. No email is sent, so tell them to sign up themselves.
 ## Connecting Wazuh
 
 Under Settings, add the Wazuh server API address (usually port 55000) and a
-Wazuh user that can read agents. A read-only user is enough. `CREDENTIALS_ENCRYPTION_KEY` must be set.
+Wazuh user that can read agents and configuration checks (`agent:read` and
+`sca:read`). The Wazuh role `readonly` is enough; `agents_readonly` is not.
+`CREDENTIALS_ENCRYPTION_KEY` must be set.
 
 Wazuh creates its own certificate by default. Copy the contents of
 `/var/ossec/api/configuration/ssl/server.crt` into the connection so SentinelIQ
@@ -101,6 +136,13 @@ with Sync now. When Wazuh no longer reports a vulnerability, it is marked as
 fixed. When it reports it again, it is opened again. Vulnerabilities of
 computers that were removed from Wazuh are deleted here.
 
+### Compliance
+
+The Compliance page shows the results of Wazuh's Security Configuration
+Assessment. It needs no indexer and is on by default in Wazuh. SentinelIQ reads
+the results of each computer every six hours, for at most 50 computers per sync.
+The Wazuh server itself is not included.
+
 ## Notifications
 
 Under Settings, Notifications, add a channel with a webhook link:
@@ -116,7 +158,31 @@ SentinelIQ tries again every 10 minutes for up to a day and shows the reason in
 the list. The server needs HTTPS access to `hooks.slack.com` or to
 `*.environment.api.powerplatform.com`.
 
-`CREDENTIALS_ENCRYPTION_KEY` must be set.
+`CREDENTIALS_ENCRYPTION_KEY` must be set for Slack and Teams.
+
+### Email
+
+SentinelIQ can send notifications and reports by email through a mail server of
+yours or of your email provider. Set these and restart the API:
+
+- `SMTP_HOST` and `SMTP_PORT`: address and port of the mail server. The port is
+  587 unless you set another.
+- `SMTP_USER` and `SMTP_PASSWORD`: its login, if it needs one. Many providers
+  want an app password here instead of your normal one. The password is only
+  sent over an encrypted connection.
+- `EMAIL_FROM`: the address that emails come from. The mail server must allow
+  it.
+
+Then add an email channel under Settings, Notifications, and press Test. All
+recipients of a message can see each other's addresses.
+
+### Reports on a schedule
+
+On the Reports page, admins and managers can have a report made every day, week
+or month. Weekly reports are made on Mondays and monthly ones on the first, and
+both cover the week or month before. Recipients are optional, and need email to
+be set up. If an email cannot be sent, SentinelIQ tries again every 10 minutes
+for up to a day.
 
 ## Updating
 

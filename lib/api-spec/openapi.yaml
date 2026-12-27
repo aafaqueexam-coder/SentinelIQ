@@ -16,6 +16,7 @@ tags:
   - name: incidents
   - name: vulnerabilities
   - name: mitre
+  - name: compliance
   - name: security-score
   - name: reports
   - name: users
@@ -345,6 +346,34 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/Alert"
+
+  /alerts/{id}/source-check:
+    get:
+      operationId: getAlertSourceCheck
+      tags: [alerts]
+      summary: What is already known about the source address
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SourceCheck"
+    post:
+      operationId: checkAlertSource
+      tags: [alerts]
+      summary: Ask AbuseIPDB and VirusTotal about the source address
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SourceCheck"
 
   /alerts/{id}/analysis:
     get:
@@ -732,6 +761,68 @@ paths:
                 $ref: "#/components/schemas/AlertRetentionPreview"
 
   # ─── Security Score ───────────────────────────────────────────────────────
+  /compliance:
+    get:
+      operationId: getCompliance
+      tags: [compliance]
+      summary: Results of the Wazuh configuration checks for each framework
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ComplianceOverview"
+
+  /compliance/failed-checks:
+    get:
+      operationId: listFailedChecks
+      tags: [compliance]
+      summary: Configuration checks that failed on at least one computer
+      parameters:
+        - name: framework
+          in: query
+          schema:
+            type: string
+        - name: limit
+          in: query
+          schema:
+            type: integer
+            default: 25
+        - name: offset
+          in: query
+          schema:
+            type: integer
+            default: 0
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/FailedCheckList"
+
+  /compliance/checks/{id}:
+    get:
+      operationId: getComplianceCheck
+      tags: [compliance]
+      summary: What a configuration check is about and where it failed
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ComplianceCheckDetails"
+        "404":
+          description: Not found
+
   /security-score:
     get:
       operationId: getSecurityScore
@@ -798,6 +889,77 @@ paths:
       responses:
         "204":
           description: Deleted
+
+  /report-schedules:
+    get:
+      operationId: listReportSchedules
+      tags: [reports]
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/ReportSchedule"
+    post:
+      operationId: createReportSchedule
+      tags: [reports]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ReportScheduleInput"
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ReportSchedule"
+
+  /report-schedules/{id}:
+    patch:
+      operationId: updateReportSchedule
+      tags: [reports]
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ReportScheduleUpdate"
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ReportSchedule"
+    delete:
+      operationId: deleteReportSchedule
+      tags: [reports]
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+      responses:
+        "204":
+          description: Deleted
+
+  /email-status:
+    get:
+      operationId: getEmailStatus
+      tags: [notifications]
+      summary: Whether the server can send email
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/EmailStatus"
 
   # ─── Users ────────────────────────────────────────────────────────────────
   /users:
@@ -1083,6 +1245,47 @@ paths:
               schema:
                 $ref: "#/components/schemas/RuleTuningJob"
 
+  /rule-tuning/decisions:
+    get:
+      operationId: listRuleTuningDecisions
+      tags: [rule-tuning]
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/RuleTuningDecision"
+    post:
+      operationId: decideRuleTuning
+      tags: [rule-tuning]
+      summary: Approve or reject a recommendation of the latest run
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/RuleTuningDecisionInput"
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RuleTuningDecision"
+
+  /rule-tuning/decisions/{id}:
+    delete:
+      operationId: deleteRuleTuningDecision
+      tags: [rule-tuning]
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+      responses:
+        "204":
+          description: Taken back
+
   # ─── AI Assistant ─────────────────────────────────────────────────────────
   /ai/chat:
     post:
@@ -1145,6 +1348,103 @@ paths:
 
 components:
   schemas:
+    ComplianceFramework:
+      type: object
+      required: [id, name, checks, failedChecks, passed, failed, notApplicable]
+      properties:
+        id:
+          type: string
+        name:
+          type: string
+        checks:
+          type: integer
+          description: Different checks with a result on at least one computer
+        failedChecks:
+          type: integer
+          description: How many of them failed on at least one computer
+        passed:
+          type: integer
+          description: Passed results over all computers
+        failed:
+          type: integer
+          description: Failed results over all computers
+        notApplicable:
+          type: integer
+    ComplianceOverview:
+      type: object
+      required: [computers, checkedComputers, oldestScanAt, latestScanAt, frameworks]
+      properties:
+        computers:
+          type: integer
+        checkedComputers:
+          type: integer
+        oldestScanAt:
+          type: [string, "null"]
+        latestScanAt:
+          type: [string, "null"]
+        frameworks:
+          type: array
+          items:
+            $ref: "#/components/schemas/ComplianceFramework"
+    CheckRequirement:
+      type: object
+      required: [framework, requirements]
+      properties:
+        framework:
+          type: string
+        requirements:
+          type: array
+          items:
+            type: string
+    FailedCheck:
+      type: object
+      required: [id, title, passed, failed, requirements]
+      properties:
+        id:
+          type: string
+        title:
+          type: string
+        passed:
+          type: integer
+          description: Computers on which it passed
+        failed:
+          type: integer
+          description: Computers on which it failed
+        requirements:
+          type: array
+          items:
+            $ref: "#/components/schemas/CheckRequirement"
+    FailedCheckList:
+      type: object
+      required: [total, items]
+      properties:
+        total:
+          type: integer
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/FailedCheck"
+    ComplianceCheckDetails:
+      type: object
+      required: [id, title, description, rationale, remediation, failed, failedComputers]
+      properties:
+        id:
+          type: string
+        title:
+          type: string
+        description:
+          type: [string, "null"]
+        rationale:
+          type: [string, "null"]
+        remediation:
+          type: [string, "null"]
+        failed:
+          type: integer
+        failedComputers:
+          type: array
+          items:
+            type: string
+          description: At most 50 computer names
     HealthStatus:
       type: object
       required: [status]
@@ -1837,16 +2137,57 @@ components:
         role: { type: string }
         name: { type: string }
 
+    ReportSchedule:
+      type: object
+      required: [id, type, hour, timeZone, recipients, enabled, nextRunAt, isUnsent, lastRunAt, lastError, createdAt]
+      properties:
+        id: { type: string }
+        type: { type: string, enum: [daily, weekly, monthly] }
+        hour: { type: integer, description: "0 to 23. Weekly reports are made on Mondays, monthly ones on the first" }
+        timeZone: { type: string }
+        recipients: { type: array, items: { type: string }, description: Empty when the report is not sent by email }
+        enabled: { type: boolean }
+        nextRunAt: { type: string }
+        isUnsent: { type: boolean, description: The last report still has to be sent }
+        lastRunAt: { type: ["string", "null"] }
+        lastError: { type: ["string", "null"] }
+        createdAt: { type: string }
+
+    ReportScheduleInput:
+      type: object
+      required: [type]
+      properties:
+        type: { type: string, enum: [daily, weekly, monthly] }
+        hour: { type: integer }
+        timeZone: { type: string }
+        recipients: { type: array, items: { type: string } }
+        enabled: { type: boolean }
+
+    ReportScheduleUpdate:
+      type: object
+      properties:
+        hour: { type: integer }
+        timeZone: { type: string }
+        recipients: { type: array, items: { type: string } }
+        enabled: { type: boolean }
+
+    EmailStatus:
+      type: object
+      required: [isSetUp]
+      properties:
+        isSetUp: { type: boolean }
+
     # ─── Notification Channels ───────────────────────────────────────────────
     NotificationChannel:
       type: object
-      required: [id, name, type, enabled, hasUrl, alertMinSeverity, sendsIncidents, lastSentAt, lastError, createdAt]
+      required: [id, name, type, enabled, hasUrl, recipients, alertMinSeverity, sendsIncidents, lastSentAt, lastError, createdAt]
       properties:
         id: { type: string }
         name: { type: string }
         type: { type: string }
         enabled: { type: boolean }
         hasUrl: { type: boolean, description: "The link itself is never returned" }
+        recipients: { type: array, items: { type: string }, description: Only for email }
         alertMinSeverity: { type: ["string", "null"], enum: [critical, high, null], description: The least serious alerts to send. Empty means none }
         sendsIncidents: { type: boolean }
         lastSentAt: { type: ["string", "null"] }
@@ -1855,11 +2196,12 @@ components:
 
     NotificationChannelInput:
       type: object
-      required: [name, type, url]
+      required: [name, type]
       properties:
         name: { type: string }
-        type: { type: string, enum: [slack, teams] }
-        url: { type: string, description: Webhook link }
+        type: { type: string, enum: [slack, teams, email] }
+        url: { type: string, description: Webhook link. Needed for Slack and Teams }
+        recipients: { type: array, items: { type: string }, description: Email addresses. Needed for email }
         enabled: { type: boolean }
         alertMinSeverity: { type: ["string", "null"], enum: [critical, high, null], description: The least serious alerts to send. Empty means none }
         sendsIncidents: { type: boolean }
@@ -1868,7 +2210,8 @@ components:
       type: object
       properties:
         name: { type: string }
-        url: { type: string, description: Webhook link }
+        url: { type: string, description: Webhook link. Needed for Slack and Teams }
+        recipients: { type: array, items: { type: string }, description: Email addresses. Needed for email }
         enabled: { type: boolean }
         alertMinSeverity: { type: ["string", "null"], enum: [critical, high, null], description: The least serious alerts to send. Empty means none }
         sendsIncidents: { type: boolean }
@@ -1933,6 +2276,69 @@ components:
             uniqueAgents: { type: integer }
             resolvedCount: { type: integer }
 
+    RuleTuningDecision:
+      type: object
+      required: [id, ruleId, ruleName, action, decision, suggestedChange, approvedChange, note, decidedByName, decidedAt]
+      properties:
+        id: { type: string }
+        ruleId: { type: string }
+        ruleName: { type: string }
+        action: { type: string, description: The recommended action that was decided on }
+        decision: { type: string, enum: [approved, rejected] }
+        suggestedChange: { type: string }
+        approvedChange: { type: ["string", "null"], description: May differ from the suggested change }
+        note: { type: ["string", "null"] }
+        decidedByName: { type: string }
+        decidedAt: { type: string }
+
+    RuleTuningDecisionInput:
+      type: object
+      required: [ruleId, ruleName, action, decision]
+      properties:
+        ruleId: { type: string }
+        ruleName: { type: string }
+        action: { type: string }
+        decision: { type: string, enum: [approved, rejected] }
+        approvedChange: { type: string, description: The suggested change if left out }
+        note: { type: string }
+
+    SourceCheck:
+      type: object
+      required: [ip, canCheck, sources]
+      properties:
+        ip: { type: ["string", "null"] }
+        canCheck: { type: boolean, description: False when the address is not on the internet }
+        sources:
+          type: array
+          items:
+            $ref: "#/components/schemas/SourceCheckSource"
+
+    SourceCheckSource:
+      type: object
+      required: [source, isSetUp, result, checkedAt, error]
+      properties:
+        source: { type: string, enum: [abuseipdb, virustotal] }
+        isSetUp: { type: boolean }
+        result:
+          oneOf:
+            - $ref: "#/components/schemas/SourceCheckResult"
+            - type: "null"
+        checkedAt: { type: ["string", "null"] }
+        error: { type: ["string", "null"], description: Why the last check failed }
+
+    SourceCheckResult:
+      type: object
+      required: [country, owner]
+      properties:
+        abuseScore: { type: number, description: "AbuseIPDB, 0 to 100" }
+        reports: { type: integer }
+        lastReportedAt: { type: ["string", "null"] }
+        malicious: { type: integer, description: VirusTotal vendors that call it malicious }
+        suspicious: { type: integer }
+        vendors: { type: integer, description: All vendors that were asked }
+        country: { type: ["string", "null"] }
+        owner: { type: ["string", "null"] }
+
     # ─── AI Assistant ────────────────────────────────────────────────────────
     AiMessage:
       type: object
@@ -1943,6 +2349,7 @@ components:
         role: { type: string }
         content: { type: string }
         aiModelUsed: { type: ["string", "null"], description: Empty for questions and for answers written without AI }
+        lookedUp: { type: array, items: { type: string }, description: What the AI looked at in SentinelIQ for its answer }
         createdAt: { type: string }
 
     AiMessageInput:

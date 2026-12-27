@@ -18,6 +18,7 @@ export const alertAnalysesTable = pgTable("alert_analyses", {
   executiveSummary: text("executive_summary").notNull().default(""),
   confidenceScore: real("confidence_score").notNull().default(0),
   severity: text("severity").notNull().default("medium"),
+  aiModelUsed: text("ai_model_used"),
   generatedAt: timestamp("generated_at", { withTimezone: true }).notNull().defaultNow(),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
 });

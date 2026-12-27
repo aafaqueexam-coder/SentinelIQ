@@ -1,6 +1,7 @@
 import cron from "node-cron";
 import { runDueRetention } from "./alertRetention";
 import { sendDueNotifications } from "./notifications";
+import { runDueReportSchedules } from "./reportSchedules";
 import { runRuleTuningJob } from "./ruleTuningJob";
 import { syncDueConnections } from "./wazuhSync";
 import { logger } from "../lib/logger";
@@ -43,5 +44,13 @@ export function startScheduler(): void {
     }
   });
 
-  logger.info("Scheduler started — rule tuning runs daily at 02:00, Wazuh connections, old alerts and notifications are checked every minute");
+  cron.schedule("* * * * *", async () => {
+    try {
+      await runDueReportSchedules();
+    } catch (err) {
+      logger.error({ err }, "Checking for scheduled reports failed");
+    }
+  });
+
+  logger.info("Scheduler started — rule tuning runs daily at 02:00, everything else is checked every minute");
 }

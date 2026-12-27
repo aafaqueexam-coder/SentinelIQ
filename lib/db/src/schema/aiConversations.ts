@@ -20,6 +20,8 @@ export const aiMessagesTable = pgTable("ai_messages", {
   content: text("content").notNull(),
   // Empty for questions, and for answers written without AI
   aiModelUsed: text("ai_model_used"),
+  // What the AI looked at for its answer, such as "alerts"
+  lookedUp: text("looked_up").array().notNull().default([]),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
 });
 

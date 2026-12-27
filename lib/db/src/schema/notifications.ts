@@ -2,7 +2,7 @@ import { pgTable, text, timestamp, boolean, index, jsonb } from "drizzle-orm/pg-
 import { createInsertSchema } from "drizzle-zod";
 import { z } from "zod/v4";
 
-export const CHANNEL_TYPES = ["slack", "teams"] as const;
+export const CHANNEL_TYPES = ["slack", "teams", "email"] as const;
 export type ChannelType = (typeof CHANNEL_TYPES)[number];
 export const ALERT_MIN_SEVERITIES = ["critical", "high"] as const;
 
@@ -16,6 +16,8 @@ export const notificationChannelsTable = pgTable("notification_channels", {
   config: jsonb("config").$type<Record<string, unknown>>().notNull().default({}),
   // AES-256-GCM, see credentials.ts in api-server
   encryptedUrl: text("encrypted_url"),
+  // Only for email
+  recipients: text("recipients").array().notNull().default([]),
   // The least serious alerts to send. Empty means none.
   alertMinSeverity: text("alert_min_severity", { enum: ALERT_MIN_SEVERITIES }).default("critical"),
   sendsIncidents: boolean("sends_incidents").notNull().default(true),

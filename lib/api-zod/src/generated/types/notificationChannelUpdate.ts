@@ -9,8 +9,10 @@ import type { NotificationChannelUpdateAlertMinSeverity } from './notificationCh
 
 export interface NotificationChannelUpdate {
   name?: string;
-  /** Webhook link */
+  /** Webhook link. Needed for Slack and Teams */
   url?: string;
+  /** Email addresses. Needed for email */
+  recipients?: string[];
   enabled?: boolean;
   /**
    * The least serious alerts to send. Empty means none

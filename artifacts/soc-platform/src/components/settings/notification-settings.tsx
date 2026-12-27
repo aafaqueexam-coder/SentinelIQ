@@ -14,7 +14,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { useToast } from "@/hooks/use-toast";
 import { apiErrorMessage } from "@/lib/api-error";
 
-const TYPES: Record<string, string> = { slack: "Slack", teams: "Microsoft Teams" };
+const TYPES: Record<string, string> = { slack: "Slack", teams: "Microsoft Teams", email: "Email" };
 
 function describeContents({ alertMinSeverity, sendsIncidents }: NotificationChannel): string {
   const alerts = { critical: "Critical alerts", high: "Critical and high alerts", none: "" }[alertMinSeverity ?? "none"];
@@ -50,7 +50,7 @@ export function NotificationSettings() {
         <div className="space-y-1.5">
           <CardTitle className="text-lg">Notifications</CardTitle>
           <CardDescription>
-            Sends new alerts and incidents to Slack or Teams within a few minutes. Several new ones are combined in one message.
+            Sends new alerts and incidents to Slack, Teams or email within a few minutes. Several new ones are combined in one message.
           </CardDescription>
         </div>
         <ChannelDialog><Button size="sm"><Plus className="h-4 w-4 mr-2" />Add channel</Button></ChannelDialog>
@@ -78,12 +78,13 @@ export function NotificationSettings() {
                 <TableCell>
                   <div className="font-medium [overflow-wrap:anywhere]">{channel.name}</div>
                   <div className="text-xs text-muted-foreground">{TYPES[channel.type] ?? `${channel.type} is not supported`}</div>
+                  {channel.type === "email" && <div className="text-xs text-muted-foreground [overflow-wrap:anywhere]">{channel.recipients.join(", ")}</div>}
                 </TableCell>
                 <TableCell>{describeContents(channel)}</TableCell>
                 <TableCell className="text-sm text-muted-foreground">
                   {channel.lastSentAt ? formatDistanceToNow(new Date(channel.lastSentAt), { addSuffix: true }) : "None yet"}
                   {channel.lastError && <p className="mt-1 max-w-[260px] text-xs text-red-400">{channel.lastError}</p>}
-                  {!channel.hasUrl && <p className="mt-1 text-xs text-red-400">No webhook link saved</p>}
+                  {!channel.hasUrl && channel.type !== "email" && <p className="mt-1 text-xs text-red-400">No webhook link saved</p>}
                 </TableCell>
                 <TableCell>
                   <Switch
@@ -103,7 +104,7 @@ export function NotificationSettings() {
                     )}
                     <ConfirmDelete
                       label={`Remove ${channel.name}`} title={`Remove ${channel.name}?`}
-                      description="The saved link is deleted and no more messages are sent. The link keeps working until you delete it in Slack or Teams."
+                      description={channel.type === "email" ? "No more emails are sent." : "The saved link is deleted and no more messages are sent. The link keeps working until you delete it in Slack or Teams."}
                       onConfirm={() => run(() => remove({ id: channel.id }), "Could not remove the channel")}
                     />
                   </div>
