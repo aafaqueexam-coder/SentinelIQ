@@ -2010,6 +2010,7 @@ components:
         role: { type: string }
         content: { type: string }
         aiModelUsed: { type: ["string", "null"], description: Empty for questions and for answers written without AI }
+        lookedUp: { type: array, items: { type: string }, description: What the AI looked at in SentinelIQ for its answer }
         createdAt: { type: string }
 
     AiMessageInput:

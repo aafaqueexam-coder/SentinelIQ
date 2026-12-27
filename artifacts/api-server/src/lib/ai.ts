@@ -2,6 +2,7 @@ import { alertsTable, db, organizationsTable, usersTable, wazuhAgentsTable, wazu
 import { eq } from "drizzle-orm";
 import { isIP } from "node:net";
 import OpenAI from "openai";
+import type { ChatCompletionCreateParamsNonStreaming, ChatCompletionMessageParam } from "openai/resources/chat/completions";
 import { Redactor, type KnownNames } from "./redactor";
 
 /** Someone is waiting for the answer. */
@@ -48,7 +49,36 @@ class Prompt {
   constructor(readonly text: string) {}
 }
 
+/** Something the AI may look up itself. */
+export interface Tool {
+  name: string;
+  description: string;
+  /** JSON schema of the arguments. */
+  parameters: Record<string, unknown>;
+  run: (args: unknown) => Promise<unknown>;
+}
+
+/** After this many rounds of lookups, the AI has to answer. */
+const MAX_LOOKUP_ROUNDS = 5;
+const MAX_LOOKUPS_PER_ROUND = 5;
+
 class UnreadableAnswerError extends Error {}
+
+interface ChatMessage {
+  role: "system" | "user" | "assistant";
+  content: Prompt;
+}
+
+function parseJson(text: string): unknown {
+  try {
+    return JSON.parse(text);
+  } catch {
+    return undefined;
+  }
+}
+
+/** Some models write down their thoughts first. */
+const cleanAnswer = (answer?: string | null) => answer?.replace(/^\s*<think>[\s\S]*?<\/think>/, "").trim() ?? null;
 
 class PublicValue {
   constructor(readonly value: string | null | undefined) {}
@@ -73,35 +103,62 @@ class AI {
     return new Prompt(fixed.reduce((text, part, i) => text + this.format(values[i - 1]) + part));
   }
 
-  async ask(purpose: Purpose, messages: { role: "system" | "user" | "assistant"; content: Prompt }[]): Promise<string | null> {
+  async ask(purpose: Purpose, messages: ChatMessage[]): Promise<string | null> {
     const answer = await this.send(purpose, messages, false);
     return answer && this.redactor.restore(answer);
   }
 
-  /** The answer is parsed before the real values are put back, because those could break the JSON. */
-  async askForJson(messages: { role: "system" | "user"; content: Prompt }[]): Promise<any> {
-    const answer = (await this.send("analysis", messages, true)) ?? "{}";
-    let parsed: unknown;
-    try {
-      // Smaller models often wrap JSON in a code block
-      parsed = JSON.parse(/^```(?:json)?\s*([\s\S]*?)\s*```$/.exec(answer)?.[1] ?? answer);
-    } catch {
-      throw new UnreadableAnswerError("The AI did not answer with JSON");
+  /** Lets the AI look things up before it answers. Also returns the names of the tools that it used. */
+  async askWithTools(messages: ChatMessage[], tools: Tool[]): Promise<{ answer: string | null; used: string[] }> {
+    const conversation: ChatCompletionMessageParam[] = this.toMessages(messages);
+    const used = new Set<string>();
+    for (let round = 0; ; round++) {
+      const { content, tool_calls: calls = [] } = await this.request("chat", conversation, {
+        tools: tools.map(({ name, description, parameters }) => ({ type: "function", function: { name, description, parameters } })),
+        tool_choice: round < MAX_LOOKUP_ROUNDS ? "auto" : "none",
+      });
+      if (!calls?.length || round >= MAX_LOOKUP_ROUNDS) {
+        const answer = cleanAnswer(content);
+        return { answer: answer && this.redactor.restore(answer), used: [...used] };
+      }
+      conversation.push({ role: "assistant", content, tool_calls: calls });
+      for (const [i, call] of calls.entries()) {
+        const tool = call.type === "function" ? tools.find(({ name }) => name === call.function.name) : undefined;
+        let result: unknown;
+        if (i >= MAX_LOOKUPS_PER_ROUND) result = { error: "Too many lookups at once" };
+        else if (!tool || call.type !== "function") result = { error: "There is no such lookup" };
+        else {
+          const args = parseJson(call.function.arguments || "{}");
+          result = args === undefined ? { error: "The arguments are not valid JSON" } : await tool.run(this.redactor.restore(args));
+          used.add(tool.name);
+        }
+        conversation.push({ role: "tool", tool_call_id: call.id, content: this.prompt`${result}`.text });
+      }
     }
+  }
+
+  /** The answer is parsed before the real values are put back, because those could break the JSON. */
+  async askForJson(messages: ChatMessage[]): Promise<any> {
+    const answer = (await this.send("analysis", messages, true)) ?? "{}";
+    // Smaller models often wrap JSON in a code block
+    const parsed = parseJson(/^```(?:json)?\s*([\s\S]*?)\s*```$/.exec(answer)?.[1] ?? answer);
+    if (parsed === undefined) throw new UnreadableAnswerError("The AI did not answer with JSON");
     return this.redactor.restore(parsed);
   }
 
-  private async send(purpose: Purpose, messages: { role: "system" | "user" | "assistant"; content: Prompt }[], json: boolean) {
-    const completion = await this.client.chat.completions.create({
-      model: this.models[purpose],
-      messages: [
-        { role: "system", content: EXPLANATION },
-        ...messages.map(({ role, content }) => ({ role, content: content.text })),
-      ],
-      ...(json && { response_format: { type: "json_object" as const } }),
-    });
-    // Some models write down their thoughts first
-    return completion.choices[0]?.message.content?.replace(/^\s*<think>[\s\S]*?<\/think>/, "").trim() ?? null;
+  private async send(purpose: Purpose, messages: ChatMessage[], json: boolean) {
+    const { content } = await this.request(purpose, this.toMessages(messages), json ? { response_format: { type: "json_object" } } : {});
+    return cleanAnswer(content);
+  }
+
+  private toMessages(messages: ChatMessage[]): ChatCompletionMessageParam[] {
+    return [{ role: "system", content: EXPLANATION }, ...messages.map(({ role, content }) => ({ role, content: content.text }))];
+  }
+
+  private async request(purpose: Purpose, messages: ChatCompletionMessageParam[], options: Partial<ChatCompletionCreateParamsNonStreaming>) {
+    const completion = await this.client.chat.completions.create({ ...options, model: this.models[purpose], messages });
+    if (!completion.choices[0]) throw new UnreadableAnswerError("The AI sent no answer");
+    return completion.choices[0].message;
   }
 
   private format(value: unknown): string {
@@ -132,6 +189,10 @@ export function readFields<Text extends string, List extends string>(answer: unk
   if (texts.length + lists.length === 0) throw new UnreadableAnswerError("The AI answered without any of the requested fields");
   return Object.fromEntries([...texts, ...lists]);
 }
+
+/** Many local models cannot look things up themselves. The server then refuses the request and mentions tools. */
+export const cannotUseTools = (err: unknown): boolean =>
+  err instanceof OpenAI.APIError && err.status !== undefined && [400, 404, 422, 500].includes(err.status) && /\btools?\b|tool[-_]/i.test(err.message);
 
 /** Explains a failed request to the AI, or returns null for other errors. */
 export function describeAIError(err: unknown): string | null {

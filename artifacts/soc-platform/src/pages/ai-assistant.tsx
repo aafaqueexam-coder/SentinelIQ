@@ -42,7 +42,7 @@ export default function AiAssistant() {
       <div className="space-y-1">
         <h1 className="text-3xl font-bold tracking-tight">AI Assistant</h1>
         <p className="text-sm text-muted-foreground">
-          It knows how many alerts, incidents and vulnerabilities you have, but cannot see them. Only you can read your conversations here.
+          It can look at your alerts, incidents, vulnerabilities and computers, but cannot change anything. Only you can read your conversations here.
         </p>
       </div>
       {me.role === "auditor" ? <p className="text-muted-foreground">Auditors can only read, so they cannot use the AI Assistant.</p> : (

@@ -25,7 +25,7 @@ Instead of replacing security analysts, the platform gives them AI suggestions t
 - **Vulnerabilities:** list with filters, statistics and AI remediation guidance. Collected from the Wazuh indexer every hour, and marked as fixed when Wazuh no longer reports them. Tested on a small Wazuh 4.14.0 test server, not yet in daily use
 - **Agents:** list and status, collected from Wazuh every few minutes. Tested on a small Wazuh 4.14.0 test server, not yet in daily use
 - **MITRE ATT&CK:** heatmap of the techniques seen in your alerts, and AI analysis per technique
-- **AI Assistant:** private chat for security questions. It only knows how many alerts, incidents and vulnerabilities are open, not their details. Without an AI service it cannot answer questions
+- **AI Assistant:** private chat for security questions. It can look up alerts, incidents, vulnerabilities and computers, but not log text or incident notes, and cannot change anything. Some local models cannot look things up, and it then says so. Without an AI service it cannot answer questions
 - **Reports:** daily, weekly and monthly summaries of alerts, incidents and vulnerabilities, to read, print or save as a PDF. They say when data is missing
 - **Notifications (admins and managers):** Slack or Microsoft Teams messages about new critical or high alerts and new incidents. Not yet tried with a real Slack or Teams workspace
 - **Rule tuning:** recommendations on demand and daily at 02:00 for the default organization, which managers can approve, change or reject. SentinelIQ does not change Wazuh itself
@@ -76,7 +76,7 @@ such as "Anna's laptop". Those are sent as they are.
 - **Vulnerabilities:** CVE, the start of its description, score, package name and versions, and number of affected machines
 - **MITRE analysis:** technique details and detection counts
 - **Rule tuning:** rule names and alert statistics, **including automatically every day at 02:00**
-- **AI Assistant:** the latest messages of the conversation, and counts of open alerts, incidents and vulnerabilities
+- **AI Assistant:** the latest messages of the conversation, counts of open alerts, incidents and vulnerabilities, and what it looks up to answer: the details listed above for alerts, incidents and vulnerabilities, who is assigned to incidents, and the name, system, IP address and status of computers
 
 Leave `OPENAI_API_KEY` and `AI_BASE_URL` empty to send nothing.
 
@@ -195,7 +195,6 @@ See [docs/SETUP.md](docs/SETUP.md) for all settings and user roles.
 
 - Compliance checks
 - Reports on a schedule and by email
-- Letting the AI Assistant look up alerts and incidents
 - Email notifications
 - Threat intelligence, including VirusTotal and AbuseIPDB
 

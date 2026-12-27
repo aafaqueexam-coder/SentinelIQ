@@ -774,19 +774,6 @@ export interface RuleTuningJob {
   createdAt: string;
 }
 
-export interface AiMessage {
-  id: string;
-  conversationId: string;
-  role: string;
-  content: string;
-  /**
-   * Empty for questions and for answers written without AI
-   * @nullable
-   */
-  aiModelUsed?: string | null;
-  createdAt: string;
-}
-
 export interface AiMessageInput {
   message: string;
   /** @nullable */
@@ -922,4 +909,19 @@ export interface RuleTuningDecisionInput {
   /** The suggested change if left out */
   approvedChange?: string;
   note?: string;
+}
+
+export interface AiMessage {
+  id: string;
+  conversationId: string;
+  role: string;
+  content: string;
+  /**
+   * Empty for questions and for answers written without AI
+   * @nullable
+   */
+  aiModelUsed?: string | null;
+  /** What the AI looked at in SentinelIQ for its answer */
+  lookedUp?: string[];
+  createdAt: string;
 }

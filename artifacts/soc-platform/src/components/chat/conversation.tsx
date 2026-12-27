@@ -12,9 +12,10 @@ import { apiErrorMessage } from "@/lib/api-error";
 
 const MAX_LENGTH = 10_000;
 const EXAMPLES = [
+  "What are the most serious new alerts today?",
+  "Which computers have critical vulnerabilities?",
   "How do I investigate an SSH brute force attack?",
   "Explain the MITRE technique T1110",
-  "What should I check first after a critical alert?",
 ];
 
 /** One conversation, or a new one when there is no id yet. */
@@ -103,7 +104,7 @@ export function Conversation({ id, onCreated }: { id?: string; onCreated: (id: s
           <Button type="submit" disabled={!text.trim() || isPending || isError}>Send</Button>
         </div>
         <p id="chat-help" className="text-xs text-muted-foreground">
-          Do not enter passwords or other secrets. Your messages are sent to the AI service that your administrator set up, such as OpenAI. Known names and
+          Do not enter passwords or other secrets. Your messages, and what the AI looks up to answer them, are sent to the AI service that your administrator set up, such as OpenAI. Known names and
           addresses are replaced first, but not everything can be recognized.
         </p>
       </form>

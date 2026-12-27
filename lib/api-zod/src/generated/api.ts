@@ -1367,6 +1367,7 @@ export const SendAiMessageResponse = zod.object({
   "role": zod.string(),
   "content": zod.string(),
   "aiModelUsed": zod.string().nullish().describe('Empty for questions and for answers written without AI'),
+  "lookedUp": zod.array(zod.string()).optional().describe('What the AI looked at in SentinelIQ for its answer'),
   "createdAt": zod.string()
 })
 
@@ -1396,6 +1397,7 @@ export const GetAiConversationMessagesResponseItem = zod.object({
   "role": zod.string(),
   "content": zod.string(),
   "aiModelUsed": zod.string().nullish().describe('Empty for questions and for answers written without AI'),
+  "lookedUp": zod.array(zod.string()).optional().describe('What the AI looked at in SentinelIQ for its answer'),
   "createdAt": zod.string()
 })
 export const GetAiConversationMessagesResponse = zod.array(GetAiConversationMessagesResponseItem)
