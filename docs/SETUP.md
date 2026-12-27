@@ -44,6 +44,8 @@ PostgreSQL database) and a free [Clerk](https://clerk.com) account.
    pnpm --filter sentineliq-platform dev
    ```
 
+To run it on a server for other people, follow the [hosting guide](HOSTING.md).
+
 ## Environment Variables
 
 | Variable | Required | Description |
@@ -57,6 +59,7 @@ PostgreSQL database) and a free [Clerk](https://clerk.com) account.
 | `OPENAI_API_KEY` | — | Turns on OpenAI. Security data is sent to it, with known sensitive values [replaced](../README.md#-what-is-sent-to-the-ai) |
 | `ABUSEIPDB_API_KEY`, `VIRUSTOTAL_API_KEY` | — | Lets people [check IP addresses](#threat-intelligence) |
 | `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASSWORD`, `EMAIL_FROM` | — | Lets SentinelIQ [send emails](#email) |
+| `DOMAIN`, `POSTGRES_PASSWORD` | On your own server | Used by the [hosting setup](HOSTING.md) only |
 | `APP_URL` | — | Address of the website, such as `https://sentineliq.example.com`. Adds links to emails and messages |
 | `AI_BASE_URL`, `AI_MODEL`, `AI_API_KEY` | — | [Uses your own AI model](#using-your-own-ai-model) instead of OpenAI |
 

@@ -6,6 +6,23 @@ SentinelIQ is a free and open-source Security Operations Platform, in early deve
 
 > **Early version:** it is not yet tested in daily use, and some features are unfinished. See [Features](#-features) before relying on it.
 
+![The dashboard, with a security score, open alerts and alerts per day](docs/images/dashboard.png)
+
+<details>
+<summary>More pictures</summary>
+
+An incident with its alerts:
+
+![An incident with its status, alerts and AI analysis](docs/images/incident.png)
+
+The attack techniques seen in alerts:
+
+![Alerts by MITRE ATT&CK technique](docs/images/mitre.png)
+
+</details>
+
+The pictures show made-up data.
+
 ---
 
 ## 🎯 Mission
@@ -97,8 +114,12 @@ SentinelIQ/
 │   └── api-client-react/  Generated API client
 ├── scripts/
 ├── tests/                 Automatic tests
+├── deploy/                Web server settings and database backups
 ├── docs/
-│   └── SETUP.md           Settings, roles and architecture
+│   ├── SETUP.md           Settings, roles and architecture
+│   └── HOSTING.md         Running it on your own server
+├── Dockerfile, compose.yaml
+├── SECURITY.md            How to report security problems
 ├── LICENSE
 └── README.md
 ```
@@ -171,7 +192,9 @@ PostgreSQL database) and a free [Clerk](https://clerk.com) account.
    pnpm --filter sentineliq-platform dev
    ```
 
-See [docs/SETUP.md](docs/SETUP.md) for all settings and user roles.
+See [docs/SETUP.md](docs/SETUP.md) for all settings and user roles, and
+[docs/HOSTING.md](docs/HOSTING.md) to run SentinelIQ on your own server with HTTPS
+and daily backups.
 
 ---
 
@@ -211,6 +234,8 @@ You can help by:
 - Improving documentation
 - Improving AI prompts
 - Creating pull requests
+
+Please report security problems [privately](SECURITY.md), not in an issue.
 
 Please open an issue before working on major changes. GitHub builds and tests
 every pull request. [docs/SETUP.md](docs/SETUP.md#testing) says how to run the
