@@ -35,7 +35,7 @@ export default function Settings() {
           value={(tabs.find(({ id }) => location === `/settings/${id}`) ?? tabs[0]).id}
           onValueChange={(tab) => setLocation(`/settings/${tab}`)}
         >
-          <TabsList>
+          <TabsList className="h-auto max-w-full flex-wrap justify-start">
             {tabs.map(({ id, label }) => <TabsTrigger key={id} value={id}>{label}</TabsTrigger>)}
           </TabsList>
           {tabs.map(({ id, Content }) => <TabsContent key={id} value={id} className="mt-6"><Content /></TabsContent>)}

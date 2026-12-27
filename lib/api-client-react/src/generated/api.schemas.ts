@@ -1104,3 +1104,42 @@ export interface VulnerabilityUpdate {
    */
   remediationNote?: string | null;
 }
+
+export type DataRetentionKind = typeof DataRetentionKind[keyof typeof DataRetentionKind];
+
+
+export const DataRetentionKind = {
+  vulnerabilities: 'vulnerabilities',
+  incidents: 'incidents',
+  'ai-answers': 'ai-answers',
+  'activity-log': 'activity-log',
+} as const;
+
+export interface DataRetention {
+  kind: DataRetentionKind;
+  /**
+   * Null keeps the data forever
+   * @nullable
+   */
+  days: number | null;
+  /** The shortest time that can be chosen */
+  minDays: number;
+  /** @nullable */
+  nextRunAt: string | null;
+  /** @nullable */
+  lastRunAt: string | null;
+  /** @nullable */
+  lastDeletedCount: number | null;
+}
+
+export interface DataRetentionUpdate {
+  /**
+   * Null keeps the data forever
+   * @nullable
+   */
+  days: number | null;
+}
+
+export interface DataRetentionPreview {
+  deleted: number;
+}

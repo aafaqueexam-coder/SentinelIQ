@@ -73,7 +73,7 @@ function VulnDetail({ vulnId }: { vulnId: string }) {
   if (!vuln) return null;
 
   return (
-    <div className="p-6 space-y-5 overflow-y-auto h-full">
+    <div className="p-4 md:p-6 space-y-5 overflow-y-auto h-full">
       <div className="space-y-2">
         <div className="flex items-center gap-2 flex-wrap">
           <Badge variant="outline" className={`text-xs ${SEV_STYLES[vuln.severity] ?? ""}`}>{vuln.severity === "unknown" ? "not rated" : vuln.severity}</Badge>
@@ -185,12 +185,12 @@ export default function Vulnerabilities() {
   const vulns = vulnList?.items ?? [];
 
   return (
-    <div className="flex h-full gap-0 -m-6">
-      <div className={`flex flex-col transition-all ${selectedId ? "w-[520px] flex-shrink-0" : "flex-1"} border-r border-border`}>
+    <div className="flex -m-4 h-[calc(100%+2rem)] md:-m-6 md:h-[calc(100%+3rem)]">
+      <div className={`min-w-0 flex-col border-border xl:border-r ${selectedId ? "hidden w-[520px] flex-shrink-0 xl:flex" : "flex flex-1"}`}>
         <div className="px-6 py-4 border-b border-border">
           <h1 className="text-2xl font-bold tracking-tight mb-3">Vulnerabilities</h1>
           {stats && (
-            <div className="grid grid-cols-4 gap-2">
+            <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
               {[
                 { label: "Open critical", value: stats.critical, cls: "text-red-400" },
                 { label: "Open high", value: stats.high, cls: "text-orange-400" },
@@ -290,12 +290,12 @@ export default function Vulnerabilities() {
       </div>
 
       {selectedId && (
-        <div className="flex-1 flex flex-col overflow-hidden">
+        <div className="flex-1 min-w-0 flex flex-col overflow-hidden">
           <div className="flex items-center justify-between px-6 py-3 border-b border-border bg-card/20">
             <div className="flex items-center gap-2 text-xs text-muted-foreground">
               <Bug className="h-4 w-4" /><span>Vulnerability Detail</span>
             </div>
-            <Button variant="ghost" size="icon" className="h-7 w-7" onClick={() => setSelectedId(null)}>
+            <Button variant="ghost" size="icon" className="h-7 w-7" aria-label="Close details" onClick={() => setSelectedId(null)}>
               <X className="h-4 w-4" />
             </Button>
           </div>
@@ -306,7 +306,7 @@ export default function Vulnerabilities() {
       )}
 
       {!selectedId && (
-        <div className="flex-1 flex items-center justify-center text-muted-foreground">
+        <div className="hidden flex-1 xl:flex items-center justify-center text-muted-foreground">
           <div className="text-center space-y-2">
             <Bug className="h-10 w-10 mx-auto opacity-30" />
             <p className="text-sm">Select a vulnerability to see its details</p>

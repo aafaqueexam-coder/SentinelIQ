@@ -1631,3 +1631,32 @@ export const DeleteReportScheduleParams = zod.object({
 export const GetEmailStatusResponse = zod.object({
   "isSetUp": zod.boolean()
 })
+
+
+export const ListDataRetentionResponse = zod.array(zod.object({
+  "kind": zod.enum(['vulnerabilities', 'incidents', 'ai-answers', 'activity-log']),
+  "days": zod.number().nullable().describe('Null keeps the data forever'),
+  "minDays": zod.number().describe('The shortest time that can be chosen'),
+  "nextRunAt": zod.string().nullable(),
+  "lastRunAt": zod.string().nullable(),
+  "lastDeletedCount": zod.number().nullable()
+}))
+
+
+export const UpdateDataRetentionBody = zod.object({
+  "days": zod.number().nullable().describe('Null keeps the data forever')
+})
+
+export const UpdateDataRetentionResponse = zod.object({
+  "kind": zod.enum(['vulnerabilities', 'incidents', 'ai-answers', 'activity-log']),
+  "days": zod.number().nullable().describe('Null keeps the data forever'),
+  "minDays": zod.number().describe('The shortest time that can be chosen'),
+  "nextRunAt": zod.string().nullable(),
+  "lastRunAt": zod.string().nullable(),
+  "lastDeletedCount": zod.number().nullable()
+})
+
+
+export const GetDataRetentionPreviewResponse = zod.object({
+  "deleted": zod.number()
+})

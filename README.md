@@ -30,10 +30,10 @@ Instead of replacing security analysts, the platform gives them AI suggestions t
 - **AI Assistant:** private chat for security questions. It can look up alerts, incidents, vulnerabilities and computers, but not log text or incident notes, and cannot change anything. Some local models cannot look things up, and it then says so. Without an AI service it cannot answer questions
 - **Reports:** daily, weekly and monthly summaries of alerts, incidents and vulnerabilities, to read, print or save as a PDF, also on a schedule and by email. They say when data is missing
 - **Notifications (admins and managers):** Slack, Microsoft Teams or email messages about new critical or high alerts and new incidents. Not yet tried with a real Slack or Teams workspace or mail provider
-- **Rule tuning:** recommendations on demand and daily at 02:00 for the default organization, which managers can approve, change or reject. SentinelIQ does not change Wazuh itself
+- **Rule tuning:** recommendations on demand and daily at 02:00 for every organization with recent alerts, which managers can approve, change or reject. SentinelIQ does not change Wazuh itself
 - **Access:** Clerk login, invites, four roles and separate organizations
 - **Activity log (admins and auditors):** who changed what in SentinelIQ, and when
-- **Settings (admins):** invite people, change roles, save Wazuh connections with encrypted passwords, choose how long alerts are kept, and rename the organization. Platform admins can also add, open and delete organizations
+- **Settings (admins):** invite people, change roles, save Wazuh connections with encrypted passwords, choose how long data is kept, and rename the organization. Platform admins can also add, open and delete organizations
 
 AI features use OpenAI when a key is set, or [a model of your own](docs/SETUP.md#using-your-own-ai-model),
 such as one in Ollama. Without either, they return general, rule-based text.
@@ -43,8 +43,8 @@ such as one in Ollama. Without either, they return general, rule-based text.
 - Compliance results cover only computer settings that Wazuh can check. They do not show that you comply with a framework
 - The activity log records changes, not who only looked at something, asked the AI, or tested or synced a connection. Someone with access to the database itself can still alter it
 - The MITRE heatmap shows what was seen, not which techniques Wazuh could detect
-- Collected alerts are kept forever until an admin turns on automatic deletion in Settings. Vulnerabilities, AI answers and incidents are never deleted automatically
-- Only empty organizations can be deleted. The daily rule tuning covers only the default organization
+- All data is kept forever until an admin turns on automatic deletion in Settings. Open vulnerabilities and unresolved incidents are always kept, and the activity log for at least a year
+- Only empty organizations can be deleted
 - Notifications go out up to a minute after SentinelIQ has an alert, which it collects every few minutes. Alerts older than a day are not sent
 
 ---
@@ -72,7 +72,7 @@ such as "Anna's laptop". Those are sent as they are.
 - **Incidents:** title, description, priority, status and related MITRE techniques
 - **Vulnerabilities:** CVE, the start of its description, score, package name and versions, and number of affected machines
 - **MITRE analysis:** technique details and detection counts
-- **Rule tuning:** rule names and alert statistics, **including automatically every day at 02:00**
+- **Rule tuning:** rule names and alert statistics, **including automatically every day at 02:00**, for every organization with alerts in the last 30 days
 - **AI Assistant:** the latest messages of the conversation, counts of open alerts, incidents and vulnerabilities, and what it looks up to answer: the details listed above for alerts, incidents and vulnerabilities, who is assigned to incidents, and the name, system, IP address and status of computers
 
 Leave `OPENAI_API_KEY` and `AI_BASE_URL` empty to send nothing.
@@ -96,6 +96,7 @@ SentinelIQ/
 │   ├── api-zod/           Generated validation schemas
 │   └── api-client-react/  Generated API client
 ├── scripts/
+├── tests/                 Automatic tests
 ├── docs/
 │   └── SETUP.md           Settings, roles and architecture
 ├── LICENSE
@@ -211,7 +212,9 @@ You can help by:
 - Improving AI prompts
 - Creating pull requests
 
-Please open an issue before working on major changes.
+Please open an issue before working on major changes. GitHub builds and tests
+every pull request. [docs/SETUP.md](docs/SETUP.md#testing) says how to run the
+tests yourself.
 
 ---
 

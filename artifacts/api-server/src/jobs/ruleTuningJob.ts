@@ -92,12 +92,27 @@ function readRecommendations(answer: unknown, enriched: any[]): RuleTuningRecomm
   });
 }
 
+const WINDOW_DAYS = 30;
+const windowStart = () => new Date(Date.now() - WINDOW_DAYS * 24 * 60 * 60 * 1000);
+
+/** Every organization that had alerts. One after the other, so that the AI is not flooded. */
+export async function runDailyRuleTuning(): Promise<void> {
+  const organizations = await db.selectDistinct({ id: alertsTable.organizationId }).from(alertsTable).where(gte(alertsTable.timestamp, windowStart()));
+  for (const { id } of organizations) {
+    try {
+      await runRuleTuningJob(id, "scheduler");
+    } catch (err) {
+      logger.error({ err, orgId: id }, "Scheduled rule tuning job failed");
+    }
+  }
+}
+
 export async function runRuleTuningJob(
-  orgId: string = "demo-org",
-  triggeredBy: "scheduler" | "manual" = "scheduler",
+  orgId: string,
+  triggeredBy: "scheduler" | "manual",
 ): Promise<typeof ruleTuningRecommendationsTable.$inferSelect> {
-  const windowDays = 30;
-  const since = new Date(Date.now() - windowDays * 24 * 60 * 60 * 1000);
+  const windowDays = WINDOW_DAYS;
+  const since = windowStart();
 
   logger.info({ orgId, triggeredBy }, "Rule tuning job started");
 

@@ -95,7 +95,10 @@ import type {
   EmailStatus,
   ReportSchedule,
   ReportScheduleInput,
-  ReportScheduleUpdate
+  ReportScheduleUpdate,
+  DataRetention,
+  DataRetentionPreview,
+  DataRetentionUpdate
 } from './api.schemas';
 
 import { customFetch } from '../custom-fetch';
@@ -6253,3 +6256,212 @@ export function useGetEmailStatus<TData = Awaited<ReturnType<typeof getEmailStat
 
   return { ...query, queryKey: queryOptions.queryKey };
 }
+
+export const getListDataRetentionUrl = () => {
+
+
+
+
+  return `/api/data-retention`
+}
+
+/**
+ * @summary Current security posture score
+ */
+export const listDataRetention = async ( options?: RequestInit): Promise<DataRetention[]> => {
+
+  return customFetch<DataRetention[]>(getListDataRetentionUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getListDataRetentionQueryKey = () => {
+    return [
+    `/api/data-retention`
+    ] as const;
+    }
+
+
+export const getListDataRetentionQueryOptions = <TData = Awaited<ReturnType<typeof listDataRetention>>, TError = ErrorType<unknown>>( options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof listDataRetention>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getListDataRetentionQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof listDataRetention>>> = ({ signal }) => listDataRetention({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof listDataRetention>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type ListDataRetentionQueryResult = NonNullable<Awaited<ReturnType<typeof listDataRetention>>>
+export type ListDataRetentionQueryError = ErrorType<unknown>
+
+
+/**
+ * @summary Current security posture score
+ */
+
+export function useListDataRetention<TData = Awaited<ReturnType<typeof listDataRetention>>, TError = ErrorType<unknown>>(
+  options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof listDataRetention>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getListDataRetentionQueryOptions(options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+export const getUpdateDataRetentionUrl = (kind: string,) => {
+
+
+
+
+  return `/api/data-retention/${kind}`
+}
+
+export const updateDataRetention = async (kind: string,
+    dataRetentionUpdate: DataRetentionUpdate, options?: RequestInit): Promise<DataRetention> => {
+
+  return customFetch<DataRetention>(getUpdateDataRetentionUrl(kind),
+  {
+    ...options,
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(
+      dataRetentionUpdate,)
+  }
+);}
+
+
+
+
+export const getUpdateDataRetentionMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateDataRetention>>, TError,{kind: string;data: BodyType<DataRetentionUpdate>}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof updateDataRetention>>, TError,{kind: string;data: BodyType<DataRetentionUpdate>}, TContext> => {
+
+const mutationKey = ['updateDataRetention'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof updateDataRetention>>, {kind: string;data: BodyType<DataRetentionUpdate>}> = (props) => {
+          const {kind,data} = props ?? {};
+
+          return  updateDataRetention(kind,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type UpdateDataRetentionMutationResult = NonNullable<Awaited<ReturnType<typeof updateDataRetention>>>
+    export type UpdateDataRetentionMutationBody = BodyType<DataRetentionUpdate>
+    export type UpdateDataRetentionMutationError = ErrorType<unknown>
+
+    export const useUpdateDataRetention = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateDataRetention>>, TError,{kind: string;data: BodyType<DataRetentionUpdate>}, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof updateDataRetention>>,
+        TError,
+        {kind: string;data: BodyType<DataRetentionUpdate>},
+        TContext
+      > => {
+      return useMutation(getUpdateDataRetentionMutationOptions(options));
+    }
+
+export const getGetDataRetentionPreviewUrl = (kind: string, days: string,) => {
+
+
+
+
+  return `/api/data-retention/${kind}/preview/${days}`
+}
+
+/**
+ * @summary What would be deleted
+ */
+export const getDataRetentionPreview = async (kind: string, days: string, options?: RequestInit): Promise<DataRetentionPreview> => {
+
+  return customFetch<DataRetentionPreview>(getGetDataRetentionPreviewUrl(kind,days),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetDataRetentionPreviewQueryKey = (kind: string, days: string,) => {
+    return [
+    `/api/data-retention/${kind}/preview/${days}`
+    ] as const;
+    }
+
+
+export const getGetDataRetentionPreviewQueryOptions = <TData = Awaited<ReturnType<typeof getDataRetentionPreview>>, TError = ErrorType<unknown>>(kind: string, days: string, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getDataRetentionPreview>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetDataRetentionPreviewQueryKey(kind,days);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getDataRetentionPreview>>> = ({ signal }) => getDataRetentionPreview(kind,days, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: !!(kind && days), ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getDataRetentionPreview>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type GetDataRetentionPreviewQueryResult = NonNullable<Awaited<ReturnType<typeof getDataRetentionPreview>>>
+export type GetDataRetentionPreviewQueryError = ErrorType<unknown>
+
+
+/**
+ * @summary What would be deleted
+ */
+
+export function useGetDataRetentionPreview<TData = Awaited<ReturnType<typeof getDataRetentionPreview>>, TError = ErrorType<unknown>>(
+ kind: string, days: string, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getDataRetentionPreview>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getGetDataRetentionPreviewQueryOptions(kind,days,options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+

@@ -8,7 +8,7 @@ export function OrganizationSwitcher({ currentId }: { currentId?: string | null 
   if (!currentId || !organizations || organizations.length < 2) return null;
   return (
     <Select value={currentId} onValueChange={(id) => openOrganization(id)}>
-      <SelectTrigger className="w-[240px]" aria-label="Organization"><SelectValue placeholder="Choose an organization" /></SelectTrigger>
+      <SelectTrigger className="w-[240px] min-w-0 shrink" aria-label="Organization"><SelectValue placeholder="Choose an organization" /></SelectTrigger>
       <SelectContent>
         {organizations.map(({ id, name }) => <SelectItem key={id} value={id}>{name}</SelectItem>)}
       </SelectContent>

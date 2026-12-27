@@ -1,11 +1,12 @@
 import {
-  alertRetentionTable, alertsTable, db, incidentsTable, vulnerabilitiesTable, wazuhConnectionsTable,
+  alertRetentionTable, alertsTable, dataRetentionTable, db, incidentsTable, vulnerabilitiesTable, wazuhConnectionsTable,
   type ReportContent, type ReportType,
 } from "@workspace/db";
-import { and, desc, eq, gte, isNotNull, lt, max, ne, sql, type SQL } from "drizzle-orm";
+import { and, desc, eq, gte, inArray, isNotNull, lt, max, ne, sql, type SQL } from "drizzle-orm";
 import type { PgColumn } from "drizzle-orm/pg-core";
 import { FIRST_SYNC_MS } from "../jobs/wazuhAlertSync";
 import { addDays, listDates, today } from "./calendar";
+import { OLD_DATA } from "./oldData";
 import { calculateSecurityScore } from "./securityScore";
 
 const TOP_COUNT = 5;
@@ -79,6 +80,17 @@ async function findGaps(organizationId: string, start: Date, end: Date, timeZone
     }
   }
   return gaps;
+}
+
+/** Says when old incidents or vulnerabilities from this time were deleted. */
+async function findDeletedData(organizationId: string, start: Date, timeZone: string): Promise<string[]> {
+  const deleted = await db.select().from(dataRetentionTable).where(and(
+    eq(dataRetentionTable.organizationId, organizationId),
+    inArray(dataRetentionTable.kind, ["incidents", "vulnerabilities"]),
+    gte(dataRetentionTable.deletedUntil, start),
+  )).orderBy(dataRetentionTable.kind);
+  return deleted.map(({ kind, deletedUntil }) =>
+    `Old ${OLD_DATA[kind].plural} are deleted automatically. Those finished before ${deletedUntil!.toLocaleDateString("en", { dateStyle: "long", timeZone })} may be missing.`);
 }
 
 async function summarizeAlerts(organizationId: string, period: Period, start: Date, end: Date) {
@@ -161,18 +173,19 @@ export async function buildReportContent(organizationId: string, period: Period)
   const [previousStart, start, end] = await findStarts([previous.from, from, addDays(to, 1)], timeZone);
   const isFinished = end <= new Date();
 
-  const [alerts, incidents, vulnerabilities, score, gaps, gapsWithPrevious, [before]] = await Promise.all([
+  const [alerts, incidents, vulnerabilities, score, gaps, gapsWithPrevious, deletedData, [before]] = await Promise.all([
     summarizeAlerts(organizationId, period, start, end),
     summarizeIncidents(organizationId, start, end),
     summarizeVulnerabilities(organizationId, start, end),
     calculateSecurityScore(organizationId),
     findGaps(organizationId, start, end, timeZone),
     findGaps(organizationId, previousStart, end, timeZone),
+    findDeletedData(organizationId, start, timeZone),
     db.select({ total: count() }).from(alertsTable)
       .where(and(eq(alertsTable.organizationId, organizationId), gte(alertsTable.timestamp, previousStart), lt(alertsTable.timestamp, start))),
   ]);
   return {
-    from, to, timeZone, isFinished, gaps,
+    from, to, timeZone, isFinished, gaps: [...gaps, ...deletedData],
     // A comparison with missing alerts would show a change that never happened
     alerts: { ...alerts, previousTotal: isFinished && !gapsWithPrevious.length ? before.total : null },
     incidents,

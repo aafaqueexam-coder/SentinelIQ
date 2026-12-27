@@ -192,6 +192,40 @@ for up to a day.
 After updating SentinelIQ, run the database step from Quick Start again. It adds
 any new columns.
 
+## Old data
+
+Nothing is deleted unless an admin turns it on under Settings, Data. Each kind of
+data has its own setting. Deletion starts a day later and repeats daily.
+
+| Data | Shortest time | Counted from |
+|------|---------------|--------------|
+| Alerts outside incidents | 30 days | When they happened |
+| Fixed vulnerabilities, with their notes | 90 days | When they were fixed |
+| Resolved incidents, with their notes and history | 90 days | When they were resolved |
+| AI answers and conversations | 30 days | When they were written or last continued |
+| Activity log | 365 days | When it was recorded |
+
+## Testing
+
+The tests need the built app, `psql`, `openssl` and a PostgreSQL server. They
+create their own databases there, whose names start with `sentineliq_test_`, and
+delete them afterwards. They never use your data or call real services.
+
+```bash
+pnpm run build
+pnpm --filter @workspace/tests exec playwright install chromium
+pnpm test
+```
+
+By default, they use the database server from Quick Start. Set `TEST_DATABASE_URL`
+to use another one, such as `postgresql://user:password@localhost:5432`. To run
+only some tests, add part of their names: `pnpm test incidents alerts`. All tests
+together take about two minutes. They start many servers at once, so set
+`TEST_PARALLEL=2` on a slow computer.
+
+`tests/api` checks the server, `tests/browser` the website, and `tests/support`
+has stand-ins for Wazuh, the AI, Slack, Teams and the other services.
+
 ## Architecture
 
 ```

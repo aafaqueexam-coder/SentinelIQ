@@ -54,14 +54,14 @@ function TechniquePanel({ technique, onClose }: { technique: any; onClose: () =>
   };
 
   return (
-    <div className="w-[400px] flex-shrink-0 flex flex-col border-l border-border overflow-hidden">
+    <div className="w-full xl:w-[400px] flex-shrink-0 flex flex-col border-border xl:border-l overflow-hidden">
       <div className="flex items-center justify-between px-5 py-3 border-b border-border bg-card/20">
         <div className="flex items-center gap-2 min-w-0">
           <Crosshair className="h-4 w-4 text-primary flex-shrink-0" />
           <span className="text-xs font-mono text-primary font-medium">{technique.techniqueId}</span>
           <Badge className={`text-[10px] ml-1 ${heatColor(technique.alertCount)}`}>{technique.alertCount} alerts</Badge>
         </div>
-        <Button variant="ghost" size="icon" className="h-7 w-7 flex-shrink-0" onClick={onClose}>
+        <Button variant="ghost" size="icon" className="h-7 w-7 flex-shrink-0" aria-label="Close details" onClick={onClose}>
           <X className="h-4 w-4" />
         </Button>
       </div>
@@ -126,9 +126,9 @@ export default function Mitre() {
   const activeTactics = tactics.filter(t => byTactic[t]?.length > 0);
 
   return (
-    <div className="flex h-full gap-0 -m-6">
-      <div className="flex-1 flex flex-col overflow-hidden">
-        <div className="px-6 py-4 border-b border-border flex items-center justify-between">
+    <div className="flex -m-4 h-[calc(100%+2rem)] md:-m-6 md:h-[calc(100%+3rem)]">
+      <div className={`min-w-0 flex-1 flex-col overflow-hidden ${selectedTechnique ? "hidden xl:flex" : "flex"}`}>
+        <div className="px-4 md:px-6 py-4 border-b border-border flex flex-wrap items-center justify-between gap-3">
           <div>
             <h1 className="text-2xl font-bold tracking-tight">MITRE ATT&CK</h1>
             <p className="text-sm text-muted-foreground mt-1">
@@ -149,9 +149,9 @@ export default function Mitre() {
           )}
         </div>
 
-        <div className="flex-1 overflow-auto p-6">
+        <div className="flex-1 overflow-auto p-4 md:p-6">
           {heatmapLoading ? (
-            <div className="grid grid-cols-4 gap-3">
+            <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
               {Array.from({ length: 8 }).map((_, i) => <Skeleton key={i} className="h-48 w-full" />)}
             </div>
           ) : (
@@ -172,7 +172,7 @@ export default function Mitre() {
                 ))}
               </div>
 
-              <div className="grid gap-4" style={{ gridTemplateColumns: `repeat(${Math.min(activeTactics.length, 6)}, minmax(0, 1fr))` }}>
+              <div className="grid gap-4" style={{ gridTemplateColumns: `repeat(${Math.min(activeTactics.length, 6)}, minmax(130px, 1fr))` }}>
                 {activeTactics.map((tactic) => (
                   <div key={tactic} className="space-y-2">
                     <div className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider truncate border-b border-border pb-1.5">

@@ -33,8 +33,8 @@ export function ReportSchedules() {
 
   return (
     <Card>
-      <CardHeader className="flex flex-row items-start justify-between gap-4 space-y-0">
-        <div className="space-y-1.5">
+      <CardHeader className="flex flex-row flex-wrap items-start justify-between gap-4 space-y-0">
+        <div className="flex-1 basis-60 space-y-1.5">
           <CardTitle className="text-lg">Scheduled reports</CardTitle>
           <CardDescription>Makes reports automatically, and can send them by email.</CardDescription>
         </div>

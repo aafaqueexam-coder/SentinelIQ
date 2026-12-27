@@ -1,22 +1,19 @@
 import cron from "node-cron";
 import { runDueRetention } from "./alertRetention";
+import { runDueDataRetention } from "./dataRetention";
 import { sendDueNotifications } from "./notifications";
 import { runDueReportSchedules } from "./reportSchedules";
-import { runRuleTuningJob } from "./ruleTuningJob";
+import { runDailyRuleTuning } from "./ruleTuningJob";
 import { syncDueConnections } from "./wazuhSync";
 import { logger } from "../lib/logger";
-
-const ORGS = ["demo-org"];
 
 export function startScheduler(): void {
   cron.schedule("0 2 * * *", async () => {
     logger.info("Scheduled rule tuning job triggered (daily 2 AM)");
-    for (const orgId of ORGS) {
-      try {
-        await runRuleTuningJob(orgId, "scheduler");
-      } catch (err) {
-        logger.error({ err, orgId }, "Scheduled rule tuning job failed");
-      }
+    try {
+      await runDailyRuleTuning();
+    } catch (err) {
+      logger.error({ err }, "Scheduled rule tuning failed");
     }
   });
 
@@ -33,6 +30,14 @@ export function startScheduler(): void {
       await runDueRetention();
     } catch (err) {
       logger.error({ err }, "Checking for old alerts failed");
+    }
+  });
+
+  cron.schedule("* * * * *", async () => {
+    try {
+      await runDueDataRetention();
+    } catch (err) {
+      logger.error({ err }, "Checking for other old data failed");
     }
   });
 
