@@ -196,6 +196,10 @@ d = await mk("monthly", "2026-05-10", "UTC");
 t0 = Date.now() - t0;
 console.log("200,000 alerts: " + t0 + " ms");
 check("big", [d.content.alerts.total, t0 < 5000], [200000, true]);
+// Browsers in India still use this old name
+const india = { type: "daily", timeZone: "Asia/Calcutta" };
+check("old name of a time zone", (await N({ ...india, period: "2026-01-01" })).status, 201);
+check("schedule with an old name", (await call("POST", "/report-schedules", { ...india, hour: 7 }, "user_rm")).status, 201);
 check("errors", countLoggedErrors(), 0);
 
 finish();

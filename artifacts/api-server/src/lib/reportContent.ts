@@ -5,7 +5,7 @@ import {
 import { and, desc, eq, gte, inArray, isNotNull, lt, max, ne, sql, type SQL } from "drizzle-orm";
 import type { PgColumn } from "drizzle-orm/pg-core";
 import { FIRST_SYNC_MS } from "../jobs/wazuhAlertSync";
-import { addDays, listDates, today } from "./calendar";
+import { addDays, getDatabaseTimeZone, listDates, today } from "./calendar";
 import { OLD_DATA } from "./oldData";
 import { calculateSecurityScore } from "./securityScore";
 
@@ -49,7 +49,7 @@ const countSeverities = (severity: PgColumn) => ({
 async function findStarts(dates: string[], timeZone: string): Promise<Date[]> {
   return Promise.all(dates.map(async (date) => {
     const { rows } = await db.execute<{ start: number }>(
-      sql`select extract(epoch from ${date}::timestamp at time zone ${timeZone})::float8 as start`,
+      sql`select extract(epoch from ${date}::timestamp at time zone ${getDatabaseTimeZone(timeZone)})::float8 as start`,
     );
     return new Date(rows[0].start * 1000);
   }));
@@ -97,7 +97,7 @@ async function summarizeAlerts(organizationId: string, period: Period, start: Da
   const inPeriod = and(eq(alertsTable.organizationId, organizationId), gte(alertsTable.timestamp, start), lt(alertsTable.timestamp, end));
   const [rows, topRules, topComputers, topSourceIps] = await Promise.all([
     db.select({
-      date: sql<string>`(${alertsTable.timestamp} at time zone ${period.timeZone})::date::text`,
+      date: sql<string>`(${alertsTable.timestamp} at time zone ${getDatabaseTimeZone(period.timeZone)})::date::text`,
       ...countSeverities(alertsTable.severity),
       total: count(),
       falsePositives: count(eq(alertsTable.falsePositive, true)),

@@ -35,6 +35,13 @@ for (const z of ["Nope/Zone", "+02:00", "UTC'; drop table alerts", ""]) check("b
 check("array", (await T("timeZone=UTC&timeZone=UTC")).status, 400);
 for (const z of ["Europe/Kyiv", "Asia/Calcutta", "America/Argentina/Buenos_Aires", "Etc/GMT+5", "GMT"])
   check("zone " + z, (await T("timeZone=" + encodeURIComponent(z))).status, 200);
+// Every name a browser can report, on every PostgreSQL server
+const failedZones = [];
+for (const zone of [...Intl.supportedValuesOf("timeZone"), "US/Pacific", "EST5EDT"]) {
+  if ((await T("days=1&timeZone=" + encodeURIComponent(zone))).status !== 200) failedZones.push(zone);
+}
+check("all time zones", failedZones, []);
+check("old and new name give the same result", (await T("timeZone=Asia/Calcutta")).json, (await T("timeZone=Asia/Kolkata")).json);
 check("caps", [(await T("days=99999")).json.length, (await T("days=-3")).json.length], [90, 1]);
 check(
   "sums match",
