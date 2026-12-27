@@ -11,6 +11,9 @@ const W = startWazuh(5661),
   I2 = startIndexer(5663, "other");
 const HK = startWebhooks(5671, 5672);
 let allowed = 0;
+// The server sends messages when a new minute starts. Everything until its turn at the end must fit before that
+await wait(61_000 - (Date.now() % 60_000));
+const startedAt = Date.now();
 await startApp({ port: 3123, env: { ...HK.env } });
 
 const base = { name: "W", apiUrl: "https://127.0.0.1:5661", username: "wazuh", password: "Pä:ss1", caCertificate: certificate("good") },
@@ -270,6 +273,7 @@ check(
 for (let i = 0; i < 6000; i++) I.add("many" + i, now - i * 10, 12);
 r = await call("POST", C + "/sync");
 check("6000", [r.json.success, sql("select count(*) from notification_queue")], [true, "6000"]);
+check("ready before the next minute", Date.now() - startedAt < 58_000, true);
 let t0 = Date.now();
 while (Date.now() - t0 < 64000 && !HK.got.length) await wait(300);
 await run();
