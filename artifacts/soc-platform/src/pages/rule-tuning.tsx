@@ -68,8 +68,8 @@ export default function RuleTuning() {
 
   return (
     <div className="space-y-6">
-      <div className="flex items-center justify-between">
-        <div>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="flex-1 basis-72">
           <h1 className="text-3xl font-bold tracking-tight">Rule Tuning</h1>
           <p className="text-muted-foreground mt-1">
             AI-powered analysis of alert rules — reduce noise, surface real threats

@@ -5,6 +5,7 @@ export * from "./agents";
 export * from "./alerts";
 export * from "./alertAnalyses";
 export * from "./alertRetention";
+export * from "./dataRetention";
 export * from "./auditLog";
 export * from "./compliance";
 export * from "./incidents";

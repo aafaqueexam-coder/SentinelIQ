@@ -11,8 +11,8 @@ function formatUser(u: any) {
 }
 
 router.get("/users/me", async (req, res) => {
-  const { record, role, organizationId } = getCurrentUser(req);
-  res.json(formatUser({ ...record, role, organizationId }));
+  const { record, role, organizationId, isPlatformAdmin } = getCurrentUser(req);
+  res.json(formatUser({ ...record, role, organizationId, isPlatformAdmin }));
 });
 
 router.get("/users", async (req, res) => {

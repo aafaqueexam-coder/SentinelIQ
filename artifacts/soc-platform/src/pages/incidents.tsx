@@ -15,6 +15,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { Separator } from "@/components/ui/separator";
 import { AiAnalysisPanel, AiList, AiBadge } from "@/components/ai-analysis-panel";
 import { CreateIncidentDialog } from "@/components/create-incident-dialog";
+import { EditIncidentDialog } from "@/components/edit-incident-dialog";
 import { IncidentControls } from "@/components/incident-controls";
 import { IncidentTimeline } from "@/components/incident-timeline";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
@@ -24,7 +25,7 @@ import { Link, useSearchParams } from "wouter";
 import { SeverityBadge } from "@/components/alert-badges";
 import {
   AlertTriangle, Clock, ShieldAlert, X,
-  CheckCircle2, Plus, Search
+  CheckCircle2, Pencil, Plus, Search
 } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { apiErrorMessage } from "@/lib/api-error";
@@ -100,7 +101,7 @@ function IncidentDetail({ incidentId }: { incidentId: string }) {
   if (!incident) return null;
 
   return (
-    <div className="p-6 space-y-5 overflow-y-auto h-full">
+    <div className="p-4 md:p-6 space-y-5 overflow-y-auto h-full">
       <div className="space-y-2">
         <div className="flex items-start gap-2 flex-wrap">
           <Badge variant="outline" className={`text-xs ${PRIORITY_STYLES[incident.priority?.toLowerCase()] ?? PRIORITY_STYLES.medium}`}>
@@ -114,9 +115,16 @@ function IncidentDetail({ incidentId }: { incidentId: string }) {
             {format(new Date(incident.createdAt), "MMM d, yyyy HH:mm")}
           </span>
         </div>
-        <h2 className="text-lg font-semibold leading-tight">{incident.title}</h2>
+        <div className="flex items-start justify-between gap-2">
+          <h2 className="min-w-0 text-lg font-semibold leading-tight [overflow-wrap:anywhere]">{incident.title}</h2>
+          {canEdit && (
+            <EditIncidentDialog incident={incident}>
+              <Button variant="ghost" size="icon" className="h-7 w-7 shrink-0" aria-label="Edit title and description"><Pencil className="h-4 w-4" /></Button>
+            </EditIncidentDialog>
+          )}
+        </div>
         {incident.description && (
-          <p className="text-sm text-muted-foreground leading-relaxed">{incident.description}</p>
+          <p className="whitespace-pre-wrap text-sm text-muted-foreground leading-relaxed [overflow-wrap:anywhere]">{incident.description}</p>
         )}
         <div className="flex items-center gap-4 text-xs text-muted-foreground">
           <span className="flex items-center gap-1"><AlertTriangle className="h-3 w-3" />{incident.alertCount ?? 0} {incident.alertCount === 1 ? "alert" : "alerts"}</span>
@@ -203,9 +211,9 @@ export default function Incidents() {
   const incidents = incidentList?.items ?? [];
 
   return (
-    <div className="flex h-full gap-0 -m-6">
-      <div className={`flex flex-col border-r border-border bg-card/30 transition-all ${selectedId ? "w-[420px] flex-shrink-0" : "flex-1"}`}>
-        <div className="flex items-center justify-between px-6 py-4 border-b border-border">
+    <div className="flex -m-4 h-[calc(100%+2rem)] md:-m-6 md:h-[calc(100%+3rem)]">
+      <div className={`min-w-0 flex-col border-border bg-card/30 xl:border-r ${selectedId ? "hidden w-[420px] flex-shrink-0 xl:flex" : "flex flex-1"}`}>
+        <div className="flex items-center justify-between gap-3 flex-wrap px-4 md:px-6 py-4 border-b border-border">
           <h1 className="text-2xl font-bold tracking-tight">Incidents</h1>
           <div className="flex items-center gap-2">
             <Select value={statusFilter} onValueChange={(status) => { setStatusFilter(status); setPage(0); }}>
@@ -271,13 +279,13 @@ export default function Incidents() {
       </div>
 
       {selectedId && (
-        <div className="flex-1 flex flex-col overflow-hidden">
+        <div className="flex-1 min-w-0 flex flex-col overflow-hidden">
           <div className="flex items-center justify-between px-6 py-3 border-b border-border bg-card/20">
             <div className="flex items-center gap-2 text-xs text-muted-foreground">
               <ShieldAlert className="h-4 w-4" />
               <span>Incident Detail</span>
             </div>
-            <Button variant="ghost" size="icon" className="h-7 w-7" onClick={() => setSelectedId(null)}>
+            <Button variant="ghost" size="icon" className="h-7 w-7" aria-label="Close details" onClick={() => setSelectedId(null)}>
               <X className="h-4 w-4" />
             </Button>
           </div>
@@ -289,7 +297,7 @@ export default function Incidents() {
       )}
 
       {!selectedId && !isLoading && incidents.length > 0 && (
-        <div className="flex-1 flex items-center justify-center text-muted-foreground">
+        <div className="hidden flex-1 items-center justify-center text-muted-foreground xl:flex">
           <div className="text-center space-y-2">
             <ShieldAlert className="h-10 w-10 mx-auto opacity-30" />
             <p className="text-sm">Select an incident to view details and AI analysis</p>

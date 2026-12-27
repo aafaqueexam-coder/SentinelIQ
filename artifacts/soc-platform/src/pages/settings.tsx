@@ -3,6 +3,7 @@ import { useLocation } from "wouter";
 import { ConnectionSettings } from "@/components/settings/connection-settings";
 import { DataSettings } from "@/components/settings/data-settings";
 import { NotificationSettings } from "@/components/settings/notification-settings";
+import { OrganizationSettings } from "@/components/settings/organization-settings";
 import { TeamSettings } from "@/components/settings/team-settings";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { canOpenSettings } from "@/lib/permissions";
@@ -13,6 +14,7 @@ const ADMIN_TABS = [
   { id: "connections", label: "Wazuh connections", Content: ConnectionSettings },
   NOTIFICATIONS,
   { id: "data", label: "Data", Content: DataSettings },
+  { id: "organization", label: "Organization", Content: OrganizationSettings },
 ];
 
 export default function Settings() {
@@ -33,7 +35,7 @@ export default function Settings() {
           value={(tabs.find(({ id }) => location === `/settings/${id}`) ?? tabs[0]).id}
           onValueChange={(tab) => setLocation(`/settings/${tab}`)}
         >
-          <TabsList>
+          <TabsList className="h-auto max-w-full flex-wrap justify-start">
             {tabs.map(({ id, label }) => <TabsTrigger key={id} value={id}>{label}</TabsTrigger>)}
           </TabsList>
           {tabs.map(({ id, Content }) => <TabsContent key={id} value={id} className="mt-6"><Content /></TabsContent>)}

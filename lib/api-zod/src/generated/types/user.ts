@@ -14,6 +14,8 @@ export interface User {
   role: string;
   /** @nullable */
   organizationId?: string | null;
+  /** Manages every organization. Only given for the signed-in person */
+  isPlatformAdmin?: boolean;
   /** @nullable */
   avatarUrl?: string | null;
   /** @nullable */

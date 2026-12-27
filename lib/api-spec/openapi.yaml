@@ -179,6 +179,8 @@ paths:
       responses:
         "204":
           description: Deleted
+        "400":
+          description: The organization is not empty, or it is the default one
 
   # ─── Wazuh Connections ────────────────────────────────────────────────────
   /wazuh-connections:
@@ -759,6 +761,68 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/AlertRetentionPreview"
+
+  # ─── Data Retention ───────────────────────────────────────────────────────
+  /data-retention:
+    get:
+      operationId: listDataRetention
+      tags: [organizations]
+      summary: How long data other than alerts is kept
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/DataRetention"
+
+  /data-retention/{kind}:
+    put:
+      operationId: updateDataRetention
+      tags: [organizations]
+      summary: Change how long one kind of data is kept
+      parameters:
+        - name: kind
+          in: path
+          required: true
+          schema: { type: string }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/DataRetentionUpdate"
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DataRetention"
+
+  /data-retention/{kind}/preview/{days}:
+    get:
+      operationId: getDataRetentionPreview
+      tags: [organizations]
+      summary: What would be deleted
+      parameters:
+        - name: kind
+          in: path
+          required: true
+          schema: { type: string }
+        - name: days
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DataRetentionPreview"
 
   # ─── Security Score ───────────────────────────────────────────────────────
   /compliance:
@@ -1584,6 +1648,30 @@ components:
         unresolvedSerious: { type: integer, description: Deleted alerts that are critical or high and not resolved }
         keptForIncidents: { type: integer }
 
+    # ─── Data Retention ─────────────────────────────────────────────────────
+    DataRetention:
+      type: object
+      required: [kind, days, minDays, nextRunAt, lastRunAt, lastDeletedCount]
+      properties:
+        kind: { type: string, enum: [vulnerabilities, incidents, ai-answers, activity-log] }
+        days: { type: ["integer", "null"], description: Null keeps the data forever }
+        minDays: { type: integer, description: The shortest time that can be chosen }
+        nextRunAt: { type: ["string", "null"] }
+        lastRunAt: { type: ["string", "null"] }
+        lastDeletedCount: { type: ["integer", "null"] }
+
+    DataRetentionUpdate:
+      type: object
+      required: [days]
+      properties:
+        days: { type: ["integer", "null"], maximum: 3650, description: Null keeps the data forever }
+
+    DataRetentionPreview:
+      type: object
+      required: [deleted]
+      properties:
+        deleted: { type: integer }
+
     # ─── Wazuh Connections ──────────────────────────────────────────────────
     WazuhConnection:
       type: object
@@ -1884,7 +1972,7 @@ components:
       type: object
       properties:
         status: { type: string }
-        remediationNote: { type: string }
+        remediationNote: { type: ["string", "null"], description: "null or empty text removes the note" }
 
     VulnerabilityList:
       type: object
@@ -2120,6 +2208,7 @@ components:
         name: { type: ["string", "null"] }
         role: { type: string }
         organizationId: { type: ["string", "null"] }
+        isPlatformAdmin: { type: boolean, description: "Manages every organization. Only given for the signed-in person" }
         avatarUrl: { type: ["string", "null"] }
         lastActiveAt: { type: ["string", "null"] }
         createdAt: { type: string }

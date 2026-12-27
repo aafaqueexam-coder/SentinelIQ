@@ -17,6 +17,7 @@ const DEFAULT_JSON_ACCEPT = "application/json, application/problem+json";
 
 let _baseUrl: string | null = null;
 let _authTokenGetter: AuthTokenGetter | null = null;
+let _organizationId: string | null = null;
 
 /**
  * Set a base URL that is prepended to every relative request URL
@@ -42,6 +43,19 @@ export function setBaseUrl(url: string | null): void {
  */
 export function setAuthTokenGetter(getter: AuthTokenGetter | null): void {
   _authTokenGetter = getter;
+}
+
+/**
+ * Works in another organization than the person's own. The API only allows
+ * this for platform admins. Pass `null` to go back.
+ */
+export function setOrganizationId(id: string | null): void {
+  _organizationId = id;
+}
+
+function applyOrganization(input: RequestInfo | URL): RequestInfo | URL {
+  if (!_organizationId || typeof input !== "string" || !input.startsWith("/")) return input;
+  return `${input}${input.includes("?") ? "&" : "?"}orgId=${encodeURIComponent(_organizationId)}`;
 }
 
 function isRequest(input: RequestInfo | URL): input is Request {
@@ -326,7 +340,7 @@ export async function customFetch<T = unknown>(
   input: RequestInfo | URL,
   options: CustomFetchOptions = {},
 ): Promise<T> {
-  input = applyBaseUrl(input);
+  input = applyBaseUrl(applyOrganization(input));
   const { responseType = "auto", headers: headersInit, ...init } = options;
 
   const method = resolveMethod(input, init.method);

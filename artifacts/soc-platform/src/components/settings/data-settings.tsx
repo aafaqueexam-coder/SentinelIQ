@@ -1,129 +1,75 @@
-import { useState } from "react";
+import { useEffect } from "react";
 import {
-  getGetAlertRetentionPreviewQueryKey, getGetAlertRetentionQueryKey, useGetAlertRetention, useGetAlertRetentionPreview,
-  useUpdateAlertRetention, type AlertRetention,
+  getListDataRetentionQueryKey, useGetDataRetentionPreview, useListDataRetention, useUpdateDataRetention, type DataRetention, type DataRetentionKind,
 } from "@workspace/api-client-react";
 import { useQueryClient } from "@tanstack/react-query";
-import { format } from "date-fns";
-import {
-  AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter,
-  AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger,
-} from "@/components/ui/alert-dialog";
-import { Button } from "@/components/ui/button";
+import { AlertRetentionCard } from "@/components/settings/alert-retention";
+import { RetentionForm } from "@/components/settings/retention-form";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { Label } from "@/components/ui/label";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { useToast } from "@/hooks/use-toast";
-import { apiErrorMessage } from "@/lib/api-error";
 
-const FOREVER = "forever";
-const PERIODS = [30, 90, 180, 365];
-const formatTime = (date: string) => format(new Date(date), "MMM d, HH:mm");
-const formatCount = (count: number) => `${count.toLocaleString()} ${count === 1 ? "alert" : "alerts"}`;
+const PERIODS = [30, 90, 180, 365, 730, 1825];
+const KINDS: Record<DataRetentionKind, { title: string; items: string; description: string }> = {
+  vulnerabilities: {
+    title: "Fixed vulnerabilities", items: "fixed vulnerabilities",
+    description: "Counted from the day they were fixed. Their notes are deleted too. Open vulnerabilities are always kept.",
+  },
+  incidents: {
+    title: "Resolved incidents", items: "resolved incidents",
+    description: "Counted from the day they were resolved. Their notes and history are deleted too. Their alerts are then kept as long as other alerts. Unresolved incidents are always kept.",
+  },
+  "ai-answers": {
+    title: "AI answers", items: "AI answers",
+    description: "What the AI wrote about alerts, incidents and vulnerabilities, and everyone's conversations with the AI Assistant that were not continued since.",
+  },
+  "activity-log": {
+    title: "Activity log", items: "activity log entries",
+    description: "The record of who changed what. It is kept for at least a year, so that nobody can quickly hide what they did.",
+  },
+};
 
-function describeSchedule({ alertDays, nextRunAt, lastRunAt, lastDeletedCount }: AlertRetention): string {
-  const last = lastRunAt ? ` Last time, on ${formatTime(lastRunAt)}, ${formatCount(lastDeletedCount ?? 0)} deleted.` : "";
-  if (alertDays === null || !nextRunAt) return `Automatic deletion is off.${last}`;
-  return `Alerts older than ${alertDays} days are deleted once a day. Next time: ${formatTime(nextRunAt)}.${last}`;
+function Preview({ kind, days, onReady }: { kind: DataRetentionKind; days: number; onReady: () => void }) {
+  const { data: preview, isError } = useGetDataRetentionPreview(kind, String(days));
+  const isReady = !!preview;
+  useEffect(() => { if (isReady) onReady(); }, [isReady, days]);
+
+  if (!preview) return <p>{isError ? "Could not count them. Please reload the page." : "Counting…"}</p>;
+  return <p>{preview.deleted.toLocaleString()} would be deleted today.</p>;
 }
 
-function RetentionForm({ settings }: { settings: AlertRetention }) {
-  const { toast } = useToast();
+function DataRetentionCard({ settings }: { settings: DataRetention }) {
   const queryClient = useQueryClient();
-  const { mutateAsync: save, isPending } = useUpdateAlertRetention();
-  const saved = settings.alertDays === null ? FOREVER : String(settings.alertDays);
-  const [choice, setChoice] = useState(saved);
-  const days = choice === FOREVER ? null : Number(choice);
-  const params = { days: days ?? 0 };
-  const { data: preview, isError } = useGetAlertRetentionPreview(params, {
-    query: { queryKey: getGetAlertRetentionPreviewQueryKey(params), enabled: days !== null },
-  });
-  // Also lists a period that was set through the API
-  const periods = [...new Set([...PERIODS, ...(settings.alertDays === null ? [] : [settings.alertDays])])].sort((a, b) => a - b);
+  const { mutateAsync: save } = useUpdateDataRetention();
+  const { kind, minDays } = settings;
+  const { title, items, description } = KINDS[kind];
 
-  const handleSave = async () => {
-    try {
-      const updated = await save({ data: { alertDays: days } });
-      queryClient.setQueryData(getGetAlertRetentionQueryKey(), updated);
-      toast({ title: days === null ? "Automatic deletion is off" : "Saved. Deletion starts in 24 hours" });
-    } catch (error) {
-      toast({ title: "Could not save", description: apiErrorMessage(error), variant: "destructive" });
-    }
+  const handleSave = async (days: number | null) => {
+    const updated = await save({ kind, data: { days } });
+    queryClient.setQueryData<DataRetention[]>(getListDataRetentionQueryKey(), (all) => all?.map((other) => (other.kind === kind ? updated : other)));
   };
 
   return (
-    <div className="space-y-4">
-      <p className="text-sm">{describeSchedule(settings)}</p>
-      <div className="flex flex-wrap items-end gap-3">
-        <div className="space-y-2">
-          <Label htmlFor="alert-days">Keep alerts for</Label>
-          <Select value={choice} onValueChange={setChoice}>
-            <SelectTrigger id="alert-days" className="w-[200px]"><SelectValue /></SelectTrigger>
-            <SelectContent>
-              <SelectItem value={FOREVER}>Forever</SelectItem>
-              {periods.map((period) => (
-                <SelectItem key={period} value={String(period)}>{period === 365 ? "1 year" : `${period} days`}</SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-        </div>
-        {days === null ? (
-          <Button onClick={handleSave} disabled={isPending || choice === saved}>Save</Button>
-        ) : (
-          <AlertDialog>
-            <AlertDialogTrigger asChild>
-              <Button disabled={isPending || choice === saved || !preview}>Save</Button>
-            </AlertDialogTrigger>
-            <AlertDialogContent>
-              <AlertDialogHeader>
-                <AlertDialogTitle>Delete alerts older than {days} days?</AlertDialogTitle>
-                <AlertDialogDescription>
-                  This starts in 24 hours and repeats every day. Deleted alerts cannot be restored in SentinelIQ. Until then, you can
-                  still switch back to "Forever".
-                </AlertDialogDescription>
-              </AlertDialogHeader>
-              <AlertDialogFooter>
-                <AlertDialogCancel>Cancel</AlertDialogCancel>
-                <AlertDialogAction onClick={handleSave}>Turn on deletion</AlertDialogAction>
-              </AlertDialogFooter>
-            </AlertDialogContent>
-          </AlertDialog>
-        )}
-      </div>
-      {days !== null && (
-        <div className="space-y-1 text-sm text-muted-foreground" aria-live="polite">
-          {preview ? (
-            <>
-              <p>{formatCount(preview.deleted)} would be deleted today. {formatCount(preview.keptForIncidents)} of that age would be kept because of an incident.</p>
-              {preview.unresolvedSerious > 0 && (
-                <p className="text-yellow-500">
-                  {formatCount(preview.unresolvedSerious)} of those to be deleted {preview.unresolvedSerious === 1 ? "is" : "are"} critical or high and
-                  not resolved. Deleting them can raise the security score.
-                </p>
-              )}
-            </>
-          ) : <p>{isError ? "Could not count the alerts. Please reload the page." : "Counting alerts…"}</p>}
-        </div>
-      )}
-    </div>
+    <Card>
+      <CardHeader>
+        <CardTitle className="text-lg">{title}</CardTitle>
+        <CardDescription>{description}</CardDescription>
+      </CardHeader>
+      <CardContent>
+        <RetentionForm
+          id={`keep-${kind}`} items={items} settings={settings} periods={PERIODS.filter((days) => days >= minDays)} onSave={handleSave}
+          renderPreview={(days, onReady) => <Preview kind={kind} days={days} onReady={onReady} />}
+        />
+      </CardContent>
+    </Card>
   );
 }
 
 export function DataSettings() {
-  const { data: settings, isError } = useGetAlertRetention();
+  const { data: settings, isError } = useListDataRetention();
   return (
-    <Card>
-      <CardHeader>
-        <CardTitle>Old alerts</CardTitle>
-        <CardDescription>
-          SentinelIQ keeps its own copy of each alert, which makes the database grow. Deleting old copies does not change anything
-          in Wazuh. Alerts linked to an incident are always kept.
-        </CardDescription>
-      </CardHeader>
-      <CardContent>
-        {settings ? <RetentionForm settings={settings} />
-          : <p className="text-sm text-muted-foreground">{isError ? "Could not load this setting. Please reload the page." : "Loading…"}</p>}
-      </CardContent>
-    </Card>
+    <div className="space-y-6">
+      <AlertRetentionCard />
+      {settings?.map((setting) => <DataRetentionCard key={setting.kind} settings={setting} />)}
+      {isError && <p className="text-sm text-muted-foreground">Could not load the other settings. Please reload the page.</p>}
+    </div>
   );
 }

@@ -53,7 +53,7 @@ function describeChanges(before: Incident, after: Partial<Incident>): string | n
     changes.push(after.assigneeId ? `assigned it to ${after.assigneeName}` : "removed the assignee");
   }
   if (after.title !== undefined && after.title !== before.title) changes.push("edited the title");
-  if (after.description !== undefined && after.description !== before.description) changes.push("edited the description");
+  if (after.description !== undefined && after.description !== (before.description ?? "")) changes.push("edited the description");
   return changes.length ? changes.join(", ") : null;
 }
 
@@ -147,10 +147,11 @@ router.patch("/incidents/:id", async (req, res) => {
     const orgId = getOrgId(req);
     const { title, description, status, priority, assigneeId } = req.body;
     if (title !== undefined) requireTitle(title);
+    if (description !== undefined && typeof description !== "string") throw new InvalidRequestError("The description must be text");
     requireOneOf(status, STATUSES, "Status");
     requireOneOf(priority, PRIORITIES, "Priority");
     const updates: Partial<Incident> = {
-      title, description, status, priority,
+      title: title?.trim(), description: description?.trim(), status, priority,
       ...(assigneeId !== undefined && (await findAssignee(orgId, assigneeId))),
     };
     const isThisIncident = and(eq(incidentsTable.id, req.params.id), eq(incidentsTable.organizationId, orgId));

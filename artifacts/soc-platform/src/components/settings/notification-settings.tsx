@@ -46,8 +46,8 @@ export function NotificationSettings() {
 
   return (
     <Card>
-      <CardHeader className="flex flex-row items-start justify-between gap-4 space-y-0">
-        <div className="space-y-1.5">
+      <CardHeader className="flex flex-row flex-wrap items-start justify-between gap-4 space-y-0">
+        <div className="flex-1 basis-60 space-y-1.5">
           <CardTitle className="text-lg">Notifications</CardTitle>
           <CardDescription>
             Sends new alerts and incidents to Slack, Teams or email within a few minutes. Several new ones are combined in one message.

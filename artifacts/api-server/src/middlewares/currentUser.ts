@@ -3,12 +3,11 @@ import { clerkClient, getAuth } from "@clerk/express";
 import { db, usersTable, type User } from "@workspace/db";
 import { eq, sql } from "drizzle-orm";
 import { recordChange } from "../lib/auditLog";
+import { DEFAULT_ORG_ID, organizationExists } from "../lib/organizations";
 
 /** Roles from least to most powerful. Each role can do everything the previous ones can. */
 export const ROLES = ["auditor", "analyst", "manager", "admin"] as const;
 export type Role = (typeof ROLES)[number];
-
-const DEFAULT_ORG_ID = "demo-org";
 
 export interface CurrentUser {
   id: string;
@@ -103,6 +102,11 @@ export const loadCurrentUser: RequestHandler = async (req, res, next) => {
 
     // Only platform admins may choose an organization; for everyone else orgId is ignored
     const requestedOrg = isPlatformAdmin && typeof req.query.orgId === "string" ? req.query.orgId : "";
+    // Anything saved there would be lost
+    if (requestedOrg && requestedOrg !== user.organizationId && !(await organizationExists(requestedOrg))) {
+      res.status(404).json({ error: "This organization does not exist" });
+      return;
+    }
     req.currentUser = {
       id: user.id,
       role,

@@ -6,6 +6,7 @@ import { eq, and, sql, desc } from "drizzle-orm";
 import { describeChange, describeHiddenChange, recordChange } from "../lib/auditLog";
 
 const router = Router();
+const MAX_NOTE_LENGTH = 10_000;
 function fmt(v: any) { return { ...v, detectedAt: v.detectedAt.toISOString(), patchedAt: v.patchedAt?.toISOString() ?? null }; }
 
 router.get("/vulnerabilities", async (req, res) => {
@@ -91,7 +92,14 @@ router.patch("/vulnerabilities/:id", async (req, res) => {
       updates.status = status;
       updates.patchedAt = status === "fixed" ? new Date() : null;
     }
-    if (remediationNote) updates.remediationNote = remediationNote;
+    if (remediationNote !== undefined) {
+      const isText = remediationNote === null || typeof remediationNote === "string";
+      if (!isText || remediationNote?.length > MAX_NOTE_LENGTH) {
+        res.status(400).json({ error: `A note can have up to ${MAX_NOTE_LENGTH.toLocaleString("en")} characters` });
+        return;
+      }
+      updates.remediationNote = remediationNote?.trim() || null;
+    }
     const isThisVulnerability = and(eq(vulnerabilitiesTable.id, req.params.id), eq(vulnerabilitiesTable.organizationId, getOrgId(req)));
     const updated = await db.transaction(async (tx) => {
       const [before] = await tx.select().from(vulnerabilitiesTable).where(isThisVulnerability).for("update");

@@ -725,7 +725,7 @@ export const UpdateVulnerabilityParams = zod.object({
 
 export const UpdateVulnerabilityBody = zod.object({
   "status": zod.string().optional(),
-  "remediationNote": zod.string().optional()
+  "remediationNote": zod.string().nullish().describe('null or empty text removes the note')
 })
 
 export const UpdateVulnerabilityResponse = zod.object({
@@ -998,6 +998,7 @@ export const ListUsersResponseItem = zod.object({
   "name": zod.string().nullish(),
   "role": zod.string(),
   "organizationId": zod.string().nullish(),
+  "isPlatformAdmin": zod.boolean().optional().describe('Manages every organization. Only given for the signed-in person'),
   "avatarUrl": zod.string().nullish(),
   "lastActiveAt": zod.string().nullish(),
   "createdAt": zod.string()
@@ -1014,6 +1015,7 @@ export const GetCurrentUserResponse = zod.object({
   "name": zod.string().nullish(),
   "role": zod.string(),
   "organizationId": zod.string().nullish(),
+  "isPlatformAdmin": zod.boolean().optional().describe('Manages every organization. Only given for the signed-in person'),
   "avatarUrl": zod.string().nullish(),
   "lastActiveAt": zod.string().nullish(),
   "createdAt": zod.string()
@@ -1041,6 +1043,7 @@ export const UpdateUserResponse = zod.object({
   "name": zod.string().nullish(),
   "role": zod.string(),
   "organizationId": zod.string().nullish(),
+  "isPlatformAdmin": zod.boolean().optional().describe('Manages every organization. Only given for the signed-in person'),
   "avatarUrl": zod.string().nullish(),
   "lastActiveAt": zod.string().nullish(),
   "createdAt": zod.string()
@@ -1627,4 +1630,33 @@ export const DeleteReportScheduleParams = zod.object({
 
 export const GetEmailStatusResponse = zod.object({
   "isSetUp": zod.boolean()
+})
+
+
+export const ListDataRetentionResponse = zod.array(zod.object({
+  "kind": zod.enum(['vulnerabilities', 'incidents', 'ai-answers', 'activity-log']),
+  "days": zod.number().nullable().describe('Null keeps the data forever'),
+  "minDays": zod.number().describe('The shortest time that can be chosen'),
+  "nextRunAt": zod.string().nullable(),
+  "lastRunAt": zod.string().nullable(),
+  "lastDeletedCount": zod.number().nullable()
+}))
+
+
+export const UpdateDataRetentionBody = zod.object({
+  "days": zod.number().nullable().describe('Null keeps the data forever')
+})
+
+export const UpdateDataRetentionResponse = zod.object({
+  "kind": zod.enum(['vulnerabilities', 'incidents', 'ai-answers', 'activity-log']),
+  "days": zod.number().nullable().describe('Null keeps the data forever'),
+  "minDays": zod.number().describe('The shortest time that can be chosen'),
+  "nextRunAt": zod.string().nullable(),
+  "lastRunAt": zod.string().nullable(),
+  "lastDeletedCount": zod.number().nullable()
+})
+
+
+export const GetDataRetentionPreviewResponse = zod.object({
+  "deleted": zod.number()
 })

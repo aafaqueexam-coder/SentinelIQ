@@ -398,11 +398,6 @@ export interface Vulnerability {
   remediationNote?: string | null;
 }
 
-export interface VulnerabilityUpdate {
-  status?: string;
-  remediationNote?: string;
-}
-
 export interface VulnerabilityList {
   items: Vulnerability[];
   total: number;
@@ -593,21 +588,6 @@ export interface ReportInput {
   period: string;
   /** UTC if left out */
   timeZone?: string;
-}
-
-export interface User {
-  id: string;
-  email: string;
-  /** @nullable */
-  name?: string | null;
-  role: string;
-  /** @nullable */
-  organizationId?: string | null;
-  /** @nullable */
-  avatarUrl?: string | null;
-  /** @nullable */
-  lastActiveAt?: string | null;
-  createdAt: string;
 }
 
 export interface UserInviteInput {
@@ -1097,4 +1077,69 @@ export interface ReportScheduleUpdate {
 
 export interface EmailStatus {
   isSetUp: boolean;
+}
+
+export interface User {
+  id: string;
+  email: string;
+  /** @nullable */
+  name?: string | null;
+  role: string;
+  /** @nullable */
+  organizationId?: string | null;
+  /** Manages every organization. Only given for the signed-in person */
+  isPlatformAdmin?: boolean;
+  /** @nullable */
+  avatarUrl?: string | null;
+  /** @nullable */
+  lastActiveAt?: string | null;
+  createdAt: string;
+}
+
+export interface VulnerabilityUpdate {
+  status?: string;
+  /**
+   * null or empty text removes the note
+   * @nullable
+   */
+  remediationNote?: string | null;
+}
+
+export type DataRetentionKind = typeof DataRetentionKind[keyof typeof DataRetentionKind];
+
+
+export const DataRetentionKind = {
+  vulnerabilities: 'vulnerabilities',
+  incidents: 'incidents',
+  'ai-answers': 'ai-answers',
+  'activity-log': 'activity-log',
+} as const;
+
+export interface DataRetention {
+  kind: DataRetentionKind;
+  /**
+   * Null keeps the data forever
+   * @nullable
+   */
+  days: number | null;
+  /** The shortest time that can be chosen */
+  minDays: number;
+  /** @nullable */
+  nextRunAt: string | null;
+  /** @nullable */
+  lastRunAt: string | null;
+  /** @nullable */
+  lastDeletedCount: number | null;
+}
+
+export interface DataRetentionUpdate {
+  /**
+   * Null keeps the data forever
+   * @nullable
+   */
+  days: number | null;
+}
+
+export interface DataRetentionPreview {
+  deleted: number;
 }

@@ -93,7 +93,9 @@ Create a key there and set `ABUSEIPDB_API_KEY`, `VIRUSTOTAL_API_KEY` or both.
 
 Signing in is not enough: people need an invite to the organization, matched by
 their verified email. Emails in `PLATFORM_ADMIN_EMAILS` need no invite. They are
-admins of every organization and pick one by adding `?orgId=` to API requests.
+platform admins: admins of every organization. On the website they choose one at
+the top of the page or under Settings, Organization. The choice applies to that
+browser tab. API requests use `?orgId=`.
 
 | Role | Can do |
 |------|--------|
@@ -102,8 +104,9 @@ admins of every organization and pick one by adding `?orgId=` to API requests.
 | `manager` | Also run rule tuning and decide on its recommendations, delete reports, manage notifications under Settings |
 | `admin` | Also manage users, Wazuh connections, settings and organization details, and read the activity log |
 
-Only platform admins can create or delete organizations. Admins invite
-people under Settings. No email is sent, so tell them to sign up themselves.
+Only platform admins can create organizations, or delete empty ones. To fill a
+new one, open it and invite its first admin. Admins invite people under Settings.
+No email is sent, so tell them to sign up themselves.
 
 ## Connecting Wazuh
 
@@ -188,6 +191,40 @@ for up to a day.
 
 After updating SentinelIQ, run the database step from Quick Start again. It adds
 any new columns.
+
+## Old data
+
+Nothing is deleted unless an admin turns it on under Settings, Data. Each kind of
+data has its own setting. Deletion starts a day later and repeats daily.
+
+| Data | Shortest time | Counted from |
+|------|---------------|--------------|
+| Alerts outside incidents | 30 days | When they happened |
+| Fixed vulnerabilities, with their notes | 90 days | When they were fixed |
+| Resolved incidents, with their notes and history | 90 days | When they were resolved |
+| AI answers and conversations | 30 days | When they were written or last continued |
+| Activity log | 365 days | When it was recorded |
+
+## Testing
+
+The tests need the built app, `psql`, `openssl` and a PostgreSQL server. They
+create their own databases there, whose names start with `sentineliq_test_`, and
+delete them afterwards. They never use your data or call real services.
+
+```bash
+pnpm run build
+pnpm --filter @workspace/tests exec playwright install chromium
+pnpm test
+```
+
+By default, they use the database server from Quick Start. Set `TEST_DATABASE_URL`
+to use another one, such as `postgresql://user:password@localhost:5432`. To run
+only some tests, add part of their names: `pnpm test incidents alerts`. All tests
+together take about two minutes. They start many servers at once, so set
+`TEST_PARALLEL=2` on a slow computer.
+
+`tests/api` checks the server, `tests/browser` the website, and `tests/support`
+has stand-ins for Wazuh, the AI, Slack, Teams and the other services.
 
 ## Architecture
 
