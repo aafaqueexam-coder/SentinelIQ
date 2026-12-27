@@ -15,6 +15,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { Separator } from "@/components/ui/separator";
 import { AiAnalysisPanel, AiList, AiBadge } from "@/components/ai-analysis-panel";
 import { CreateIncidentDialog } from "@/components/create-incident-dialog";
+import { EditIncidentDialog } from "@/components/edit-incident-dialog";
 import { IncidentControls } from "@/components/incident-controls";
 import { IncidentTimeline } from "@/components/incident-timeline";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
@@ -24,7 +25,7 @@ import { Link, useSearchParams } from "wouter";
 import { SeverityBadge } from "@/components/alert-badges";
 import {
   AlertTriangle, Clock, ShieldAlert, X,
-  CheckCircle2, Plus, Search
+  CheckCircle2, Pencil, Plus, Search
 } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { apiErrorMessage } from "@/lib/api-error";
@@ -114,9 +115,16 @@ function IncidentDetail({ incidentId }: { incidentId: string }) {
             {format(new Date(incident.createdAt), "MMM d, yyyy HH:mm")}
           </span>
         </div>
-        <h2 className="text-lg font-semibold leading-tight">{incident.title}</h2>
+        <div className="flex items-start justify-between gap-2">
+          <h2 className="min-w-0 text-lg font-semibold leading-tight [overflow-wrap:anywhere]">{incident.title}</h2>
+          {canEdit && (
+            <EditIncidentDialog incident={incident}>
+              <Button variant="ghost" size="icon" className="h-7 w-7 shrink-0" aria-label="Edit title and description"><Pencil className="h-4 w-4" /></Button>
+            </EditIncidentDialog>
+          )}
+        </div>
         {incident.description && (
-          <p className="text-sm text-muted-foreground leading-relaxed">{incident.description}</p>
+          <p className="whitespace-pre-wrap text-sm text-muted-foreground leading-relaxed [overflow-wrap:anywhere]">{incident.description}</p>
         )}
         <div className="flex items-center gap-4 text-xs text-muted-foreground">
           <span className="flex items-center gap-1"><AlertTriangle className="h-3 w-3" />{incident.alertCount ?? 0} {incident.alertCount === 1 ? "alert" : "alerts"}</span>

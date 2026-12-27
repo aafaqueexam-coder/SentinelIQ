@@ -8,6 +8,7 @@ import {
   useGetVulnerabilityAnalysis,
   useGenerateVulnerabilityAnalysis,
 } from "@workspace/api-client-react";
+import { VulnerabilityNote } from "@/components/vulnerability-note";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -51,7 +52,7 @@ function VulnDetail({ vulnId }: { vulnId: string }) {
   const { toast } = useToast();
   const { data: vuln, isLoading } = useGetVulnerability(vulnId);
   const { data: currentUser } = useGetCurrentUser();
-  const canGenerate = !!currentUser && currentUser.role !== "auditor";
+  const canEdit = !!currentUser && currentUser.role !== "auditor";
   const { data: analysis, isLoading: analysisLoading, refetch } = useGetVulnerabilityAnalysis(vulnId);
   const { mutateAsync: generate, isPending: isGenerating } = useGenerateVulnerabilityAnalysis();
 
@@ -103,13 +104,15 @@ function VulnDetail({ vulnId }: { vulnId: string }) {
         {vuln.description && <p className="text-sm text-foreground/90 whitespace-pre-wrap break-words">{vuln.description}</p>}
       </div>
 
+      <VulnerabilityNote vulnerability={vuln} canEdit={canEdit} />
+
       <Separator className="bg-border/50" />
 
       <AiAnalysisPanel
         analysis={analysis}
         isLoading={analysisLoading}
         error={false}
-        onGenerate={canGenerate ? handleGenerate : undefined}
+        onGenerate={canEdit ? handleGenerate : undefined}
         isGenerating={isGenerating}
         label="Vulnerability AI Analysis"
       >

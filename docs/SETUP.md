@@ -93,7 +93,9 @@ Create a key there and set `ABUSEIPDB_API_KEY`, `VIRUSTOTAL_API_KEY` or both.
 
 Signing in is not enough: people need an invite to the organization, matched by
 their verified email. Emails in `PLATFORM_ADMIN_EMAILS` need no invite. They are
-admins of every organization and pick one by adding `?orgId=` to API requests.
+platform admins: admins of every organization. On the website they choose one at
+the top of the page or under Settings, Organization. The choice applies to that
+browser tab. API requests use `?orgId=`.
 
 | Role | Can do |
 |------|--------|
@@ -102,8 +104,9 @@ admins of every organization and pick one by adding `?orgId=` to API requests.
 | `manager` | Also run rule tuning and decide on its recommendations, delete reports, manage notifications under Settings |
 | `admin` | Also manage users, Wazuh connections, settings and organization details, and read the activity log |
 
-Only platform admins can create or delete organizations. Admins invite
-people under Settings. No email is sent, so tell them to sign up themselves.
+Only platform admins can create organizations, or delete empty ones. To fill a
+new one, open it and invite its first admin. Admins invite people under Settings.
+No email is sent, so tell them to sign up themselves.
 
 ## Connecting Wazuh
 

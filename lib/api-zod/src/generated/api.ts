@@ -725,7 +725,7 @@ export const UpdateVulnerabilityParams = zod.object({
 
 export const UpdateVulnerabilityBody = zod.object({
   "status": zod.string().optional(),
-  "remediationNote": zod.string().optional()
+  "remediationNote": zod.string().nullish().describe('null or empty text removes the note')
 })
 
 export const UpdateVulnerabilityResponse = zod.object({
@@ -998,6 +998,7 @@ export const ListUsersResponseItem = zod.object({
   "name": zod.string().nullish(),
   "role": zod.string(),
   "organizationId": zod.string().nullish(),
+  "isPlatformAdmin": zod.boolean().optional().describe('Manages every organization. Only given for the signed-in person'),
   "avatarUrl": zod.string().nullish(),
   "lastActiveAt": zod.string().nullish(),
   "createdAt": zod.string()
@@ -1014,6 +1015,7 @@ export const GetCurrentUserResponse = zod.object({
   "name": zod.string().nullish(),
   "role": zod.string(),
   "organizationId": zod.string().nullish(),
+  "isPlatformAdmin": zod.boolean().optional().describe('Manages every organization. Only given for the signed-in person'),
   "avatarUrl": zod.string().nullish(),
   "lastActiveAt": zod.string().nullish(),
   "createdAt": zod.string()
@@ -1041,6 +1043,7 @@ export const UpdateUserResponse = zod.object({
   "name": zod.string().nullish(),
   "role": zod.string(),
   "organizationId": zod.string().nullish(),
+  "isPlatformAdmin": zod.boolean().optional().describe('Manages every organization. Only given for the signed-in person'),
   "avatarUrl": zod.string().nullish(),
   "lastActiveAt": zod.string().nullish(),
   "createdAt": zod.string()

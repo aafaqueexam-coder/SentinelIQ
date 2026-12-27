@@ -179,6 +179,8 @@ paths:
       responses:
         "204":
           description: Deleted
+        "400":
+          description: The organization is not empty, or it is the default one
 
   # ─── Wazuh Connections ────────────────────────────────────────────────────
   /wazuh-connections:
@@ -1884,7 +1886,7 @@ components:
       type: object
       properties:
         status: { type: string }
-        remediationNote: { type: string }
+        remediationNote: { type: ["string", "null"], description: "null or empty text removes the note" }
 
     VulnerabilityList:
       type: object
@@ -2120,6 +2122,7 @@ components:
         name: { type: ["string", "null"] }
         role: { type: string }
         organizationId: { type: ["string", "null"] }
+        isPlatformAdmin: { type: boolean, description: "Manages every organization. Only given for the signed-in person" }
         avatarUrl: { type: ["string", "null"] }
         lastActiveAt: { type: ["string", "null"] }
         createdAt: { type: string }

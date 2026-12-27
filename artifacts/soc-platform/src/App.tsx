@@ -6,6 +6,7 @@ import { Switch, Route, useLocation, Router as WouterRouter, Redirect } from 'wo
 import { QueryClient, QueryClientProvider, useQueryClient } from "@tanstack/react-query";
 import { useGetCurrentUser } from "@workspace/api-client-react";
 import { Button } from "@/components/ui/button";
+import { hasChosenOrganization, openOrganization } from "@/lib/organization";
 import { Toaster } from "@/components/ui/toaster";
 import { TooltipProvider } from "@/components/ui/tooltip";
 
@@ -103,6 +104,14 @@ function HomeRedirect() {
 function RequireAccess({ children }: { children: React.ReactNode }) {
   const { error, isLoading } = useGetCurrentUser();
   if (isLoading) return null;
+  if ((error as { status?: number } | null)?.status === 404 && hasChosenOrganization()) {
+    return (
+      <div className="flex min-h-[100dvh] flex-col items-center justify-center gap-4 bg-background px-4 text-center">
+        <h1 className="text-xl font-semibold">This organization no longer exists</h1>
+        <Button onClick={() => openOrganization(null)}>Go to your own organization</Button>
+      </div>
+    );
+  }
   if ((error as { status?: number } | null)?.status === 403) {
     return (
       <div className="flex min-h-[100dvh] flex-col items-center justify-center gap-4 bg-background px-4 text-center">

@@ -15,6 +15,7 @@ import {
   Settings,
   SlidersHorizontal
 } from "lucide-react";
+import { OrganizationSwitcher } from "@/components/organization-switcher";
 import { canOpenSettings, canSeeActivityLog } from "@/lib/permissions";
 
 export default function Layout({ children }: { children: React.ReactNode }) {
@@ -67,7 +68,7 @@ export default function Layout({ children }: { children: React.ReactNode }) {
       
       <div className="flex-1 flex flex-col overflow-hidden print:block print:overflow-visible">
         <header className="h-16 flex-shrink-0 border-b border-border bg-background/95 backdrop-blur flex items-center justify-between px-6 z-10 print:hidden">
-          <div className="flex-1"></div>
+          <div className="flex-1">{me?.isPlatformAdmin && <OrganizationSwitcher currentId={me.organizationId} />}</div>
           <div className="flex items-center gap-4">
             <UserButton 
               appearance={{

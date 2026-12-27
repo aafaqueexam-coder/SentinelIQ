@@ -22,8 +22,8 @@ Instead of replacing security analysts, the platform gives them AI suggestions t
 - **Dashboard:** unresolved alert, active incident and vulnerable machine counts, and a security score that shows how it was worked out, alerts per day and the latest alerts
 - **Alerts:** list with filters, and a page per alert to read the log, change its status, link it to an incident and request an analysis. Collected from the Wazuh indexer every few minutes. Tested on a small Wazuh 4.14.0 test server, not yet in daily use
 - **Threat intelligence:** check the source IP address of an alert with AbuseIPDB and VirusTotal, when you ask for it and have a key. Not yet tried with the real services
-- **Incidents:** create, assign, prioritize, resolve and reopen, with notes, a history of changes and AI analysis on request
-- **Vulnerabilities:** list with filters, statistics and AI remediation guidance. Collected from the Wazuh indexer every hour, and marked as fixed when Wazuh no longer reports them. Tested on a small Wazuh 4.14.0 test server, not yet in daily use
+- **Incidents:** create, edit, assign, prioritize, resolve and reopen, with notes, a history of changes and AI analysis on request
+- **Vulnerabilities:** list with filters, statistics, notes and AI remediation guidance. Collected from the Wazuh indexer every hour, and marked as fixed when Wazuh no longer reports them. Tested on a small Wazuh 4.14.0 test server, not yet in daily use
 - **Agents:** list and status, collected from Wazuh every few minutes. Tested on a small Wazuh 4.14.0 test server, not yet in daily use
 - **MITRE ATT&CK:** heatmap of the techniques seen in your alerts, and AI analysis per technique
 - **Compliance:** results of the Wazuh configuration checks for frameworks such as PCI DSS, ISO 27001, SOC 2, NIST and CIS, with what failed, where and how to fix it. Tested on a small Wazuh 4.14.0 test server, not yet in daily use
@@ -33,15 +33,10 @@ Instead of replacing security analysts, the platform gives them AI suggestions t
 - **Rule tuning:** recommendations on demand and daily at 02:00 for the default organization, which managers can approve, change or reject. SentinelIQ does not change Wazuh itself
 - **Access:** Clerk login, invites, four roles and separate organizations
 - **Activity log (admins and auditors):** who changed what in SentinelIQ, and when
-- **Settings (admins):** invite people, change roles, and save Wazuh connections with encrypted passwords, and choose how long alerts are kept
+- **Settings (admins):** invite people, change roles, save Wazuh connections with encrypted passwords, choose how long alerts are kept, and rename the organization. Platform admins can also add, open and delete organizations
 
 AI features use OpenAI when a key is set, or [a model of your own](docs/SETUP.md#using-your-own-ai-model),
 such as one in Ollama. Without either, they return general, rule-based text.
-
-## In the API, but not on the website yet
-- Editing an incident's title and description
-- Adding remediation notes to vulnerabilities
-- Managing organizations
 
 ## Limits
 - The security score is a rough guide, not a recognized standard. It needs agents, alerts and vulnerabilities from Wazuh
@@ -49,6 +44,7 @@ such as one in Ollama. Without either, they return general, rule-based text.
 - The activity log records changes, not who only looked at something, asked the AI, or tested or synced a connection. Someone with access to the database itself can still alter it
 - The MITRE heatmap shows what was seen, not which techniques Wazuh could detect
 - Collected alerts are kept forever until an admin turns on automatic deletion in Settings. Vulnerabilities, AI answers and incidents are never deleted automatically
+- Only empty organizations can be deleted. The daily rule tuning covers only the default organization
 - Notifications go out up to a minute after SentinelIQ has an alert, which it collects every few minutes. Alerts older than a day are not sent
 
 ---
