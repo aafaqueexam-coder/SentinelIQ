@@ -6,3 +6,5 @@ export const canDeleteReports = (role?: string) => role === "admin" || role === 
 export const canOpenSettings = (role?: string) => role === "admin" || role === "manager";
 
 export const canTuneRules = (role?: string) => role === "admin" || role === "manager";
+
+export const canScheduleReports = (role?: string) => role === "admin" || role === "manager";

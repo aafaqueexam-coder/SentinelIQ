@@ -890,6 +890,77 @@ paths:
         "204":
           description: Deleted
 
+  /report-schedules:
+    get:
+      operationId: listReportSchedules
+      tags: [reports]
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/ReportSchedule"
+    post:
+      operationId: createReportSchedule
+      tags: [reports]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ReportScheduleInput"
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ReportSchedule"
+
+  /report-schedules/{id}:
+    patch:
+      operationId: updateReportSchedule
+      tags: [reports]
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ReportScheduleUpdate"
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ReportSchedule"
+    delete:
+      operationId: deleteReportSchedule
+      tags: [reports]
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+      responses:
+        "204":
+          description: Deleted
+
+  /email-status:
+    get:
+      operationId: getEmailStatus
+      tags: [notifications]
+      summary: Whether the server can send email
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/EmailStatus"
+
   # ─── Users ────────────────────────────────────────────────────────────────
   /users:
     get:
@@ -2066,16 +2137,57 @@ components:
         role: { type: string }
         name: { type: string }
 
+    ReportSchedule:
+      type: object
+      required: [id, type, hour, timeZone, recipients, enabled, nextRunAt, isUnsent, lastRunAt, lastError, createdAt]
+      properties:
+        id: { type: string }
+        type: { type: string, enum: [daily, weekly, monthly] }
+        hour: { type: integer, description: "0 to 23. Weekly reports are made on Mondays, monthly ones on the first" }
+        timeZone: { type: string }
+        recipients: { type: array, items: { type: string }, description: Empty when the report is not sent by email }
+        enabled: { type: boolean }
+        nextRunAt: { type: string }
+        isUnsent: { type: boolean, description: The last report still has to be sent }
+        lastRunAt: { type: ["string", "null"] }
+        lastError: { type: ["string", "null"] }
+        createdAt: { type: string }
+
+    ReportScheduleInput:
+      type: object
+      required: [type]
+      properties:
+        type: { type: string, enum: [daily, weekly, monthly] }
+        hour: { type: integer }
+        timeZone: { type: string }
+        recipients: { type: array, items: { type: string } }
+        enabled: { type: boolean }
+
+    ReportScheduleUpdate:
+      type: object
+      properties:
+        hour: { type: integer }
+        timeZone: { type: string }
+        recipients: { type: array, items: { type: string } }
+        enabled: { type: boolean }
+
+    EmailStatus:
+      type: object
+      required: [isSetUp]
+      properties:
+        isSetUp: { type: boolean }
+
     # ─── Notification Channels ───────────────────────────────────────────────
     NotificationChannel:
       type: object
-      required: [id, name, type, enabled, hasUrl, alertMinSeverity, sendsIncidents, lastSentAt, lastError, createdAt]
+      required: [id, name, type, enabled, hasUrl, recipients, alertMinSeverity, sendsIncidents, lastSentAt, lastError, createdAt]
       properties:
         id: { type: string }
         name: { type: string }
         type: { type: string }
         enabled: { type: boolean }
         hasUrl: { type: boolean, description: "The link itself is never returned" }
+        recipients: { type: array, items: { type: string }, description: Only for email }
         alertMinSeverity: { type: ["string", "null"], enum: [critical, high, null], description: The least serious alerts to send. Empty means none }
         sendsIncidents: { type: boolean }
         lastSentAt: { type: ["string", "null"] }
@@ -2084,11 +2196,12 @@ components:
 
     NotificationChannelInput:
       type: object
-      required: [name, type, url]
+      required: [name, type]
       properties:
         name: { type: string }
-        type: { type: string, enum: [slack, teams] }
-        url: { type: string, description: Webhook link }
+        type: { type: string, enum: [slack, teams, email] }
+        url: { type: string, description: Webhook link. Needed for Slack and Teams }
+        recipients: { type: array, items: { type: string }, description: Email addresses. Needed for email }
         enabled: { type: boolean }
         alertMinSeverity: { type: ["string", "null"], enum: [critical, high, null], description: The least serious alerts to send. Empty means none }
         sendsIncidents: { type: boolean }
@@ -2097,7 +2210,8 @@ components:
       type: object
       properties:
         name: { type: string }
-        url: { type: string, description: Webhook link }
+        url: { type: string, description: Webhook link. Needed for Slack and Teams }
+        recipients: { type: array, items: { type: string }, description: Email addresses. Needed for email }
         enabled: { type: boolean }
         alertMinSeverity: { type: ["string", "null"], enum: [critical, high, null], description: The least serious alerts to send. Empty means none }
         sendsIncidents: { type: boolean }

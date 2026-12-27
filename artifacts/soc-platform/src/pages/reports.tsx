@@ -3,12 +3,13 @@ import { useQueryClient } from "@tanstack/react-query";
 import { format } from "date-fns";
 import { Link } from "wouter";
 import { CreateReport } from "@/components/reports/create-report";
+import { ReportSchedules } from "@/components/reports/report-schedules";
 import { ConfirmDelete } from "@/components/settings/confirm-delete";
 import { Card, CardContent } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { useToast } from "@/hooks/use-toast";
 import { apiErrorMessage } from "@/lib/api-error";
-import { canDeleteReports } from "@/lib/permissions";
+import { canDeleteReports, canScheduleReports } from "@/lib/permissions";
 import { formatPeriod, formatReportType } from "@/lib/report-format";
 
 export default function Reports() {
@@ -69,6 +70,7 @@ export default function Reports() {
           )}
         </CardContent>
       </Card>
+      {canScheduleReports(me.role) && <ReportSchedules />}
     </div>
   );
 }

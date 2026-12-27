@@ -56,6 +56,8 @@ PostgreSQL database) and a free [Clerk](https://clerk.com) account.
 | `CREDENTIALS_ENCRYPTION_KEY` | For Wazuh and notifications | Encrypts Wazuh passwords and webhook links; create with `openssl rand -hex 32` and back it up |
 | `OPENAI_API_KEY` | — | Turns on OpenAI. Security data is sent to it, with known sensitive values [replaced](../README.md#-what-is-sent-to-the-ai) |
 | `ABUSEIPDB_API_KEY`, `VIRUSTOTAL_API_KEY` | — | Lets people [check IP addresses](#threat-intelligence) |
+| `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASSWORD`, `EMAIL_FROM` | — | Lets SentinelIQ [send emails](#email) |
+| `APP_URL` | — | Address of the website, such as `https://sentineliq.example.com`. Adds links to emails and messages |
 | `AI_BASE_URL`, `AI_MODEL`, `AI_API_KEY` | — | [Uses your own AI model](#using-your-own-ai-model) instead of OpenAI |
 
 ## Using your own AI model
@@ -156,7 +158,31 @@ SentinelIQ tries again every 10 minutes for up to a day and shows the reason in
 the list. The server needs HTTPS access to `hooks.slack.com` or to
 `*.environment.api.powerplatform.com`.
 
-`CREDENTIALS_ENCRYPTION_KEY` must be set.
+`CREDENTIALS_ENCRYPTION_KEY` must be set for Slack and Teams.
+
+### Email
+
+SentinelIQ can send notifications and reports by email through a mail server of
+yours or of your email provider. Set these and restart the API:
+
+- `SMTP_HOST` and `SMTP_PORT`: address and port of the mail server. The port is
+  587 unless you set another.
+- `SMTP_USER` and `SMTP_PASSWORD`: its login, if it needs one. Many providers
+  want an app password here instead of your normal one. The password is only
+  sent over an encrypted connection.
+- `EMAIL_FROM`: the address that emails come from. The mail server must allow
+  it.
+
+Then add an email channel under Settings, Notifications, and press Test. All
+recipients of a message can see each other's addresses.
+
+### Reports on a schedule
+
+On the Reports page, admins and managers can have a report made every day, week
+or month. Weekly reports are made on Mondays and monthly ones on the first, and
+both cover the week or month before. Recipients are optional, and need email to
+be set up. If an email cannot be sent, SentinelIQ tries again every 10 minutes
+for up to a day.
 
 ## Updating
 

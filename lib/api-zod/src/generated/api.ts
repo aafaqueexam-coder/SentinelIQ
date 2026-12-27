@@ -1058,6 +1058,7 @@ export const ListNotificationChannelsResponseItem = zod.object({
   "type": zod.string(),
   "enabled": zod.boolean(),
   "hasUrl": zod.boolean().describe('The link itself is never returned'),
+  "recipients": zod.array(zod.string()).describe('Only for email'),
   "alertMinSeverity": zod.enum(['critical', 'high']).nullable().describe('The least serious alerts to send. Empty means none'),
   "sendsIncidents": zod.boolean(),
   "lastSentAt": zod.string().nullable(),
@@ -1069,8 +1070,9 @@ export const ListNotificationChannelsResponse = zod.array(ListNotificationChanne
 
 export const CreateNotificationChannelBody = zod.object({
   "name": zod.string(),
-  "type": zod.enum(['slack', 'teams']),
-  "url": zod.string().describe('Webhook link'),
+  "type": zod.enum(['slack', 'teams', 'email']),
+  "url": zod.string().optional().describe('Webhook link. Needed for Slack and Teams'),
+  "recipients": zod.array(zod.string()).optional().describe('Email addresses. Needed for email'),
   "enabled": zod.boolean().optional(),
   "alertMinSeverity": zod.enum(['critical', 'high']).nullable().optional().describe('The least serious alerts to send. Empty means none'),
   "sendsIncidents": zod.boolean().optional()
@@ -1083,7 +1085,8 @@ export const UpdateNotificationChannelParams = zod.object({
 
 export const UpdateNotificationChannelBody = zod.object({
   "name": zod.string().optional(),
-  "url": zod.string().optional().describe('Webhook link'),
+  "url": zod.string().optional().describe('Webhook link. Needed for Slack and Teams'),
+  "recipients": zod.array(zod.string()).optional().describe('Email addresses. Needed for email'),
   "enabled": zod.boolean().optional(),
   "alertMinSeverity": zod.enum(['critical', 'high']).nullable().optional().describe('The least serious alerts to send. Empty means none'),
   "sendsIncidents": zod.boolean().optional()
@@ -1095,6 +1098,7 @@ export const UpdateNotificationChannelResponse = zod.object({
   "type": zod.string(),
   "enabled": zod.boolean(),
   "hasUrl": zod.boolean().describe('The link itself is never returned'),
+  "recipients": zod.array(zod.string()).describe('Only for email'),
   "alertMinSeverity": zod.enum(['critical', 'high']).nullable().describe('The least serious alerts to send. Empty means none'),
   "sendsIncidents": zod.boolean(),
   "lastSentAt": zod.string().nullable(),
@@ -1550,4 +1554,77 @@ export const ListFailedChecksResponse = zod.object({
   "requirements": zod.array(zod.string())
 }))
 }))
+})
+
+export const ListReportSchedulesResponse = zod.array(zod.object({
+  "id": zod.string(),
+  "type": zod.enum(['daily', 'weekly', 'monthly']),
+  "hour": zod.number().describe('0 to 23. Weekly reports are made on Mondays, monthly ones on the first'),
+  "timeZone": zod.string(),
+  "recipients": zod.array(zod.string()).describe('Empty when the report is not sent by email'),
+  "enabled": zod.boolean(),
+  "nextRunAt": zod.string(),
+  "isUnsent": zod.boolean().describe('The last report still has to be sent'),
+  "lastRunAt": zod.string().nullable(),
+  "lastError": zod.string().nullable(),
+  "createdAt": zod.string()
+}))
+
+
+export const CreateReportScheduleBody = zod.object({
+  "type": zod.enum(['daily', 'weekly', 'monthly']),
+  "hour": zod.number().optional(),
+  "timeZone": zod.string().optional(),
+  "recipients": zod.array(zod.string()).optional(),
+  "enabled": zod.boolean().optional()
+})
+
+export const CreateReportScheduleResponse = zod.object({
+  "id": zod.string(),
+  "type": zod.enum(['daily', 'weekly', 'monthly']),
+  "hour": zod.number().describe('0 to 23. Weekly reports are made on Mondays, monthly ones on the first'),
+  "timeZone": zod.string(),
+  "recipients": zod.array(zod.string()).describe('Empty when the report is not sent by email'),
+  "enabled": zod.boolean(),
+  "nextRunAt": zod.string(),
+  "isUnsent": zod.boolean().describe('The last report still has to be sent'),
+  "lastRunAt": zod.string().nullable(),
+  "lastError": zod.string().nullable(),
+  "createdAt": zod.string()
+})
+
+
+export const UpdateReportScheduleParams = zod.object({
+  "id": zod.coerce.string()
+})
+
+export const UpdateReportScheduleBody = zod.object({
+  "hour": zod.number().optional(),
+  "timeZone": zod.string().optional(),
+  "recipients": zod.array(zod.string()).optional(),
+  "enabled": zod.boolean().optional()
+})
+
+export const UpdateReportScheduleResponse = zod.object({
+  "id": zod.string(),
+  "type": zod.enum(['daily', 'weekly', 'monthly']),
+  "hour": zod.number().describe('0 to 23. Weekly reports are made on Mondays, monthly ones on the first'),
+  "timeZone": zod.string(),
+  "recipients": zod.array(zod.string()).describe('Empty when the report is not sent by email'),
+  "enabled": zod.boolean(),
+  "nextRunAt": zod.string(),
+  "isUnsent": zod.boolean().describe('The last report still has to be sent'),
+  "lastRunAt": zod.string().nullable(),
+  "lastError": zod.string().nullable(),
+  "createdAt": zod.string()
+})
+
+
+export const DeleteReportScheduleParams = zod.object({
+  "id": zod.coerce.string()
+})
+
+
+export const GetEmailStatusResponse = zod.object({
+  "isSetUp": zod.boolean()
 })

@@ -12,6 +12,7 @@ export * from "./ipChecks";
 export * from "./vulnerabilities";
 export * from "./notifications";
 export * from "./reports";
+export * from "./reportSchedules";
 export * from "./aiConversations";
 export * from "./ruleTuningDecisions";
 export * from "./ruleTuningRecommendations";

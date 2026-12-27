@@ -620,85 +620,6 @@ export interface UserUpdate {
   name?: string;
 }
 
-export type NotificationChannelAlertMinSeverity = typeof NotificationChannelAlertMinSeverity[keyof typeof NotificationChannelAlertMinSeverity] | null;
-
-
-export const NotificationChannelAlertMinSeverity = {
-  critical: 'critical',
-  high: 'high',
-} as const;
-
-export interface NotificationChannel {
-  id: string;
-  name: string;
-  type: string;
-  enabled: boolean;
-  /** The link itself is never returned */
-  hasUrl: boolean;
-  /**
-   * The least serious alerts to send. Empty means none
-   * @nullable
-   */
-  alertMinSeverity: NotificationChannelAlertMinSeverity;
-  sendsIncidents: boolean;
-  /** @nullable */
-  lastSentAt: string | null;
-  /** @nullable */
-  lastError: string | null;
-  createdAt: string;
-}
-
-export type NotificationChannelInputType = typeof NotificationChannelInputType[keyof typeof NotificationChannelInputType];
-
-
-export const NotificationChannelInputType = {
-  slack: 'slack',
-  teams: 'teams',
-} as const;
-
-export type NotificationChannelInputAlertMinSeverity = typeof NotificationChannelInputAlertMinSeverity[keyof typeof NotificationChannelInputAlertMinSeverity] | null;
-
-
-export const NotificationChannelInputAlertMinSeverity = {
-  critical: 'critical',
-  high: 'high',
-} as const;
-
-export interface NotificationChannelInput {
-  name: string;
-  type: NotificationChannelInputType;
-  /** Webhook link */
-  url: string;
-  enabled?: boolean;
-  /**
-   * The least serious alerts to send. Empty means none
-   * @nullable
-   */
-  alertMinSeverity?: NotificationChannelInputAlertMinSeverity;
-  sendsIncidents?: boolean;
-}
-
-export type NotificationChannelUpdateAlertMinSeverity = typeof NotificationChannelUpdateAlertMinSeverity[keyof typeof NotificationChannelUpdateAlertMinSeverity] | null;
-
-
-export const NotificationChannelUpdateAlertMinSeverity = {
-  critical: 'critical',
-  high: 'high',
-} as const;
-
-export interface NotificationChannelUpdate {
-  name?: string;
-  /** Webhook link */
-  url?: string;
-  enabled?: boolean;
-  /**
-   * The least serious alerts to send. Empty means none
-   * @nullable
-   */
-  alertMinSeverity?: NotificationChannelUpdateAlertMinSeverity;
-  sendsIncidents?: boolean;
-}
-
 export type EntityAIAnalysisDetails = { [key: string]: unknown };
 
 export interface EntityAIAnalysis {
@@ -1035,3 +956,145 @@ framework?: string;
 limit?: number;
 offset?: number;
 };
+
+export type NotificationChannelAlertMinSeverity = typeof NotificationChannelAlertMinSeverity[keyof typeof NotificationChannelAlertMinSeverity] | null;
+
+
+export const NotificationChannelAlertMinSeverity = {
+  critical: 'critical',
+  high: 'high',
+} as const;
+
+export interface NotificationChannel {
+  id: string;
+  name: string;
+  type: string;
+  enabled: boolean;
+  /** The link itself is never returned */
+  hasUrl: boolean;
+  /** Only for email */
+  recipients: string[];
+  /**
+   * The least serious alerts to send. Empty means none
+   * @nullable
+   */
+  alertMinSeverity: NotificationChannelAlertMinSeverity;
+  sendsIncidents: boolean;
+  /** @nullable */
+  lastSentAt: string | null;
+  /** @nullable */
+  lastError: string | null;
+  createdAt: string;
+}
+
+export type NotificationChannelInputType = typeof NotificationChannelInputType[keyof typeof NotificationChannelInputType];
+
+
+export const NotificationChannelInputType = {
+  slack: 'slack',
+  teams: 'teams',
+  email: 'email',
+} as const;
+
+export type NotificationChannelInputAlertMinSeverity = typeof NotificationChannelInputAlertMinSeverity[keyof typeof NotificationChannelInputAlertMinSeverity] | null;
+
+
+export const NotificationChannelInputAlertMinSeverity = {
+  critical: 'critical',
+  high: 'high',
+} as const;
+
+export interface NotificationChannelInput {
+  name: string;
+  type: NotificationChannelInputType;
+  /** Webhook link. Needed for Slack and Teams */
+  url?: string;
+  /** Email addresses. Needed for email */
+  recipients?: string[];
+  enabled?: boolean;
+  /**
+   * The least serious alerts to send. Empty means none
+   * @nullable
+   */
+  alertMinSeverity?: NotificationChannelInputAlertMinSeverity;
+  sendsIncidents?: boolean;
+}
+
+export type NotificationChannelUpdateAlertMinSeverity = typeof NotificationChannelUpdateAlertMinSeverity[keyof typeof NotificationChannelUpdateAlertMinSeverity] | null;
+
+
+export const NotificationChannelUpdateAlertMinSeverity = {
+  critical: 'critical',
+  high: 'high',
+} as const;
+
+export interface NotificationChannelUpdate {
+  name?: string;
+  /** Webhook link. Needed for Slack and Teams */
+  url?: string;
+  /** Email addresses. Needed for email */
+  recipients?: string[];
+  enabled?: boolean;
+  /**
+   * The least serious alerts to send. Empty means none
+   * @nullable
+   */
+  alertMinSeverity?: NotificationChannelUpdateAlertMinSeverity;
+  sendsIncidents?: boolean;
+}
+
+export type ReportScheduleType = typeof ReportScheduleType[keyof typeof ReportScheduleType];
+
+
+export const ReportScheduleType = {
+  daily: 'daily',
+  weekly: 'weekly',
+  monthly: 'monthly',
+} as const;
+
+export interface ReportSchedule {
+  id: string;
+  type: ReportScheduleType;
+  /** 0 to 23. Weekly reports are made on Mondays, monthly ones on the first */
+  hour: number;
+  timeZone: string;
+  /** Empty when the report is not sent by email */
+  recipients: string[];
+  enabled: boolean;
+  nextRunAt: string;
+  /** The last report still has to be sent */
+  isUnsent: boolean;
+  /** @nullable */
+  lastRunAt: string | null;
+  /** @nullable */
+  lastError: string | null;
+  createdAt: string;
+}
+
+export type ReportScheduleInputType = typeof ReportScheduleInputType[keyof typeof ReportScheduleInputType];
+
+
+export const ReportScheduleInputType = {
+  daily: 'daily',
+  weekly: 'weekly',
+  monthly: 'monthly',
+} as const;
+
+export interface ReportScheduleInput {
+  type: ReportScheduleInputType;
+  hour?: number;
+  timeZone?: string;
+  recipients?: string[];
+  enabled?: boolean;
+}
+
+export interface ReportScheduleUpdate {
+  hour?: number;
+  timeZone?: string;
+  recipients?: string[];
+  enabled?: boolean;
+}
+
+export interface EmailStatus {
+  isSetUp: boolean;
+}

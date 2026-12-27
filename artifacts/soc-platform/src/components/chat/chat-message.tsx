@@ -13,7 +13,7 @@ function Answer({ text }: { text: string }) {
       <Markdown
         remarkPlugins={[remarkGfm]}
         disallowedElements={["img"]}
-        components={{ 
+        components={{
           a: ({ href = "", children }) => OWN_PAGE.test(href)
             ? <Link href={href}>{children}</Link>
             // The address is shown, because alerts can contain links from attackers

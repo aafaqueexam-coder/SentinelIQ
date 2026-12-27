@@ -28,8 +28,8 @@ Instead of replacing security analysts, the platform gives them AI suggestions t
 - **MITRE ATT&CK:** heatmap of the techniques seen in your alerts, and AI analysis per technique
 - **Compliance:** results of the Wazuh configuration checks for frameworks such as PCI DSS, ISO 27001, SOC 2, NIST and CIS, with what failed, where and how to fix it. Tested on a small Wazuh 4.14.0 test server, not yet in daily use
 - **AI Assistant:** private chat for security questions. It can look up alerts, incidents, vulnerabilities and computers, but not log text or incident notes, and cannot change anything. Some local models cannot look things up, and it then says so. Without an AI service it cannot answer questions
-- **Reports:** daily, weekly and monthly summaries of alerts, incidents and vulnerabilities, to read, print or save as a PDF. They say when data is missing
-- **Notifications (admins and managers):** Slack or Microsoft Teams messages about new critical or high alerts and new incidents. Not yet tried with a real Slack or Teams workspace
+- **Reports:** daily, weekly and monthly summaries of alerts, incidents and vulnerabilities, to read, print or save as a PDF, also on a schedule and by email. They say when data is missing
+- **Notifications (admins and managers):** Slack, Microsoft Teams or email messages about new critical or high alerts and new incidents. Not yet tried with a real Slack or Teams workspace or mail provider
 - **Rule tuning:** recommendations on demand and daily at 02:00 for the default organization, which managers can approve, change or reject. SentinelIQ does not change Wazuh itself
 - **Access:** Clerk login, invites, four roles and separate organizations
 - **Activity log (admins and auditors):** who changed what in SentinelIQ, and when
@@ -49,7 +49,6 @@ such as one in Ollama. Without either, they return general, rule-based text.
 - The activity log records changes, not who only looked at something, asked the AI, or tested or synced a connection. Someone with access to the database itself can still alter it
 - The MITRE heatmap shows what was seen, not which techniques Wazuh could detect
 - Collected alerts are kept forever until an admin turns on automatic deletion in Settings. Vulnerabilities, AI answers and incidents are never deleted automatically
-- Reports are made on request, not on a schedule
 - Notifications go out up to a minute after SentinelIQ has an alert, which it collects every few minutes. Alerts older than a day are not sent
 
 ---
@@ -199,8 +198,8 @@ See [docs/SETUP.md](docs/SETUP.md) for all settings and user roles.
 
 # 🛣 Roadmap
 
-- Reports on a schedule and by email
-- Email notifications
+Everything planned so far is built. What still needs work is listed under
+[Limits](#limits). Ideas are welcome as issues.
 
 ---
 

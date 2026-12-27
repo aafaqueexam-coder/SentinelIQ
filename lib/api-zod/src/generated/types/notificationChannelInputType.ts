@@ -12,4 +12,5 @@ export type NotificationChannelInputType = typeof NotificationChannelInputType[k
 export const NotificationChannelInputType = {
   slack: 'slack',
   teams: 'teams',
+  email: 'email',
 } as const;

@@ -1,4 +1,5 @@
 import type { Alert, Incident } from "@workspace/db";
+import { getPageUrl } from "./appUrl";
 
 const MAX_LINES = 5;
 const MAX_LINE_LENGTH = 200;
@@ -64,18 +65,21 @@ export const TEST_NOTIFICATION: Notification = [{
  * everyone in the channel or hide a link behind other words.
  */
 export function toSlackPayload(notification: Notification): object {
+  const link = getPageUrl("/alerts");
+  const sections = notification.flatMap(({ title, lines }) => [
+    { type: "header", text: { type: "plain_text", text: title, emoji: false } },
+    { type: "section", text: { type: "plain_text", text: lines.map((line) => `• ${line}`).join("\n"), emoji: false } },
+  ]);
   return {
     // Shown in the pop-up on phones and computers
     text: `SentinelIQ: ${notification.map(({ title }) => title).join(", ")}`,
-    blocks: notification.flatMap(({ title, lines }) => [
-      { type: "header", text: { type: "plain_text", text: title, emoji: false } },
-      { type: "section", text: { type: "plain_text", text: lines.map((line) => `• ${line}`).join("\n"), emoji: false } },
-    ]),
+    blocks: link ? [...sections, { type: "section", text: { type: "mrkdwn", text: `<${link}|Open SentinelIQ>` } }] : sections,
   };
 }
 
 /** Text in a RichTextBlock is not formatted either, unlike in a TextBlock. */
 export function toTeamsPayload(notification: Notification): object {
+  const link = getPageUrl("/alerts");
   return {
     type: "message",
     attachments: [{
@@ -88,6 +92,7 @@ export function toTeamsPayload(notification: Notification): object {
           { type: "TextBlock", text: `SentinelIQ: ${title}`, weight: "Bolder", size: "Medium", wrap: true },
           ...lines.map((line) => ({ type: "RichTextBlock", inlines: [{ type: "TextRun", text: line }] })),
         ]),
+        ...(link && { actions: [{ type: "Action.OpenUrl", title: "Open SentinelIQ", url: link }] }),
       },
     }],
   };

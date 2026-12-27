@@ -1,5 +1,5 @@
 import { notificationChannelsTable, notificationQueueTable, type Alert, type db, type Incident, type NotificationChannel } from "@workspace/db";
-import { and, eq, isNotNull } from "drizzle-orm";
+import { and, eq, isNotNull, or } from "drizzle-orm";
 
 type Transaction = Parameters<Parameters<typeof db.transaction>[0]>[0];
 
@@ -15,7 +15,7 @@ function findChannels(tx: Transaction, organizationId: string) {
   return tx.select().from(notificationChannelsTable).where(and(
     eq(notificationChannelsTable.organizationId, organizationId),
     eq(notificationChannelsTable.enabled, true),
-    isNotNull(notificationChannelsTable.encryptedUrl),
+    or(isNotNull(notificationChannelsTable.encryptedUrl), eq(notificationChannelsTable.type, "email")),
   ));
 }
 

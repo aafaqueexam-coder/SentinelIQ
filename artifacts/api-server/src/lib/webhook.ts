@@ -1,6 +1,7 @@
-import { CHANNEL_TYPES, db, notificationChannelsTable, type ChannelType } from "@workspace/db";
+import { db, notificationChannelsTable, type ChannelType } from "@workspace/db";
 import { and, eq, isNull } from "drizzle-orm";
 import { encryptCredential } from "./credentials";
+import { DeliveryError } from "./deliveryError";
 import { logger } from "./logger";
 import type { Notification } from "./notificationMessage";
 import { toSlackPayload, toTeamsPayload } from "./notificationMessage";
@@ -8,10 +9,9 @@ import { toSlackPayload, toTeamsPayload } from "./notificationMessage";
 const TIMEOUT_MS = 10_000;
 const MAX_URL_LENGTH = 2_000;
 
-/** The message is safe to show and never contains the link. */
-export class WebhookError extends Error {}
+type WebhookType = Exclude<ChannelType, "email">;
 
-const SERVICES: Record<ChannelType, { name: string; example: string; accepts: (url: URL) => boolean; toPayload: (notification: Notification) => object }> = {
+const SERVICES: Record<WebhookType, { name: string; example: string; accepts: (url: URL) => boolean; toPayload: (notification: Notification) => object }> = {
   slack: {
     name: "Slack",
     example: "https://hooks.slack.com/services/…",
@@ -27,15 +27,15 @@ const SERVICES: Record<ChannelType, { name: string; example: string; accepts: (u
   },
 };
 
-export const isChannelType = (type: unknown): type is ChannelType => CHANNEL_TYPES.includes(type as ChannelType);
+export const isWebhookType = (type: unknown): type is WebhookType => typeof type === "string" && Object.hasOwn(SERVICES, type);
 
 /** Only links of the service itself, so that nobody can make the server call other addresses, such as internal ones. */
-export function parseWebhookUrl(type: ChannelType, value: unknown): string {
+export function parseWebhookUrl(type: WebhookType, value: unknown): string {
   const text = typeof value === "string" ? value.trim() : "";
   const url = text.length <= MAX_URL_LENGTH && URL.canParse(text) ? new URL(text) : null;
   const { name, example, accepts } = SERVICES[type];
   if (!url || url.protocol !== "https:" || url.port || url.username || url.password || !accepts(url)) {
-    throw new WebhookError(`Enter a ${name} webhook link. It looks like ${example}`);
+    throw new DeliveryError(`Enter a ${name} webhook link. It looks like ${example}`);
   }
   return url.href;
 }
@@ -47,7 +47,7 @@ function explainStatus(status: number, name: string): string {
   return `${name} refused the message (status ${status}).`;
 }
 
-export async function sendToWebhook(type: ChannelType, url: string, notification: Notification): Promise<void> {
+export async function sendToWebhook(type: WebhookType, url: string, notification: Notification): Promise<void> {
   const { name, toPayload } = SERVICES[type];
   let response: Response;
   try {
@@ -60,11 +60,11 @@ export async function sendToWebhook(type: ChannelType, url: string, notification
       signal: AbortSignal.timeout(TIMEOUT_MS),
     });
   } catch (err) {
-    if (err instanceof WebhookError) throw err;
-    throw new WebhookError(`${name} could not be reached. Check that the SentinelIQ server has internet access.`);
+    if (err instanceof DeliveryError) throw err;
+    throw new DeliveryError(`${name} could not be reached. Check that the SentinelIQ server has internet access.`);
   }
   await response.body?.cancel();
-  if (!response.ok) throw new WebhookError(explainStatus(response.status, name));
+  if (!response.ok) throw new DeliveryError(explainStatus(response.status, name));
 }
 
 /** Earlier versions kept links in plain text in the free-form settings of a channel. Safe to run repeatedly. */
@@ -72,7 +72,7 @@ export async function encryptLegacyWebhookLinks(): Promise<void> {
   const channels = await db.select().from(notificationChannelsTable).where(isNull(notificationChannelsTable.encryptedUrl));
   let moved = 0;
   for (const { id, type, config } of channels) {
-    if (!isChannelType(type)) continue;
+    if (!isWebhookType(type)) continue;
     const link = Object.values(config ?? {}).flatMap((value) => {
       try {
         return [parseWebhookUrl(type, value)];

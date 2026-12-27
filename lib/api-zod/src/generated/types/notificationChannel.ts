@@ -14,6 +14,8 @@ export interface NotificationChannel {
   enabled: boolean;
   /** The link itself is never returned */
   hasUrl: boolean;
+  /** Only for email */
+  recipients: string[];
   /**
    * The least serious alerts to send. Empty means none
    * @nullable
